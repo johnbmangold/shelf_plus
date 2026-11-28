@@ -20,12 +20,13 @@
 | **Phase 3** | v1.0 | Upgraded Audio Player Engine & Ergonomics | `[x]` Done |
 | **Phase 4** | v1.0 | Offline Downloads & Local Playback | `[~]` Adapted (Dio transport; native BG in Phase 7) |
 | **Phase 5** | v1.0 | Offline Progress Sync & Conflict Resolution | `[x]` Done |
-| **Phase 6** | v1.0 | Hardening, Accessibility, Localization & Release Prep | `[~]` Core done; Play/App Store promotion in Phase 7 |
-| **Phase 7** | v1.1 | Production Release, Native Background Transfers & Settings Polish | `[ ]` Planned |
+| **Phase 6** | v1.0 | Hardening, Accessibility, Localization & Release Prep | `[~]` Core done; Play Store promotion in Phase 7; iOS release in Phase 12 |
+| **Phase 7** | v1.1 | Android Production Release, Native Background Transfers & Settings Polish | `[ ]` Planned |
 | **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[ ]` Planned |
 | **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[ ]` Planned |
 | **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[ ]` Planned |
 | **Phase 11** | v2.1 | Audio DSP, iOS Feature Parity & Adaptive Form Factors | `[ ]` Planned |
+| **Phase 12** | TBD (iOS Release) | iOS Signing, TestFlight & App Store Release | `[ ]` Planned |
 
 ---
 
@@ -69,15 +70,14 @@
 - `[x]` End-to-end `integration_test` suite against embedded `MockAbsServer` (`v1_full_journey_flow_test.dart`, `offline_sync_conflict_flow_test.dart`, `auth_and_diagnostics_flow_test.dart`).
 - `[x]` Accessibility audit tests (`test/widget/accessibility/`), tolerant golden comparator, ≥85% non-generated coverage gate.
 - `[x]` Release signing config, custom app icons & splash screens (Android/iOS), Play Store feature graphic (`store_assets/feature_graphic.png`), 11-language ARB localizations, `release-please` automation, and Android `internal` track CI deployment.
-- `[ ]` Physical-device 60/120fps frame profiling (Android & iOS), iOS TestFlight/App Store CI deployment, and Google Play promotion beyond `internal` (rolled into **Phase 7**).
+- `[ ]` Physical-device 60/120fps frame profiling (Android & iOS) and Google Play promotion beyond `internal` (rolled into **Phase 7**); iOS TestFlight/App Store deployment moved to **Phase 12**.
 
 ---
 
-## Post-v1 Roadmap (Phases 7–11)
+## Post-v1 Roadmap (Phases 7–12)
 
-### Phase 7 — Production Release, Native Background Transfers & Settings Polish (`v1.1`)
-- [ ] **iOS Release Pipeline:** Add iOS code signing, provisioning, and automated TestFlight / App Store Connect upload to `.github/workflows/ci.yml`.
-- [ ] **Store Launch Readiness:** Complete Play Store & App Store screenshots, privacy policy, background audio review notes, and promote Android from `internal` to `closed` / `production`.
+### Phase 7 — Android Production Release, Native Background Transfers & Settings Polish (`v1.1`)
+- [ ] **Google Play Launch Readiness:** Complete Play Store screenshots, privacy policy, background audio review notes, and promote Android from `internal` to `closed` / `production`.
 - [ ] **Native Background Download Engine:** Swap or augment `DioDownloadTransport` with `background_downloader` (`URLSession` on iOS, `WorkManager` on Android) forwarding custom proxy headers so large multi-file audiobooks finish reliably when the app is backgrounded or terminated.
 - [ ] **Expanded Playback & Storage Settings (`lib/features/settings/presentation/settings_screen.dart`):**
   - Configurable skip forward/backward intervals (e.g., 10s / 15s / 30s / 45s / 60s).
@@ -111,6 +111,12 @@
 - [ ] **iOS Skip Silence Parity:** Implement custom native `AVAudioEngine` silence-detection tap on iOS behind `AudioEngineCapabilities.supportsSkipSilence` (completing the Android/iOS parity item deferred from v1).
 - [ ] **Audio DSP:** Volume boost / loudness normalization and parametric or preset equalizer.
 - [ ] **Adaptive Tablet, Foldable & Desktop Layouts:** Responsive `NavigationRail`, split-pane Library/Book Detail, and landscape/side-by-side Player layouts.
+
+### Phase 12 — iOS Signing, TestFlight & App Store Release (`TBD`)
+- [ ] **Apple Developer & Signing Setup:** Configure Apple distribution certificates, provisioning profiles, App Store Connect API keys, and GitHub Actions repository secrets.
+- [ ] **iOS Release CI:** Add signed `.ipa` build and automated TestFlight upload job to `.github/workflows/ci.yml` (replacing `--no-codesign` for release builds).
+- [ ] **App Store Presence:** Create App Store Connect listing, iPhone/iPad screenshots, privacy policy & data disclosures, and background audio / CarPlay review notes.
+- [ ] **Public Rollout:** Internal/external TestFlight validation followed by public App Store release.
 
 ---
 
