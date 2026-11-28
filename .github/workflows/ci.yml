@@ -150,6 +150,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: analyze_and_test
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    environment: google-play
     concurrency:
       group: deploy-android-internal
       cancel-in-progress: false
