@@ -153,12 +153,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bookDetailDownload => 'Download';
 
   @override
-  String get bookDetailPlaybackPhase3 => 'Audio playback launches in Phase 3.';
-
-  @override
-  String get bookDetailDownloadPhase4 => 'Offline downloads launch in Phase 4.';
-
-  @override
   String get bookDetailNoChapters => 'No chapters available';
 
   @override
@@ -621,4 +615,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'Use server position';
+
+  @override
+  String get settingsPlaybackSection => 'Playback';
+
+  @override
+  String get settingsSkipBackward => 'Skip backward interval';
+
+  @override
+  String get settingsSkipForward => 'Skip forward interval';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'Default playback speed';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'Remember speed per book';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      'Restore each audiobook\'s last used speed when resuming';
+
+  @override
+  String get settingsSmartRewind => 'Smart rewind on resume';
+
+  @override
+  String get settingsSmartRewindSubtitle =>
+      'Automatically rewind slightly after longer pauses';
+
+  @override
+  String get settingsSmartRewindSensitivity => 'Smart rewind sensitivity';
+
+  @override
+  String get settingsSensitivityGentle => 'Gentle';
+
+  @override
+  String get settingsSensitivityBalanced => 'Balanced';
+
+  @override
+  String get settingsSensitivityAggressive => 'Aggressive';
+
+  @override
+  String get settingsStorageSection => 'Storage & Downloads';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'Downloaded audiobooks';
+
+  @override
+  String get settingsClearCacheTitle => 'Temporary & cover cache';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '$size cached on device';
+  }
+
+  @override
+  String get settingsClearCacheAction => 'Clear';
+
+  @override
+  String get settingsCacheCleared => 'Cache cleared';
 }

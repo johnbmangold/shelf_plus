@@ -155,14 +155,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bookDetailDownload => 'Descargar';
 
   @override
-  String get bookDetailPlaybackPhase3 =>
-      'La reproducción de audio llega en la Fase 3.';
-
-  @override
-  String get bookDetailDownloadPhase4 =>
-      'Las descargas sin conexión llegan en la Fase 4.';
-
-  @override
   String get bookDetailNoChapters => 'No hay capítulos disponibles';
 
   @override
@@ -631,4 +623,68 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'Usar posición del servidor';
+
+  @override
+  String get settingsPlaybackSection => 'Reproducción';
+
+  @override
+  String get settingsSkipBackward => 'Intervalo de retroceso';
+
+  @override
+  String get settingsSkipForward => 'Intervalo de avance';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'Velocidad predeterminada';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'Recordar velocidad por libro';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      'Restaurar la última velocidad de cada audiolibro al reanudar';
+
+  @override
+  String get settingsSmartRewind => 'Retroceso inteligente al reanudar';
+
+  @override
+  String get settingsSmartRewindSubtitle =>
+      'Retroceder automáticamente tras pausas largas';
+
+  @override
+  String get settingsSmartRewindSensitivity =>
+      'Sensibilidad del retroceso inteligente';
+
+  @override
+  String get settingsSensitivityGentle => 'Suave';
+
+  @override
+  String get settingsSensitivityBalanced => 'Equilibrado';
+
+  @override
+  String get settingsSensitivityAggressive => 'Intenso';
+
+  @override
+  String get settingsStorageSection => 'Almacenamiento y descargas';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'Audiolibros descargados';
+
+  @override
+  String get settingsClearCacheTitle => 'Caché temporal y de portadas';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '$size en caché en el dispositivo';
+  }
+
+  @override
+  String get settingsClearCacheAction => 'Limpiar';
+
+  @override
+  String get settingsCacheCleared => 'Caché limpiada';
 }

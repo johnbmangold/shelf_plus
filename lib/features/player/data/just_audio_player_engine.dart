@@ -28,6 +28,8 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   bool _disposed = false;
   bool _needsPlayerReset = false;
   bool _resumeAfterInterruption = false;
+  Duration _rewindInterval = const Duration(seconds: 15);
+  Duration _fastForwardInterval = const Duration(seconds: 30);
 
   AudioEngineState _state = const AudioEngineState();
   final StreamController<AudioEngineState> _stateController =
@@ -72,13 +74,17 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
     late final ShelfAudioHandler handler;
     handler = await AudioService.init(
-      builder: () => ShelfAudioHandler(player: player),
+      builder: () => ShelfAudioHandler(
+        player: player,
+        rewindInterval: _rewindInterval,
+        fastForwardInterval: _fastForwardInterval,
+      ),
       config: AudioServiceConfig(
         androidNotificationChannelId: notificationChannelId,
         androidNotificationChannelName: 'Audiobook Playback',
         androidNotificationOngoing: true,
-        fastForwardInterval: const Duration(seconds: 30),
-        rewindInterval: const Duration(seconds: 15),
+        fastForwardInterval: _fastForwardInterval,
+        rewindInterval: _rewindInterval,
       ),
     );
 
@@ -322,6 +328,19 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     final player = _player;
     if (player == null) return;
     await player.setVolume(volume.clamp(0.0, 1.0));
+  }
+
+  @override
+  Future<void> setSkipIntervals({
+    required Duration rewindInterval,
+    required Duration fastForwardInterval,
+  }) async {
+    _rewindInterval = rewindInterval;
+    _fastForwardInterval = fastForwardInterval;
+    _handler?.setSkipIntervals(
+      rewindInterval: rewindInterval,
+      fastForwardInterval: fastForwardInterval,
+    );
   }
 
   void _emitState(AudioEngineState next) {

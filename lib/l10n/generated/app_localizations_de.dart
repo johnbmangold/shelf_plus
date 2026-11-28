@@ -154,13 +154,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get bookDetailDownload => 'Herunterladen';
 
   @override
-  String get bookDetailPlaybackPhase3 => 'Audiowiedergabe startet in Phase 3.';
-
-  @override
-  String get bookDetailDownloadPhase4 =>
-      'Offline-Downloads starten in Phase 4.';
-
-  @override
   String get bookDetailNoChapters => 'Keine Kapitel verfügbar';
 
   @override
@@ -630,4 +623,68 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'Serverposition verwenden';
+
+  @override
+  String get settingsPlaybackSection => 'Wiedergabe';
+
+  @override
+  String get settingsSkipBackward => 'Rücksprung-Intervall';
+
+  @override
+  String get settingsSkipForward => 'Vorsprung-Intervall';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'Standardgeschwindigkeit';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'Geschwindigkeit pro Buch merken';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      'Zuletzt genutzte Geschwindigkeit je Hörbuch wiederherstellen';
+
+  @override
+  String get settingsSmartRewind => 'Intelligenter Rücksprung';
+
+  @override
+  String get settingsSmartRewindSubtitle =>
+      'Nach längeren Pausen automatisch kurz zurückspulen';
+
+  @override
+  String get settingsSmartRewindSensitivity =>
+      'Empfindlichkeit des Rücksprungs';
+
+  @override
+  String get settingsSensitivityGentle => 'Sanft';
+
+  @override
+  String get settingsSensitivityBalanced => 'Ausgewogen';
+
+  @override
+  String get settingsSensitivityAggressive => 'Stark';
+
+  @override
+  String get settingsStorageSection => 'Speicher & Downloads';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'Heruntergeladene Hörbücher';
+
+  @override
+  String get settingsClearCacheTitle => 'Temporärer & Cover-Cache';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '$size auf dem Gerät zwischengespeichert';
+  }
+
+  @override
+  String get settingsClearCacheAction => 'Leeren';
+
+  @override
+  String get settingsCacheCleared => 'Cache geleert';
 }

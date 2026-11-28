@@ -152,12 +152,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get bookDetailDownload => '다운로드';
 
   @override
-  String get bookDetailPlaybackPhase3 => '오디오 재생은 3단계에서 출시됩니다.';
-
-  @override
-  String get bookDetailDownloadPhase4 => '오프라인 다운로드는 4단계에서 출시됩니다.';
-
-  @override
   String get bookDetailNoChapters => '사용 가능한 챕터가 없습니다';
 
   @override
@@ -608,4 +602,66 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => '서버 위치 사용';
+
+  @override
+  String get settingsPlaybackSection => '재생';
+
+  @override
+  String get settingsSkipBackward => '뒤로 건너뛰기 간격';
+
+  @override
+  String get settingsSkipForward => '앞으로 건너뛰기 간격';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$seconds초';
+  }
+
+  @override
+  String get settingsDefaultSpeed => '기본 재생 속도';
+
+  @override
+  String get settingsRememberSpeedPerBook => '책별 재생 속도 기억';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      '다시 재생할 때 각 오디오북의 마지막 속도를 복원합니다';
+
+  @override
+  String get settingsSmartRewind => '재개 시 스마트 되감기';
+
+  @override
+  String get settingsSmartRewindSubtitle => '긴 일시정지 후 자동으로 조금 되감습니다';
+
+  @override
+  String get settingsSmartRewindSensitivity => '스마트 되감기 민감도';
+
+  @override
+  String get settingsSensitivityGentle => '약하게';
+
+  @override
+  String get settingsSensitivityBalanced => '균형';
+
+  @override
+  String get settingsSensitivityAggressive => '강하게';
+
+  @override
+  String get settingsStorageSection => '저장소 및 다운로드';
+
+  @override
+  String get settingsDownloadsStorageTitle => '다운로드된 오디오북';
+
+  @override
+  String get settingsClearCacheTitle => '임시 및 표지 캐시';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '기기에 $size 캐시됨';
+  }
+
+  @override
+  String get settingsClearCacheAction => '비우기';
+
+  @override
+  String get settingsCacheCleared => '캐시를 비웠습니다';
 }

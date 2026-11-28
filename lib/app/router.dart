@@ -185,6 +185,9 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                   flavorConfig: dependencies.flavorConfig,
                   authController: authController,
                   diagnosticsRoute: AppRoutes.settingsDiagnostics,
+                  playbackPreferences: dependencies.playbackPreferences,
+                  downloadController: dependencies.downloadController,
+                  cacheStorageService: dependencies.cacheStorageService,
                 ),
                 routes: <RouteBase>[
                   GoRoute(

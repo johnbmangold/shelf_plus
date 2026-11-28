@@ -42,6 +42,12 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
   /// Recorded `setVolume` levels.
   final List<double> volumeHistory = <double>[];
 
+  /// Most recent rewind interval configured via [setSkipIntervals].
+  Duration? lastRewindInterval;
+
+  /// Most recent fast-forward interval configured via [setSkipIntervals].
+  Duration? lastFastForwardInterval;
+
   @override
   AudioEngineCapabilities get capabilities =>
       AudioEngineCapabilities(supportsSkipSilence: supportsSkipSilence);
@@ -130,6 +136,15 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
     final clamped = volume.clamp(0.0, 1.0);
     volumeHistory.add(clamped);
     _emit(_state.copyWith(volume: clamped));
+  }
+
+  @override
+  Future<void> setSkipIntervals({
+    required Duration rewindInterval,
+    required Duration fastForwardInterval,
+  }) async {
+    lastRewindInterval = rewindInterval;
+    lastFastForwardInterval = fastForwardInterval;
   }
 
   /// Advances simulated playback to [position] on [trackIndex].

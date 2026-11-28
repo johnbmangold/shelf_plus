@@ -108,10 +108,20 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   ShelfAudioBackend _backend;
 
   /// Interval jumped backward on notification/headset rewind.
-  final Duration rewindInterval;
+  Duration rewindInterval;
 
   /// Interval jumped forward on notification/headset fast-forward.
-  final Duration fastForwardInterval;
+  Duration fastForwardInterval;
+
+  /// Updates [rewindInterval] and [fastForwardInterval] for subsequent
+  /// notification/headset skip actions.
+  void setSkipIntervals({
+    required Duration rewindInterval,
+    required Duration fastForwardInterval,
+  }) {
+    this.rewindInterval = rewindInterval;
+    this.fastForwardInterval = fastForwardInterval;
+  }
 
   final StreamController<void> _skipNextController =
       StreamController<void>.broadcast();

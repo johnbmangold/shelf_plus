@@ -27,6 +27,8 @@ import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
+import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
+import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/features/sync/presentation/offline_sync_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
 
@@ -73,6 +75,8 @@ AppDependencies createTestDependencies({
   OfflineSyncController? offlineSyncController,
   AudioPlayerEngine? audioPlayerEngine,
   ShakeDetector? shakeDetector,
+  PlaybackPreferencesController? playbackPreferences,
+  CacheStorageService? cacheStorageService,
   PlayerController? playerController,
   HttpClientAdapter? httpClientAdapter,
   bool authenticated = true,
@@ -153,6 +157,11 @@ AppDependencies createTestDependencies({
         logger: resolvedLogger,
       );
   final resolvedEngine = audioPlayerEngine ?? FakeAudioPlayerEngine();
+  final resolvedPlaybackPreferences =
+      playbackPreferences ??
+      PlaybackPreferencesController(database: resolvedDb);
+  final resolvedCacheStorage =
+      cacheStorageService ?? _InMemoryCacheStorageService();
   final resolvedPlayerController =
       playerController ??
       PlayerController(
@@ -166,6 +175,7 @@ AppDependencies createTestDependencies({
         logger: resolvedLogger,
         downloadController: resolvedDownloadController,
         offlineSyncController: resolvedSyncController,
+        playbackPreferences: resolvedPlaybackPreferences,
         shakeDetector: shakeDetector ?? FakeShakeDetector(),
       );
 
@@ -186,6 +196,8 @@ AppDependencies createTestDependencies({
     connectivityService: resolvedConnectivity,
     downloadController: resolvedDownloadController,
     offlineSyncController: resolvedSyncController,
+    playbackPreferences: resolvedPlaybackPreferences,
+    cacheStorageService: resolvedCacheStorage,
     playerController: resolvedPlayerController,
     useGoogleFonts: false,
     enableNetworkImages: false,
@@ -320,4 +332,16 @@ class _StubOfflineHttpAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _InMemoryCacheStorageService implements CacheStorageService {
+  int _bytes = 4096;
+
+  @override
+  Future<int> computeCacheBytes() async => _bytes;
+
+  @override
+  Future<void> clearCache() async {
+    _bytes = 0;
+  }
 }

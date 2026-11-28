@@ -374,18 +374,6 @@ abstract class AppLocalizations {
   /// **'Download'**
   String get bookDetailDownload;
 
-  /// Placeholder notice when tapping Play before Phase 3.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio playback launches in Phase 3.'**
-  String get bookDetailPlaybackPhase3;
-
-  /// Placeholder notice when tapping Download before Phase 4.
-  ///
-  /// In en, this message translates to:
-  /// **'Offline downloads launch in Phase 4.'**
-  String get bookDetailDownloadPhase4;
-
   /// Empty state for Chapters tab.
   ///
   /// In en, this message translates to:
@@ -1231,6 +1219,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use server position'**
   String get syncConflictUseServer;
+
+  /// Section header for playback preferences in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback'**
+  String get settingsPlaybackSection;
+
+  /// Label for skip backward duration selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip backward interval'**
+  String get settingsSkipBackward;
+
+  /// Label for skip forward duration selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip forward interval'**
+  String get settingsSkipForward;
+
+  /// Compact seconds label for skip interval chips.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String settingsSecondsShort(int seconds);
+
+  /// Label for default playback speed slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Default playback speed'**
+  String get settingsDefaultSpeed;
+
+  /// Switch title for per-book speed memory.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember speed per book'**
+  String get settingsRememberSpeedPerBook;
+
+  /// Switch subtitle for per-book speed memory.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore each audiobook\'s last used speed when resuming'**
+  String get settingsRememberSpeedPerBookSubtitle;
+
+  /// Switch title for smart rewind on resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart rewind on resume'**
+  String get settingsSmartRewind;
+
+  /// Switch subtitle for smart rewind on resume.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically rewind slightly after longer pauses'**
+  String get settingsSmartRewindSubtitle;
+
+  /// Label for smart rewind sensitivity selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart rewind sensitivity'**
+  String get settingsSmartRewindSensitivity;
+
+  /// Gentle smart rewind preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Gentle'**
+  String get settingsSensitivityGentle;
+
+  /// Balanced smart rewind preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced'**
+  String get settingsSensitivityBalanced;
+
+  /// Aggressive smart rewind preset.
+  ///
+  /// In en, this message translates to:
+  /// **'Aggressive'**
+  String get settingsSensitivityAggressive;
+
+  /// Section header for storage and download settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage & Downloads'**
+  String get settingsStorageSection;
+
+  /// List tile title showing downloaded audiobook storage usage.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded audiobooks'**
+  String get settingsDownloadsStorageTitle;
+
+  /// List tile title for clearing temporary and cover cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Temporary & cover cache'**
+  String get settingsClearCacheTitle;
+
+  /// Subtitle showing cached bytes on device.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} cached on device'**
+  String settingsClearCacheSubtitle(String size);
+
+  /// Button label to clear temporary and cover cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get settingsClearCacheAction;
+
+  /// Snackbar confirmation after clearing cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache cleared'**
+  String get settingsCacheCleared;
 }
 
 class _AppLocalizationsDelegate

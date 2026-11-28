@@ -454,11 +454,18 @@ class _ActivePlayerBody extends StatelessWidget {
                     ),
                     IconButton(
                       key: const Key('player_rewind_button'),
-                      tooltip: l10n.playerRewindSeconds(15),
+                      tooltip: l10n.playerRewindSeconds(
+                        controller.skipBackwardSeconds,
+                      ),
                       onPressed: () {
                         unawaited(controller.rewind());
                       },
-                      icon: const Icon(Icons.replay_10_rounded, size: 34),
+                      icon: Icon(
+                        controller.skipBackwardSeconds == 30
+                            ? Icons.replay_30_rounded
+                            : Icons.replay_10_rounded,
+                        size: 34,
+                      ),
                     ),
                     SizedBox(
                       width: 68,
@@ -490,11 +497,18 @@ class _ActivePlayerBody extends StatelessWidget {
                     ),
                     IconButton(
                       key: const Key('player_forward_button'),
-                      tooltip: l10n.playerForwardSeconds(30),
+                      tooltip: l10n.playerForwardSeconds(
+                        controller.skipForwardSeconds,
+                      ),
                       onPressed: () {
                         unawaited(controller.forward());
                       },
-                      icon: const Icon(Icons.forward_30_rounded, size: 34),
+                      icon: Icon(
+                        controller.skipForwardSeconds == 10
+                            ? Icons.forward_10_rounded
+                            : Icons.forward_30_rounded,
+                        size: 34,
+                      ),
                     ),
                     IconButton(
                       key: const Key('player_next_chapter_button'),

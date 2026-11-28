@@ -318,28 +318,17 @@ class _BookDetailView extends StatelessWidget {
                         Expanded(
                           child: FilledButton.icon(
                             key: const Key('book_detail_play_button'),
-                            onPressed: () {
-                              final player = playerController;
-                              if (player == null) {
-                                ScaffoldMessenger.of(context)
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        l10n.bookDetailPlaybackPhase3,
+                            onPressed: playerController == null
+                                ? null
+                                : () {
+                                    unawaited(
+                                      playerController!.playBook(
+                                        book,
+                                        chapters: detail.chapters,
                                       ),
-                                    ),
-                                  );
-                                return;
-                              }
-                              unawaited(
-                                player.playBook(
-                                  book,
-                                  chapters: detail.chapters,
-                                ),
-                              );
-                              onOpenPlayer?.call();
-                            },
+                                    );
+                                    onOpenPlayer?.call();
+                                  },
                             icon: const Icon(Icons.play_arrow_rounded),
                             label: Text(
                               isInProgress
@@ -596,13 +585,7 @@ class _BookDownloadButton extends StatelessWidget {
     if (controller == null) {
       return OutlinedButton.icon(
         key: const Key('book_detail_download_button'),
-        onPressed: () {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(
-              SnackBar(content: Text(l10n.bookDetailDownloadPhase4)),
-            );
-        },
+        onPressed: null,
         icon: const Icon(Icons.download_outlined),
         label: Text(l10n.bookDetailDownload),
       );

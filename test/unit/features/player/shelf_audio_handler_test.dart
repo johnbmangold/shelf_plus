@@ -177,5 +177,19 @@ void main() {
         check(handler.playbackState.value.queueIndex).equals(0);
       },
     );
+
+    test('updates rewind and fast-forward intervals dynamically', () async {
+      handler.setSkipIntervals(
+        rewindInterval: const Duration(seconds: 10),
+        fastForwardInterval: const Duration(seconds: 45),
+      );
+
+      backend.position = const Duration(seconds: 30);
+      await handler.fastForward();
+      check(backend.lastSeek).equals(const Duration(seconds: 75));
+
+      await handler.rewind();
+      check(backend.lastSeek).equals(const Duration(seconds: 65));
+    });
   });
 }

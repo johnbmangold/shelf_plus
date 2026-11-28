@@ -214,6 +214,12 @@ abstract class AudioPlayerEngine {
   /// Sets playback volume in `[0.0, 1.0]`.
   Future<void> setVolume(double volume);
 
+  /// Updates the OS/notification rewind and fast-forward jump intervals.
+  Future<void> setSkipIntervals({
+    required Duration rewindInterval,
+    required Duration fastForwardInterval,
+  });
+
   /// Releases audio resources.
   Future<void> dispose();
 }

@@ -150,12 +150,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookDetailDownload => '下载';
 
   @override
-  String get bookDetailPlaybackPhase3 => '音频播放将在第 3 阶段推出。';
-
-  @override
-  String get bookDetailDownloadPhase4 => '离线下载将在第 4 阶段推出。';
-
-  @override
   String get bookDetailNoChapters => '暂无可用章节';
 
   @override
@@ -599,4 +593,65 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => '使用服务器位置';
+
+  @override
+  String get settingsPlaybackSection => '播放';
+
+  @override
+  String get settingsSkipBackward => '快退间隔';
+
+  @override
+  String get settingsSkipForward => '快进间隔';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get settingsDefaultSpeed => '默认播放速度';
+
+  @override
+  String get settingsRememberSpeedPerBook => '按书籍记住播放速度';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle => '恢复播放时还原每本有声书上次使用的速度';
+
+  @override
+  String get settingsSmartRewind => '恢复时智能回退';
+
+  @override
+  String get settingsSmartRewindSubtitle => '长时间暂停后自动小幅回退';
+
+  @override
+  String get settingsSmartRewindSensitivity => '智能回退灵敏度';
+
+  @override
+  String get settingsSensitivityGentle => '轻度';
+
+  @override
+  String get settingsSensitivityBalanced => '均衡';
+
+  @override
+  String get settingsSensitivityAggressive => '强力';
+
+  @override
+  String get settingsStorageSection => '存储与下载';
+
+  @override
+  String get settingsDownloadsStorageTitle => '已下载有声书';
+
+  @override
+  String get settingsClearCacheTitle => '临时与封面缓存';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '设备上已缓存 $size';
+  }
+
+  @override
+  String get settingsClearCacheAction => '清除';
+
+  @override
+  String get settingsCacheCleared => '缓存已清除';
 }

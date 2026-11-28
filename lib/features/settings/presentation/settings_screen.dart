@@ -7,16 +7,24 @@ import 'package:shelf_plus/core/theme/app_theme_mode.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
+import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
+import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
+import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
 
-/// Settings tab for server account, appearance, diagnostics, and flavor info.
-class SettingsScreen extends StatelessWidget {
+/// Settings tab for server account, appearance, playback preferences,
+/// storage & downloads, diagnostics, and flavor info.
+class SettingsScreen extends StatefulWidget {
   /// Creates a [SettingsScreen].
   const new({
     required this.themeController,
     required this.flavorConfig,
     required this.authController,
     required this.diagnosticsRoute,
+    this.playbackPreferences,
+    this.downloadController,
+    this.cacheStorageService,
     super.key,
   });
 
@@ -31,6 +39,66 @@ class SettingsScreen extends StatelessWidget {
 
   /// Route path opened when tapping Diagnostics.
   final String diagnosticsRoute;
+
+  /// Persisted playback preferences controller.
+  final PlaybackPreferencesController? playbackPreferences;
+
+  /// Download controller for storage usage & transfer policy toggles.
+  final DownloadController? downloadController;
+
+  /// Cache storage service for computing and clearing temporary/cover cache.
+  final CacheStorageService? cacheStorageService;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  int? _cacheBytes;
+  bool _clearingCache = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final prefs = widget.playbackPreferences;
+    if (prefs != null) {
+      unawaited(prefs.load());
+    }
+    unawaited(_refreshCacheBytes());
+  }
+
+  Future<void> _refreshCacheBytes() async {
+    final service = widget.cacheStorageService;
+    if (service == null) return;
+    final bytes = await service.computeCacheBytes();
+    if (!mounted) return;
+    setState(() {
+      _cacheBytes = bytes;
+    });
+  }
+
+  Future<void> _clearCache() async {
+    final service = widget.cacheStorageService;
+    if (service == null || _clearingCache) return;
+    setState(() {
+      _clearingCache = true;
+    });
+    try {
+      await service.clearCache();
+      await _refreshCacheBytes();
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.settingsCacheCleared)));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _clearingCache = false;
+        });
+      }
+    }
+  }
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
@@ -53,8 +121,18 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (confirmed ?? false) {
-      await authController.signOut();
+      await widget.authController.signOut();
     }
+  }
+
+  static String _formatBytes(int bytes) {
+    if (bytes < 1024) return '$bytes B';
+    final kb = bytes / 1024;
+    if (kb < 1024) return '${kb.toStringAsFixed(1)} KB';
+    final mb = kb / 1024;
+    if (mb < 1024) return '${mb.toStringAsFixed(1)} MB';
+    final gb = mb / 1024;
+    return '${gb.toStringAsFixed(2)} GB';
   }
 
   @override
@@ -70,54 +148,9 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            ListenableBuilder(
-              listenable: authController,
-              builder: (context, _) {
-                final session = authController.session;
-                if (session == null) return const SizedBox.shrink();
-                final version = session.serverVersion;
-                final subtitleParts = <String>[
-                  session.username,
-                  session.baseUrl,
-                  if (version != null && version.isNotEmpty)
-                    l10n.settingsVersionPrefix(version),
-                ];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      l10n.settingsServerSection,
-                      style: theme.textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: Column(
-                        children: <Widget>[
-                          ListTile(
-                            leading: const Icon(Icons.dns_outlined),
-                            title: Text(session.displayName),
-                            subtitle: Text(subtitleParts.join(' • ')),
-                          ),
-                          const Divider(),
-                          ListTile(
-                            key: const Key('settings_sign_out_tile'),
-                            leading: Icon(
-                              Icons.logout,
-                              color: theme.colorScheme.error,
-                            ),
-                            title: Text(
-                              l10n.settingsSignOut,
-                              style: TextStyle(color: theme.colorScheme.error),
-                            ),
-                            onTap: () => unawaited(_confirmSignOut(context)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
-                );
-              },
+            _ServerSection(
+              authController: widget.authController,
+              onSignOutTap: () => unawaited(_confirmSignOut(context)),
             ),
             Text(l10n.settingsAppearance, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -125,7 +158,7 @@ class SettingsScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: ListenableBuilder(
-                  listenable: themeController,
+                  listenable: widget.themeController,
                   builder: (context, _) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,9 +192,11 @@ class SettingsScreen extends StatelessWidget {
                                 label: Text(l10n.themeAmoled),
                               ),
                             ],
-                            selected: <AppThemeMode>{themeController.mode},
+                            selected: <AppThemeMode>{
+                              widget.themeController.mode,
+                            },
                             onSelectionChanged: (selected) {
-                              themeController.setMode(selected.first);
+                              widget.themeController.setMode(selected.first);
                             },
                           ),
                         ),
@@ -171,6 +206,22 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
             ),
+            if (widget.playbackPreferences != null) ...<Widget>[
+              const SizedBox(height: 24),
+              _PlaybackSection(preferences: widget.playbackPreferences!),
+            ],
+            if (widget.downloadController != null ||
+                widget.cacheStorageService != null) ...<Widget>[
+              const SizedBox(height: 24),
+              _StorageSection(
+                downloadController: widget.downloadController,
+                cacheStorageService: widget.cacheStorageService,
+                cacheBytes: _cacheBytes,
+                clearingCache: _clearingCache,
+                onClearCache: _clearCache,
+                formatBytes: _formatBytes,
+              ),
+            ],
             const SizedBox(height: 24),
             Text(l10n.settingsEnvironment, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -183,20 +234,21 @@ class SettingsScreen extends StatelessWidget {
                     title: Text(l10n.settingsDiagnosticsTitle),
                     subtitle: Text(l10n.settingsDiagnosticsSubtitle),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => unawaited(context.push(diagnosticsRoute)),
+                    onTap: () =>
+                        unawaited(context.push(widget.diagnosticsRoute)),
                   ),
                   const Divider(),
                   ListTile(
                     title: Text(l10n.settingsFlavorLabel),
                     trailing: Text(
-                      flavorConfig.flavor.name.toUpperCase(),
+                      widget.flavorConfig.flavor.name.toUpperCase(),
                       style: theme.textTheme.labelLarge,
                     ),
                   ),
                   const Divider(),
                   ListTile(
                     title: Text(l10n.settingsBundleIdLabel),
-                    subtitle: Text(flavorConfig.applicationId),
+                    subtitle: Text(widget.flavorConfig.applicationId),
                   ),
                 ],
               ),
@@ -204,6 +256,372 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ServerSection extends StatelessWidget {
+  const new({required this.authController, required this.onSignOutTap});
+
+  final AuthController authController;
+  final VoidCallback onSignOutTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: authController,
+      builder: (context, _) {
+        final session = authController.session;
+        if (session == null) return const SizedBox.shrink();
+        final version = session.serverVersion;
+        final subtitleParts = <String>[
+          session.username,
+          session.baseUrl,
+          if (version != null && version.isNotEmpty)
+            l10n.settingsVersionPrefix(version),
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              l10n.settingsServerSection,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                children: <Widget>[
+                  ListTile(
+                    leading: const Icon(Icons.dns_outlined),
+                    title: Text(session.displayName),
+                    subtitle: Text(subtitleParts.join(' • ')),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    key: const Key('settings_sign_out_tile'),
+                    leading: Icon(Icons.logout, color: theme.colorScheme.error),
+                    title: Text(
+                      l10n.settingsSignOut,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                    onTap: onSignOutTap,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _PlaybackSection extends StatelessWidget {
+  const new({required this.preferences});
+
+  final PlaybackPreferencesController preferences;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final tokens = context.shelfTokens;
+
+    return ListenableBuilder(
+      listenable: preferences,
+      builder: (context, _) {
+        final speedLabel =
+            '${preferences.defaultPlaybackSpeed.toStringAsFixed(2)}x';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              l10n.settingsPlaybackSection,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          l10n.settingsSkipBackward,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tokens.subtleMetaText,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          key: const Key('settings_skip_backward_selector'),
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: PlaybackPreferencesController
+                              .skipIntervalOptions
+                              .map(
+                                (sec) => ChoiceChip(
+                                  key: Key('settings_skip_backward_$sec'),
+                                  label: Text(l10n.settingsSecondsShort(sec)),
+                                  selected:
+                                      preferences.skipBackwardSeconds == sec,
+                                  onSelected: (_) {
+                                    unawaited(
+                                      preferences.setSkipBackwardSeconds(sec),
+                                    );
+                                  },
+                                ),
+                              )
+                              .toList(growable: false),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.settingsSkipForward,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tokens.subtleMetaText,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          key: const Key('settings_skip_forward_selector'),
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: PlaybackPreferencesController
+                              .skipIntervalOptions
+                              .map(
+                                (sec) => ChoiceChip(
+                                  key: Key('settings_skip_forward_$sec'),
+                                  label: Text(l10n.settingsSecondsShort(sec)),
+                                  selected:
+                                      preferences.skipForwardSeconds == sec,
+                                  onSelected: (_) {
+                                    unawaited(
+                                      preferences.setSkipForwardSeconds(sec),
+                                    );
+                                  },
+                                ),
+                              )
+                              .toList(growable: false),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            Text(
+                              l10n.settingsDefaultSpeed,
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                            Text(
+                              speedLabel,
+                              key: const Key('settings_default_speed_value'),
+                              style: theme.textTheme.labelLarge,
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          key: const Key('settings_default_speed_slider'),
+                          value: preferences.defaultPlaybackSpeed,
+                          min: 0.5,
+                          max: 3,
+                          divisions: 50,
+                          onChanged: (value) {
+                            unawaited(
+                              preferences.setDefaultPlaybackSpeed(value),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(),
+                  SwitchListTile(
+                    key: const Key('settings_remember_speed_switch'),
+                    title: Text(l10n.settingsRememberSpeedPerBook),
+                    subtitle: Text(l10n.settingsRememberSpeedPerBookSubtitle),
+                    value: preferences.rememberSpeedPerBook,
+                    onChanged: (value) {
+                      unawaited(preferences.setRememberSpeedPerBook(value));
+                    },
+                  ),
+                  const Divider(),
+                  SwitchListTile(
+                    key: const Key('settings_smart_rewind_switch'),
+                    title: Text(l10n.settingsSmartRewind),
+                    subtitle: Text(l10n.settingsSmartRewindSubtitle),
+                    value: preferences.smartRewindEnabled,
+                    onChanged: (value) {
+                      unawaited(preferences.setSmartRewindEnabled(value));
+                    },
+                  ),
+                  if (preferences.smartRewindEnabled)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            l10n.settingsSmartRewindSensitivity,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: tokens.subtleMetaText,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            child: SegmentedButton<SmartRewindSensitivity>(
+                              key: const Key(
+                                'settings_smart_rewind_sensitivity',
+                              ),
+                              showSelectedIcon: false,
+                              segments: <ButtonSegment<SmartRewindSensitivity>>[
+                                ButtonSegment<SmartRewindSensitivity>(
+                                  value: SmartRewindSensitivity.gentle,
+                                  label: Text(l10n.settingsSensitivityGentle),
+                                ),
+                                ButtonSegment<SmartRewindSensitivity>(
+                                  value: SmartRewindSensitivity.balanced,
+                                  label: Text(l10n.settingsSensitivityBalanced),
+                                ),
+                                ButtonSegment<SmartRewindSensitivity>(
+                                  value: SmartRewindSensitivity.aggressive,
+                                  label: Text(
+                                    l10n.settingsSensitivityAggressive,
+                                  ),
+                                ),
+                              ],
+                              selected: <SmartRewindSensitivity>{
+                                preferences.smartRewindSensitivity,
+                              },
+                              onSelectionChanged: (selected) {
+                                unawaited(
+                                  preferences.setSmartRewindSensitivity(
+                                    selected.first,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _StorageSection extends StatelessWidget {
+  const new({
+    required this.downloadController,
+    required this.cacheStorageService,
+    required this.cacheBytes,
+    required this.clearingCache,
+    required this.onClearCache,
+    required this.formatBytes,
+  });
+
+  final DownloadController? downloadController;
+  final CacheStorageService? cacheStorageService;
+  final int? cacheBytes;
+  final bool clearingCache;
+  final VoidCallback onClearCache;
+  final String Function(int bytes) formatBytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(l10n.settingsStorageSection, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: <Widget>[
+              if (downloadController != null)
+                ListenableBuilder(
+                  listenable: downloadController!,
+                  builder: (context, _) {
+                    return Column(
+                      children: <Widget>[
+                        SwitchListTile(
+                          key: const Key('settings_wifi_only_switch'),
+                          title: Text(l10n.downloadsWifiOnlyTitle),
+                          subtitle: Text(l10n.downloadsWifiOnlySubtitle),
+                          value: downloadController!.wifiOnly,
+                          onChanged: (value) {
+                            unawaited(downloadController!.setWifiOnly(value));
+                          },
+                        ),
+                        const Divider(),
+                        SwitchListTile(
+                          key: const Key('settings_auto_delete_switch'),
+                          title: Text(l10n.downloadsAutoDeleteTitle),
+                          subtitle: Text(l10n.downloadsAutoDeleteSubtitle),
+                          value: downloadController!.autoDeleteFinished,
+                          onChanged: (value) {
+                            unawaited(
+                              downloadController!.setAutoDeleteFinished(value),
+                            );
+                          },
+                        ),
+                        const Divider(),
+                        ListTile(
+                          key: const Key('settings_downloads_storage_tile'),
+                          leading: const Icon(Icons.folder_outlined),
+                          title: Text(l10n.settingsDownloadsStorageTitle),
+                          trailing: Text(
+                            formatBytes(downloadController!.totalBytesUsed),
+                            style: theme.textTheme.labelLarge,
+                          ),
+                        ),
+                        if (cacheStorageService != null) const Divider(),
+                      ],
+                    );
+                  },
+                ),
+              if (cacheStorageService != null)
+                ListTile(
+                  key: const Key('settings_clear_cache_tile'),
+                  leading: const Icon(Icons.cleaning_services_outlined),
+                  title: Text(l10n.settingsClearCacheTitle),
+                  subtitle: Text(
+                    cacheBytes == null
+                        ? l10n.settingsClearCacheSubtitle('…')
+                        : l10n.settingsClearCacheSubtitle(
+                            formatBytes(cacheBytes!),
+                          ),
+                  ),
+                  trailing: TextButton(
+                    key: const Key('settings_clear_cache_button'),
+                    onPressed: clearingCache ? null : onClearCache,
+                    child: Text(l10n.settingsClearCacheAction),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

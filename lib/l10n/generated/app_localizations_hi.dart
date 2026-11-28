@@ -153,12 +153,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get bookDetailDownload => 'डाउनलोड करें';
 
   @override
-  String get bookDetailPlaybackPhase3 => 'ऑडियो प्लेबैक चरण 3 में शुरू होगा।';
-
-  @override
-  String get bookDetailDownloadPhase4 => 'ऑफ़लाइन डाउनलोड चरण 4 में शुरू होगा।';
-
-  @override
   String get bookDetailNoChapters => 'कोई अध्याय उपलब्ध नहीं है';
 
   @override
@@ -624,4 +618,67 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'सर्वर की स्थिति उपयोग करें';
+
+  @override
+  String get settingsPlaybackSection => 'प्लेबैक';
+
+  @override
+  String get settingsSkipBackward => 'पीछे जाने का अंतराल';
+
+  @override
+  String get settingsSkipForward => 'आगे जाने का अंतराल';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$secondsसे';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'डिफ़ॉल्ट प्लेबैक गति';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'प्रति पुस्तक गति याद रखें';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      'फिर से शुरू करते समय प्रत्येक ऑडियोबुक की अंतिम गति पुनर्स्थापित करें';
+
+  @override
+  String get settingsSmartRewind => 'पुनः आरंभ पर स्मार्ट रिवाइंड';
+
+  @override
+  String get settingsSmartRewindSubtitle =>
+      'लंबे विराम के बाद स्वचालित रूप से थोड़ा पीछे जाएं';
+
+  @override
+  String get settingsSmartRewindSensitivity => 'स्मार्ट रिवाइंड संवेदनशीलता';
+
+  @override
+  String get settingsSensitivityGentle => 'हल्का';
+
+  @override
+  String get settingsSensitivityBalanced => 'संतुलित';
+
+  @override
+  String get settingsSensitivityAggressive => 'तीव्र';
+
+  @override
+  String get settingsStorageSection => 'स्टोरेज और डाउनलोड';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'डाउनलोड की गई ऑडियोबुक';
+
+  @override
+  String get settingsClearCacheTitle => 'अस्थायी और कवर कैश';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return 'डिवाइस पर $size कैश किया गया';
+  }
+
+  @override
+  String get settingsClearCacheAction => 'साफ़ करें';
+
+  @override
+  String get settingsCacheCleared => 'कैश साफ़ हो गया';
 }

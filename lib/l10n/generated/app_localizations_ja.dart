@@ -151,12 +151,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bookDetailDownload => 'ダウンロード';
 
   @override
-  String get bookDetailPlaybackPhase3 => '音声再生はフェーズ 3 で開始します。';
-
-  @override
-  String get bookDetailDownloadPhase4 => 'オフラインダウンロードはフェーズ 4 で開始します。';
-
-  @override
   String get bookDetailNoChapters => '利用可能なチャプターがありません';
 
   @override
@@ -610,4 +604,66 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'サーバーの位置を使用';
+
+  @override
+  String get settingsPlaybackSection => '再生';
+
+  @override
+  String get settingsSkipBackward => '巻き戻し間隔';
+
+  @override
+  String get settingsSkipForward => '早送り間隔';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'デフォルトの再生速度';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'ブックごとに速度を記憶';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      '再開時に各オーディオブックの前回の速度を復元します';
+
+  @override
+  String get settingsSmartRewind => '再開時のスマート巻き戻し';
+
+  @override
+  String get settingsSmartRewindSubtitle => '長時間の一時停止後に自動で少し巻き戻します';
+
+  @override
+  String get settingsSmartRewindSensitivity => 'スマート巻き戻しの感度';
+
+  @override
+  String get settingsSensitivityGentle => '控えめ';
+
+  @override
+  String get settingsSensitivityBalanced => '標準';
+
+  @override
+  String get settingsSensitivityAggressive => '大きめ';
+
+  @override
+  String get settingsStorageSection => 'ストレージとダウンロード';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'ダウンロード済みオーディオブック';
+
+  @override
+  String get settingsClearCacheTitle => '一時・カバーキャッシュ';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '端末に $size キャッシュ済み';
+  }
+
+  @override
+  String get settingsClearCacheAction => '削除';
+
+  @override
+  String get settingsCacheCleared => 'キャッシュを削除しました';
 }

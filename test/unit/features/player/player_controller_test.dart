@@ -15,7 +15,9 @@ import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
+import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/features/sync/presentation/offline_sync_controller.dart';
 
 import '../../../fakes/fake_abs_socket_service.dart';
@@ -393,6 +395,71 @@ void main() {
       dlController.dispose();
       syncController.dispose();
       await connectivity.dispose();
+    });
+
+    test('applies configured skip intervals, per-book speed, and rewind '
+        'sensitivity', () async {
+      final logger = AppLogger(forwardToDeveloperLog: false);
+      final apiClient = AbsApiClient.create(
+        loadBaseUrl: credentialsStore.loadActiveBaseUrl,
+        loadTokens: credentialsStore.loadActiveTokens,
+        saveTokens: credentialsStore.saveActiveTokens,
+        loadCustomHeaders: credentialsStore.loadActiveCustomHeaders,
+        onSessionExpired: () async {},
+        logger: logger,
+      );
+      final prefs = PlaybackPreferencesController(database: db);
+      await prefs.load();
+      await prefs.setSkipBackwardSeconds(10);
+      await prefs.setSkipForwardSeconds(45);
+      await prefs.setDefaultPlaybackSpeed(1.25);
+      await prefs.setSmartRewindSensitivity(SmartRewindSensitivity.aggressive);
+
+      final customEngine = FakeAudioPlayerEngine();
+      var clock = DateTime.utc(2026, 11, 28, 12);
+      final prefPlayer = PlayerController(
+        apiClient: apiClient,
+        database: db,
+        authController: authController,
+        credentialsStore: credentialsStore,
+        engine: customEngine,
+        socketService: socketService,
+        coverThemeExtractor: FakeCoverThemeExtractor(),
+        logger: logger,
+        playbackPreferences: prefs,
+        shakeDetector: FakeShakeDetector(),
+        now: () => clock,
+      );
+
+      await prefPlayer.playBook(
+        AbsLibraryFixtures.bookOne,
+        chapters: chapters,
+        startPositionSec: 120,
+      );
+      check(prefPlayer.speed).equals(1.25);
+      check(customEngine.lastRewindInterval)
+          .equals(const Duration(seconds: 10));
+      check(customEngine.lastFastForwardInterval)
+          .equals(const Duration(seconds: 45));
+
+      await prefPlayer.forward();
+      check(prefPlayer.positionSec).equals(165);
+      await prefPlayer.rewind();
+      check(prefPlayer.positionSec).equals(155);
+
+      await prefPlayer.setSpeed(1.5);
+      await Future<void>.delayed(Duration.zero);
+      check(await prefs.resolveSpeedForBook('srv-1', 'item-1')).equals(1.5);
+
+      await prefPlayer.pause();
+      clock = clock.add(const Duration(seconds: 20));
+      await prefPlayer.togglePlayPause();
+      // Aggressive curve rewinds 10s after 20s paused.
+      check(prefPlayer.lastSmartRewindSeconds).equals(10);
+      check(prefPlayer.positionSec).equals(145);
+
+      prefPlayer.dispose();
+      prefs.dispose();
     });
   });
 }

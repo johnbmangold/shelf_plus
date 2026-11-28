@@ -18,10 +18,10 @@
 | **Phase 1** | v1.0 | Server Connection, Auth & Diagnostics | `[x]` Done |
 | **Phase 2** | v1.0 | Offline-First Library, Caching & Instant Search | `[x]` Done |
 | **Phase 3** | v1.0 | Upgraded Audio Player Engine & Ergonomics | `[x]` Done |
-| **Phase 4** | v1.0 | Offline Downloads & Local Playback | `[~]` Adapted (Dio transport; native BG in Phase 7) |
+| **Phase 4** | v1.0 | Offline Downloads & Local Playback | `[x]` Done (`background_downloader` in Phase 7) |
 | **Phase 5** | v1.0 | Offline Progress Sync & Conflict Resolution | `[x]` Done |
-| **Phase 6** | v1.0 | Hardening, Accessibility, Localization & Release Prep | `[~]` Core done; Play Store promotion in Phase 7; iOS release in Phase 12 |
-| **Phase 7** | v1.1 | Android Production Release, Native Background Transfers & Settings Polish | `[ ]` Planned |
+| **Phase 6** | v1.0 | Hardening, Accessibility, Localization & Release Prep | `[~]` Core done (v1.0 in Play review); iOS release in Phase 12 |
+| **Phase 7** | v1.1 | Android Production Release, Native Background Transfers & Settings Polish | `[~]` Engineering done; Play v1.1 rollout & live QA pending |
 | **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[ ]` Planned |
 | **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[ ]` Planned |
 | **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[ ]` Planned |
@@ -56,10 +56,10 @@
 - `[x]` Direct-play-first session initialization (`POST /api/items/:id/play`) with automatic HLS fallback (`forceTranscode`).
 - `[x]` `MiniPlayerBar` + `FullPlayerScreen` with dynamic cover theming, chapter & book scrubbers, 0.5x–3.0x speed, Android skip silence, `SmartRewindPolicy`, `SleepTimerController` (duration, end-of-chapter, fade-out, `sensors_plus` shake-to-extend), bookmarks with notes, and `PlaybackHistory` checkpoints.
 
-### Phase 4 — Offline Downloads & Local Playback `[~]`
+### Phase 4 — Offline Downloads & Local Playback `[x]`
 - `[x]` `DownloadController` & `DownloadsScreen` (queue, pause/resume/cancel, storage usage breakdown, Wi-Fi-only toggle, delete confirmation).
 - `[x]` Seamless local-vs-stream playback switching when downloaded tracks are present and intact.
-- `[~]` Current transport uses `DioDownloadTransport` (`lib/features/downloads/data/dio_download_transport.dart`) instead of OS-managed native background transfers (`background_downloader` / `URLSession` / `WorkManager`). Upgrading the transport is tracked in **Phase 7**.
+- `[x]` Native background transfer transport (`BackgroundDownloadTransport` backed by `background_downloader` / `URLSession` / `WorkManager`) wired as default in `AppDependencies`.
 
 ### Phase 5 — Offline Progress Sync & Conflict Resolution `[x]`
 - `[x]` `LocalPlaybackSession` + `PendingSyncMutations` Drift queue and `OfflineSyncController` triggered on connectivity restoration, app resume, and playback pause/close.
@@ -77,17 +77,17 @@
 ## Post-v1 Roadmap (Phases 7–12)
 
 ### Phase 7 — Android Production Release, Native Background Transfers & Settings Polish (`v1.1`)
-- [ ] **Google Play Launch Readiness:** Complete Play Store screenshots, privacy policy, background audio review notes, and promote Android from `internal` to `closed` / `production`.
-- [ ] **Native Background Download Engine:** Swap or augment `DioDownloadTransport` with `background_downloader` (`URLSession` on iOS, `WorkManager` on Android) forwarding custom proxy headers so large multi-file audiobooks finish reliably when the app is backgrounded or terminated.
-- [ ] **Expanded Playback & Storage Settings (`lib/features/settings/presentation/settings_screen.dart`):**
-  - Configurable skip forward/backward intervals (e.g., 10s / 15s / 30s / 45s / 60s).
-  - Smart rewind-on-resume toggle and sensitivity/duration curve configuration.
+- [ ] **Google Play Launch Readiness:** `v1.0` production release is currently in Google Play review; promote `v1.1` once `v1.0` clears review.
+- [x] **Native Background Download Engine:** Implemented `BackgroundDownloadTransport` backed by `background_downloader` (`URLSession` on iOS, `WorkManager` on Android) forwarding custom proxy & auth headers.
+- [x] **Expanded Playback & Storage Settings (`lib/features/settings/presentation/settings_screen.dart`):**
+  - Configurable skip forward/backward intervals (`10s` / `15s` / `30s` / `45s` / `60s`), synced to `ShelfAudioHandler` and `FullPlayerScreen`.
+  - Smart rewind-on-resume toggle and sensitivity curve (`Gentle` / `Balanced` / `Aggressive`).
   - Per-book playback speed memory (plus global default speed).
-  - Auto-delete finished downloads & cover/temp cache management.
-- [ ] **Real-World QA & Cleanup:**
-  - Physical-device 60/120fps frame profiling on Android & iOS.
-  - End-to-end verification against live ABS servers behind subpaths, Cloudflare Access, and Authentik.
-  - Optional opt-in crash reporting and cleanup of pre-v1 placeholder l10n keys (`bookDetailPlaybackPhase3`, `bookDetailDownloadPhase4` in `lib/l10n/app_*.arb`).
+  - Auto-delete finished downloads, Wi-Fi-only toggle, downloaded storage usage, and temporary/cover cache clearing (`DirectoryCacheStorageService`).
+- [~] **Real-World QA & Cleanup:**
+  - [ ] Physical-device 60/120fps frame profiling on Android & iOS.
+  - [ ] End-to-end verification against live ABS servers behind subpaths, Cloudflare Access, and Authentik.
+  - [x] Removed pre-v1 placeholder l10n keys (`bookDetailPlaybackPhase3`, `bookDetailDownloadPhase4` in `lib/l10n/app_*.arb`).
 
 ### Phase 8 — Hands-Free & OS Ecosystem Integrations (`v1.2`)
 - [ ] **Android Auto & Apple CarPlay:** Expose `Continue Listening`, `Downloads`, and `Libraries` via `audio_service` media browser tree and native CarPlay templates.

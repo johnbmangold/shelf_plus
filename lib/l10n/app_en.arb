@@ -187,14 +187,6 @@
   "@bookDetailDownload": {
     "description": "Download action button on Book Detail screen."
   },
-  "bookDetailPlaybackPhase3": "Audio playback launches in Phase 3.",
-  "@bookDetailPlaybackPhase3": {
-    "description": "Placeholder notice when tapping Play before Phase 3."
-  },
-  "bookDetailDownloadPhase4": "Offline downloads launch in Phase 4.",
-  "@bookDetailDownloadPhase4": {
-    "description": "Placeholder notice when tapping Download before Phase 4."
-  },
   "bookDetailNoChapters": "No chapters available",
   "@bookDetailNoChapters": {
     "description": "Empty state for Chapters tab."
@@ -813,5 +805,91 @@
   "syncConflictUseServer": "Use server position",
   "@syncConflictUseServer": {
     "description": "Button choosing server progress over local progress."
+  },
+  "settingsPlaybackSection": "Playback",
+  "@settingsPlaybackSection": {
+    "description": "Section header for playback preferences in Settings."
+  },
+  "settingsSkipBackward": "Skip backward interval",
+  "@settingsSkipBackward": {
+    "description": "Label for skip backward duration selector."
+  },
+  "settingsSkipForward": "Skip forward interval",
+  "@settingsSkipForward": {
+    "description": "Label for skip forward duration selector."
+  },
+  "settingsSecondsShort": "{seconds}s",
+  "@settingsSecondsShort": {
+    "description": "Compact seconds label for skip interval chips.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsDefaultSpeed": "Default playback speed",
+  "@settingsDefaultSpeed": {
+    "description": "Label for default playback speed slider."
+  },
+  "settingsRememberSpeedPerBook": "Remember speed per book",
+  "@settingsRememberSpeedPerBook": {
+    "description": "Switch title for per-book speed memory."
+  },
+  "settingsRememberSpeedPerBookSubtitle": "Restore each audiobook's last used speed when resuming",
+  "@settingsRememberSpeedPerBookSubtitle": {
+    "description": "Switch subtitle for per-book speed memory."
+  },
+  "settingsSmartRewind": "Smart rewind on resume",
+  "@settingsSmartRewind": {
+    "description": "Switch title for smart rewind on resume."
+  },
+  "settingsSmartRewindSubtitle": "Automatically rewind slightly after longer pauses",
+  "@settingsSmartRewindSubtitle": {
+    "description": "Switch subtitle for smart rewind on resume."
+  },
+  "settingsSmartRewindSensitivity": "Smart rewind sensitivity",
+  "@settingsSmartRewindSensitivity": {
+    "description": "Label for smart rewind sensitivity selector."
+  },
+  "settingsSensitivityGentle": "Gentle",
+  "@settingsSensitivityGentle": {
+    "description": "Gentle smart rewind preset."
+  },
+  "settingsSensitivityBalanced": "Balanced",
+  "@settingsSensitivityBalanced": {
+    "description": "Balanced smart rewind preset."
+  },
+  "settingsSensitivityAggressive": "Aggressive",
+  "@settingsSensitivityAggressive": {
+    "description": "Aggressive smart rewind preset."
+  },
+  "settingsStorageSection": "Storage & Downloads",
+  "@settingsStorageSection": {
+    "description": "Section header for storage and download settings."
+  },
+  "settingsDownloadsStorageTitle": "Downloaded audiobooks",
+  "@settingsDownloadsStorageTitle": {
+    "description": "List tile title showing downloaded audiobook storage usage."
+  },
+  "settingsClearCacheTitle": "Temporary & cover cache",
+  "@settingsClearCacheTitle": {
+    "description": "List tile title for clearing temporary and cover cache."
+  },
+  "settingsClearCacheSubtitle": "{size} cached on device",
+  "@settingsClearCacheSubtitle": {
+    "description": "Subtitle showing cached bytes on device.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsClearCacheAction": "Clear",
+  "@settingsClearCacheAction": {
+    "description": "Button label to clear temporary and cover cache."
+  },
+  "settingsCacheCleared": "Cache cleared",
+  "@settingsCacheCleared": {
+    "description": "Snackbar confirmation after clearing cache."
   }
 }

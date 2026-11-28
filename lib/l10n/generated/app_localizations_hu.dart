@@ -155,13 +155,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get bookDetailDownload => 'Letöltés';
 
   @override
-  String get bookDetailPlaybackPhase3 => 'A hanglejátszás a 3. fázisban indul.';
-
-  @override
-  String get bookDetailDownloadPhase4 =>
-      'Az offline letöltések a 4. fázisban indulnak.';
-
-  @override
   String get bookDetailNoChapters => 'Nincsenek elérhető fejezetek';
 
   @override
@@ -628,4 +621,68 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'Szerver pozíciójának használata';
+
+  @override
+  String get settingsPlaybackSection => 'Lejátszás';
+
+  @override
+  String get settingsSkipBackward => 'Visszaugrás ideje';
+
+  @override
+  String get settingsSkipForward => 'Előreugrás ideje';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$seconds mp';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'Alapértelmezett sebesség';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'Sebesség megjegyzése könyvenként';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      'Az utoljára használt sebesség visszaállítása folytatáskor';
+
+  @override
+  String get settingsSmartRewind => 'Intelligens visszatekerés';
+
+  @override
+  String get settingsSmartRewindSubtitle =>
+      'Automatikus rövid visszatekerés hosszabb szünet után';
+
+  @override
+  String get settingsSmartRewindSensitivity =>
+      'Intelligens visszatekerés érzékenysége';
+
+  @override
+  String get settingsSensitivityGentle => 'Enyhe';
+
+  @override
+  String get settingsSensitivityBalanced => 'Kiegyensúlyozott';
+
+  @override
+  String get settingsSensitivityAggressive => 'Erős';
+
+  @override
+  String get settingsStorageSection => 'Tárhely és letöltések';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'Letöltött hangoskönyvek';
+
+  @override
+  String get settingsClearCacheTitle => 'Ideiglenes és borító-gyorsítótár';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '$size gyorsítótárazva az eszközön';
+  }
+
+  @override
+  String get settingsClearCacheAction => 'Törlés';
+
+  @override
+  String get settingsCacheCleared => 'Gyorsítótár törölve';
 }

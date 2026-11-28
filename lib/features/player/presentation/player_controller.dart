@@ -19,6 +19,7 @@ import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
 import 'package:shelf_plus/features/player/domain/sleep_timer_controller.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
+import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/features/sync/presentation/offline_sync_controller.dart';
 import 'package:uuid/uuid.dart';
 
@@ -38,6 +39,7 @@ class PlayerController extends ChangeNotifier {
     required this._logger,
     this._downloadController,
     this._offlineSyncController,
+    this._playbackPreferences,
     ShakeDetector? shakeDetector,
     this._smartRewindPolicy = const SmartRewindPolicy(),
     DateTime Function()? now,
@@ -46,6 +48,11 @@ class PlayerController extends ChangeNotifier {
   }) : _shakeDetector = shakeDetector ?? SensorsShakeDetector(),
        _now = now ?? DateTime.now,
        _deviceIdGenerator = deviceIdGenerator ?? const Uuid().v4 {
+    if (_playbackPreferences != null) {
+      _smartRewindEnabled = _playbackPreferences.smartRewindEnabled;
+      _playbackPreferences.addListener(_handlePreferencesChanged);
+      unawaited(_syncEngineSkipIntervals());
+    }
     _sleepTimer = SleepTimerController(
       setVolume: _engine.setVolume,
       pausePlayback: pause,
@@ -84,6 +91,7 @@ class PlayerController extends ChangeNotifier {
   final AppLogger _logger;
   final DownloadController? _downloadController;
   final OfflineSyncController? _offlineSyncController;
+  final PlaybackPreferencesController? _playbackPreferences;
   final ShakeDetector _shakeDetector;
   final SmartRewindPolicy _smartRewindPolicy;
   final DateTime Function() _now;
@@ -210,7 +218,20 @@ class PlayerController extends ChangeNotifier {
   bool get supportsSkipSilence => _engine.capabilities.supportsSkipSilence;
 
   /// Whether smart rewind on resume is enabled.
-  bool get smartRewindEnabled => _smartRewindEnabled;
+  bool get smartRewindEnabled =>
+      _playbackPreferences?.smartRewindEnabled ?? _smartRewindEnabled;
+
+  /// Active smart rewind sensitivity preset.
+  SmartRewindSensitivity get smartRewindSensitivity =>
+      _playbackPreferences?.smartRewindSensitivity ??
+      SmartRewindSensitivity.balanced;
+
+  /// Configured skip-backward interval in seconds.
+  int get skipBackwardSeconds =>
+      _playbackPreferences?.skipBackwardSeconds ?? 15;
+
+  /// Configured skip-forward interval in seconds.
+  int get skipForwardSeconds => _playbackPreferences?.skipForwardSeconds ?? 30;
 
   /// Seconds rewound on the most recent resume, if smart rewind triggered.
   int? get lastSmartRewindSeconds => _lastSmartRewindSeconds;
@@ -431,6 +452,13 @@ class PlayerController extends ChangeNotifier {
       _socketService.registerSelfSessionId(playbackSession.sessionId);
       _lastKnownPositionSec = initialResumeSec;
       _lastSyncAt = _now();
+      if (_playbackPreferences != null) {
+        final targetSpeed = await _playbackPreferences.resolveSpeedForBook(
+          session.serverId,
+          book.id,
+        );
+        await _engine.setSpeed(targetSpeed);
+      }
       await _engine.play();
       _startSyncTimer();
 
@@ -530,17 +558,21 @@ class PlayerController extends ChangeNotifier {
 
     final pausedAt = _pausedAt;
     _pausedAt = null;
-    if (pausedAt != null && _smartRewindEnabled) {
+    final rewindEnabled = smartRewindEnabled;
+    if (pausedAt != null && rewindEnabled) {
       final pauseDuration = _now().difference(pausedAt);
+      final sensitivity = smartRewindSensitivity;
       final rewind = _smartRewindPolicy.rewindDurationForPause(
         pauseDuration,
-        isEnabled: _smartRewindEnabled,
+        isEnabled: rewindEnabled,
+        sensitivity: sensitivity,
       );
       if (rewind > Duration.zero) {
         final targetSec = _smartRewindPolicy.computeResumePositionSec(
           currentPositionSec: positionSec,
           pauseDuration: pauseDuration,
-          isEnabled: _smartRewindEnabled,
+          isEnabled: rewindEnabled,
+          sensitivity: sensitivity,
         );
         _lastSmartRewindSeconds = rewind.inSeconds;
         await seekToBookPosition(targetSec, historyReason: 'rewind');
@@ -633,13 +665,19 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Rewinds by [amount] (default 15 seconds).
-  Future<void> rewind([Duration amount = const Duration(seconds: 15)]) =>
-      seekToBookPosition(positionSec - (amount.inMilliseconds / 1000.0));
+  /// Rewinds by [amount] (defaults to [skipBackwardSeconds]).
+  Future<void> rewind([Duration? amount]) => seekToBookPosition(
+    positionSec -
+        ((amount ?? Duration(seconds: skipBackwardSeconds)).inMilliseconds /
+            1000.0),
+  );
 
-  /// Fast-forwards by [amount] (default 30 seconds).
-  Future<void> forward([Duration amount = const Duration(seconds: 30)]) =>
-      seekToBookPosition(positionSec + (amount.inMilliseconds / 1000.0));
+  /// Fast-forwards by [amount] (defaults to [skipForwardSeconds]).
+  Future<void> forward([Duration? amount]) => seekToBookPosition(
+    positionSec +
+        ((amount ?? Duration(seconds: skipForwardSeconds)).inMilliseconds /
+            1000.0),
+  );
 
   /// Jumps to the previous chapter or restarts the active chapter if >3s in.
   Future<void> previousChapter() async {
@@ -688,6 +726,13 @@ class PlayerController extends ChangeNotifier {
   Future<void> setSpeed(double nextSpeed) async {
     final stepped = ((nextSpeed.clamp(0.5, 3.0) * 20).round()) / 20.0;
     await _engine.setSpeed(stepped);
+    final session = _authController.session;
+    final book = _activeBook;
+    if (session != null && book != null && _playbackPreferences != null) {
+      unawaited(
+        _playbackPreferences.saveBookSpeed(session.serverId, book.id, stepped),
+      );
+    }
     notifyListeners();
   }
 
@@ -700,10 +745,15 @@ class PlayerController extends ChangeNotifier {
 
   /// Enables or disables smart rewind on resume.
   void setSmartRewindEnabled(bool enabled) {
-    if (_smartRewindEnabled == enabled) return;
+    if (smartRewindEnabled == enabled && _smartRewindEnabled == enabled) {
+      return;
+    }
     _smartRewindEnabled = enabled;
     if (!enabled) {
       _lastSmartRewindSeconds = null;
+    }
+    if (_playbackPreferences != null) {
+      unawaited(_playbackPreferences.setSmartRewindEnabled(enabled));
     }
     notifyListeners();
   }
@@ -1072,6 +1122,25 @@ class PlayerController extends ChangeNotifier {
     _syncTimer = null;
   }
 
+  void _handlePreferencesChanged() {
+    if (_disposed || _playbackPreferences == null) return;
+    _smartRewindEnabled = _playbackPreferences.smartRewindEnabled;
+    if (!_smartRewindEnabled) {
+      _lastSmartRewindSeconds = null;
+    }
+    unawaited(_syncEngineSkipIntervals());
+    notifyListeners();
+  }
+
+  Future<void> _syncEngineSkipIntervals() async {
+    final prefs = _playbackPreferences;
+    if (prefs == null) return;
+    await _engine.setSkipIntervals(
+      rewindInterval: Duration(seconds: prefs.skipBackwardSeconds),
+      fastForwardInterval: Duration(seconds: prefs.skipForwardSeconds),
+    );
+  }
+
   void _handleAuthChanged() {
     if (_authController.session == null && _activeBook != null) {
       unawaited(stopAndClose());
@@ -1082,6 +1151,7 @@ class PlayerController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _stopSyncTimer();
+    _playbackPreferences?.removeListener(_handlePreferencesChanged);
     _authController.removeListener(_handleAuthChanged);
     _sleepTimer
       ..removeListener(notifyListeners)

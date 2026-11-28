@@ -1,0 +1,199 @@
+import 'package:flutter/foundation.dart';
+import 'package:shelf_plus/core/database/app_database.dart';
+import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
+
+/// Persists and exposes user playback preferences backed by [AppDatabase]
+/// (`AppPreferences` table).
+class PlaybackPreferencesController extends ChangeNotifier {
+  /// Creates a [PlaybackPreferencesController].
+  new({required this._database});
+
+  /// Supported skip interval options in seconds.
+  static const List<int> skipIntervalOptions = <int>[10, 15, 30, 45, 60];
+
+  static const String _keySkipBackward = 'playback_skip_backward_sec';
+  static const String _keySkipForward = 'playback_skip_forward_sec';
+  static const String _keySmartRewindEnabled = 'playback_smart_rewind_enabled';
+  static const String _keySmartRewindSensitivity =
+      'playback_smart_rewind_sensitivity';
+  static const String _keyDefaultSpeed = 'playback_default_speed';
+  static const String _keyRememberBookSpeed =
+      'playback_remember_speed_per_book';
+
+  final AppDatabase _database;
+
+  Future<void>? _loadFuture;
+  bool _disposed = false;
+
+  int _skipBackwardSeconds = 15;
+  int _skipForwardSeconds = 30;
+  bool _smartRewindEnabled = true;
+  SmartRewindSensitivity _smartRewindSensitivity =
+      SmartRewindSensitivity.balanced;
+  double _defaultPlaybackSpeed = 1;
+  bool _rememberSpeedPerBook = true;
+
+  /// Seconds rewound when tapping skip-backward or media notification rewind.
+  int get skipBackwardSeconds => _skipBackwardSeconds;
+
+  /// Seconds jumped forward when tapping skip-forward or media fast-forward.
+  int get skipForwardSeconds => _skipForwardSeconds;
+
+  /// Whether automatic smart rewind on resume is enabled.
+  bool get smartRewindEnabled => _smartRewindEnabled;
+
+  /// Active smart rewind sensitivity curve.
+  SmartRewindSensitivity get smartRewindSensitivity => _smartRewindSensitivity;
+
+  /// Global default playback speed multiplier (`0.5`–`3.0`).
+  double get defaultPlaybackSpeed => _defaultPlaybackSpeed;
+
+  /// Whether per-book playback speed overrides are remembered.
+  bool get rememberSpeedPerBook => _rememberSpeedPerBook;
+
+  /// Loads persisted preferences from [AppDatabase] once.
+  Future<void> load() => _loadFuture ??= _performLoad();
+
+  Future<void> _performLoad() async {
+    if (_disposed) return;
+    final backRaw = await _database.getPreference(_keySkipBackward);
+    final fwdRaw = await _database.getPreference(_keySkipForward);
+    final rewindRaw = await _database.getPreference(_keySmartRewindEnabled);
+    final sensRaw = await _database.getPreference(_keySmartRewindSensitivity);
+    final speedRaw = await _database.getPreference(_keyDefaultSpeed);
+    final perBookRaw = await _database.getPreference(_keyRememberBookSpeed);
+
+    if (_disposed) return;
+
+    final parsedBack = backRaw == null ? null : int.tryParse(backRaw);
+    if (parsedBack != null && skipIntervalOptions.contains(parsedBack)) {
+      _skipBackwardSeconds = parsedBack;
+    }
+
+    final parsedFwd = fwdRaw == null ? null : int.tryParse(fwdRaw);
+    if (parsedFwd != null && skipIntervalOptions.contains(parsedFwd)) {
+      _skipForwardSeconds = parsedFwd;
+    }
+
+    if (rewindRaw != null) {
+      _smartRewindEnabled = rewindRaw != 'false';
+    }
+
+    if (sensRaw != null) {
+      _smartRewindSensitivity = SmartRewindSensitivity.values.firstWhere(
+        (s) => s.name == sensRaw,
+        orElse: () => SmartRewindSensitivity.balanced,
+      );
+    }
+
+    final parsedSpeed = speedRaw == null ? null : double.tryParse(speedRaw);
+    if (parsedSpeed != null) {
+      _defaultPlaybackSpeed = _normalizeSpeed(parsedSpeed);
+    }
+
+    if (perBookRaw != null) {
+      _rememberSpeedPerBook = perBookRaw != 'false';
+    }
+
+    notifyListeners();
+  }
+
+  /// Updates [skipBackwardSeconds] and persists it.
+  Future<void> setSkipBackwardSeconds(int seconds) async {
+    if (!skipIntervalOptions.contains(seconds) ||
+        _skipBackwardSeconds == seconds) {
+      return;
+    }
+    _skipBackwardSeconds = seconds;
+    notifyListeners();
+    await _database.setPreference(_keySkipBackward, seconds.toString());
+  }
+
+  /// Updates [skipForwardSeconds] and persists it.
+  Future<void> setSkipForwardSeconds(int seconds) async {
+    if (!skipIntervalOptions.contains(seconds) ||
+        _skipForwardSeconds == seconds) {
+      return;
+    }
+    _skipForwardSeconds = seconds;
+    notifyListeners();
+    await _database.setPreference(_keySkipForward, seconds.toString());
+  }
+
+  /// Updates [smartRewindEnabled] and persists it.
+  Future<void> setSmartRewindEnabled(bool enabled) async {
+    if (_smartRewindEnabled == enabled) return;
+    _smartRewindEnabled = enabled;
+    notifyListeners();
+    await _database.setPreference(_keySmartRewindEnabled, enabled.toString());
+  }
+
+  /// Updates [smartRewindSensitivity] and persists it.
+  Future<void> setSmartRewindSensitivity(
+    SmartRewindSensitivity sensitivity,
+  ) async {
+    if (_smartRewindSensitivity == sensitivity) return;
+    _smartRewindSensitivity = sensitivity;
+    notifyListeners();
+    await _database.setPreference(_keySmartRewindSensitivity, sensitivity.name);
+  }
+
+  /// Updates [defaultPlaybackSpeed] (clamped to `0.5`–`3.0` in `0.05` steps).
+  Future<void> setDefaultPlaybackSpeed(double speed) async {
+    final normalized = _normalizeSpeed(speed);
+    if (_defaultPlaybackSpeed == normalized) return;
+    _defaultPlaybackSpeed = normalized;
+    notifyListeners();
+    await _database.setPreference(_keyDefaultSpeed, normalized.toString());
+  }
+
+  /// Updates [rememberSpeedPerBook] and persists it.
+  Future<void> setRememberSpeedPerBook(bool remember) async {
+    if (_rememberSpeedPerBook == remember) return;
+    _rememberSpeedPerBook = remember;
+    notifyListeners();
+    await _database.setPreference(_keyRememberBookSpeed, remember.toString());
+  }
+
+  /// Resolves the playback speed to apply when starting [itemId] on
+  /// [serverId], returning the saved per-book speed if enabled or
+  /// [defaultPlaybackSpeed] otherwise.
+  Future<double> resolveSpeedForBook(String serverId, String itemId) async {
+    await load();
+    if (!_rememberSpeedPerBook) {
+      return _defaultPlaybackSpeed;
+    }
+    final raw = await _database.getPreference(_bookSpeedKey(serverId, itemId));
+    final parsed = raw == null ? null : double.tryParse(raw);
+    if (parsed == null) return _defaultPlaybackSpeed;
+    return _normalizeSpeed(parsed);
+  }
+
+  /// Persists the playback [speed] for [itemId] on [serverId] when
+  /// [rememberSpeedPerBook] is enabled.
+  Future<void> saveBookSpeed(
+    String serverId,
+    String itemId,
+    double speed,
+  ) async {
+    await load();
+    if (!_rememberSpeedPerBook) return;
+    final normalized = _normalizeSpeed(speed);
+    await _database.setPreference(
+      _bookSpeedKey(serverId, itemId),
+      normalized.toString(),
+    );
+  }
+
+  static String _bookSpeedKey(String serverId, String itemId) =>
+      'playback_book_speed_${serverId}_$itemId';
+
+  static double _normalizeSpeed(double value) =>
+      ((value.clamp(0.5, 3.0) * 20).round()) / 20.0;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

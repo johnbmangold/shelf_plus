@@ -158,13 +158,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookDetailDownload => 'تنزيل';
 
   @override
-  String get bookDetailPlaybackPhase3 => 'ينطلق تشغيل الصوت في المرحلة 3.';
-
-  @override
-  String get bookDetailDownloadPhase4 =>
-      'تنطلق التنزيلات دون اتصال في المرحلة 4.';
-
-  @override
   String get bookDetailNoChapters => 'لا توجد فصول متاحة';
 
   @override
@@ -625,4 +618,67 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get syncConflictUseServer => 'استخدام موضع الخادم';
+
+  @override
+  String get settingsPlaybackSection => 'التشغيل';
+
+  @override
+  String get settingsSkipBackward => 'مدة الترجيع';
+
+  @override
+  String get settingsSkipForward => 'مدة التقديم';
+
+  @override
+  String settingsSecondsShort(int seconds) {
+    return '$seconds ث';
+  }
+
+  @override
+  String get settingsDefaultSpeed => 'سرعة التشغيل الافتراضية';
+
+  @override
+  String get settingsRememberSpeedPerBook => 'تذكر السرعة لكل كتاب';
+
+  @override
+  String get settingsRememberSpeedPerBookSubtitle =>
+      'استعادة آخر سرعة مستخدمة لكل كتاب عند الاستئناف';
+
+  @override
+  String get settingsSmartRewind => 'إرجاع ذكي عند الاستئناف';
+
+  @override
+  String get settingsSmartRewindSubtitle =>
+      'إرجاع التشغيل تلقائياً بعد فترات التوقف الطويلة';
+
+  @override
+  String get settingsSmartRewindSensitivity => 'حساسية الإرجاع الذكي';
+
+  @override
+  String get settingsSensitivityGentle => 'خفيف';
+
+  @override
+  String get settingsSensitivityBalanced => 'متوازن';
+
+  @override
+  String get settingsSensitivityAggressive => 'قوي';
+
+  @override
+  String get settingsStorageSection => 'التخزين والتنزيلات';
+
+  @override
+  String get settingsDownloadsStorageTitle => 'الكتب الصوتية المنزلة';
+
+  @override
+  String get settingsClearCacheTitle => 'الذاكرة المؤقتة والأغلفة';
+
+  @override
+  String settingsClearCacheSubtitle(String size) {
+    return '$size مخزنة مؤقتاً على الجهاز';
+  }
+
+  @override
+  String get settingsClearCacheAction => 'مسح';
+
+  @override
+  String get settingsCacheCleared => 'تم مسح الذاكرة المؤقتة';
 }

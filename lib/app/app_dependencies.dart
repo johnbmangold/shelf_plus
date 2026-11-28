@@ -17,7 +17,7 @@ import 'package:shelf_plus/features/auth/domain/auth_repository.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/diagnostics/data/share_plus_log_exporter.dart';
 import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
-import 'package:shelf_plus/features/downloads/data/dio_download_transport.dart';
+import 'package:shelf_plus/features/downloads/data/background_download_transport.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
@@ -26,6 +26,8 @@ import 'package:shelf_plus/features/player/data/just_audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
+import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
+import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/features/sync/presentation/offline_sync_controller.dart';
 
 /// Composition root holding application-wide dependencies injected via
@@ -49,6 +51,8 @@ class AppDependencies {
     required this.connectivityService,
     required this.downloadController,
     required this.offlineSyncController,
+    required this.playbackPreferences,
+    required this.cacheStorageService,
     required this.playerController,
     this.useGoogleFonts = true,
     this.enableNetworkImages = true,
@@ -70,6 +74,8 @@ class AppDependencies {
     Future<Directory> Function()? getDownloadsRoot,
     AudioPlayerEngine? audioPlayerEngine,
     ShakeDetector? shakeDetector,
+    PlaybackPreferencesController? playbackPreferences,
+    CacheStorageService? cacheStorageService,
     HttpClientAdapter? httpClientAdapter,
     bool useGoogleFonts = true,
     bool enableNetworkImages = true,
@@ -133,7 +139,11 @@ class AppDependencies {
     final resolvedConnectivity =
         connectivityService ?? ConnectivityPlusService();
     final resolvedTransport =
-        downloadTransport ?? DioDownloadTransport(apiClient.authenticatedDio);
+        downloadTransport ??
+        BackgroundDownloadTransport(
+          loadHeaders: credentialsStore.loadActiveRequestHeaders,
+          logger: logger,
+        );
     final downloadController = DownloadController(
       apiClient: apiClient,
       database: resolvedDb,
@@ -150,6 +160,11 @@ class AppDependencies {
       connectivityService: resolvedConnectivity,
       logger: logger,
     );
+    final resolvedPlaybackPreferences =
+        playbackPreferences ??
+        PlaybackPreferencesController(database: resolvedDb);
+    final resolvedCacheStorage =
+        cacheStorageService ?? const DirectoryCacheStorageService();
     final playerController = PlayerController(
       apiClient: apiClient,
       database: resolvedDb,
@@ -161,6 +176,7 @@ class AppDependencies {
       logger: logger,
       downloadController: downloadController,
       offlineSyncController: offlineSyncController,
+      playbackPreferences: resolvedPlaybackPreferences,
       shakeDetector: shakeDetector,
     );
 
@@ -181,6 +197,8 @@ class AppDependencies {
       connectivityService: resolvedConnectivity,
       downloadController: downloadController,
       offlineSyncController: offlineSyncController,
+      playbackPreferences: resolvedPlaybackPreferences,
+      cacheStorageService: resolvedCacheStorage,
       playerController: playerController,
       useGoogleFonts: useGoogleFonts,
       enableNetworkImages: enableNetworkImages,
@@ -236,6 +254,12 @@ class AppDependencies {
   /// Offline progress/bookmark sync queue and conflict resolver.
   final OfflineSyncController offlineSyncController;
 
+  /// Persisted playback speed, skip interval, and smart rewind preferences.
+  final PlaybackPreferencesController playbackPreferences;
+
+  /// Device temporary/cover cache storage service.
+  final CacheStorageService cacheStorageService;
+
   /// Application-wide audio playback controller.
   final PlayerController playerController;
 
@@ -251,6 +275,7 @@ class AppDependencies {
   /// Releases resources owned by this composition root.
   void dispose() {
     playerController.dispose();
+    playbackPreferences.dispose();
     downloadController.dispose();
     offlineSyncController.dispose();
     unawaited(connectivityService.dispose());

@@ -34,5 +34,33 @@ void main() {
         ),
       ).equals(100);
     });
+
+    test('supports gentle and aggressive sensitivity curves', () {
+      check(
+        policy.rewindDurationForPause(
+          const Duration(seconds: 40),
+          sensitivity: SmartRewindSensitivity.gentle,
+        ),
+      ).equals(Duration.zero);
+      check(
+        policy.rewindDurationForPause(
+          const Duration(hours: 12),
+          sensitivity: SmartRewindSensitivity.gentle,
+        ),
+      ).equals(const Duration(seconds: 15));
+
+      check(
+        policy.rewindDurationForPause(
+          const Duration(seconds: 20),
+          sensitivity: SmartRewindSensitivity.aggressive,
+        ),
+      ).equals(const Duration(seconds: 10));
+      check(
+        policy.rewindDurationForPause(
+          const Duration(hours: 12),
+          sensitivity: SmartRewindSensitivity.aggressive,
+        ),
+      ).equals(const Duration(seconds: 45));
+    });
   });
 }
