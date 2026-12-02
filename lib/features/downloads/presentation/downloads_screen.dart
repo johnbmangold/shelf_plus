@@ -316,7 +316,7 @@ class _DownloadBookCardState extends State<_DownloadBookCard> {
   late final Future<Map<String, String>> _headersFuture =
       widget.enableNetworkImages
       ? widget.loadImageHeaders()
-      : Future<Map<String, String>>.value(const <String, String>{});
+      : Future<Map<String, String>>.syncValue(const <String, String>{});
 
   @override
   Widget build(BuildContext context) {
