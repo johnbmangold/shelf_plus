@@ -1,0 +1,25 @@
+# Changelog
+
+## [1.1.0](https://github.com/johnbmangold/shelf_plus/compare/v1.0.0...v1.1.0) (2026-12-02)
+
+
+### Features
+
+* add authentication, network client, database, and diagnostics features ([2812adb](https://github.com/johnbmangold/shelf_plus/commit/2812adb482e76f2f0ac899ec3f2b74eb33c132fd))
+* add background download transport, cache storage service, and playback settings preferences ([19c5a50](https://github.com/johnbmangold/shelf_plus/commit/19c5a509bcb44aee4fe37e27b9e65db6e763390b))
+* add custom splash screens and launch images for Android and iOS ([5aaaa44](https://github.com/johnbmangold/shelf_plus/commit/5aaaa4402d2ce225e4793d2ffec0768270d2f76c))
+* add GitHub Actions workflow for Android internal deployment to Google Play ([94b6dcc](https://github.com/johnbmangold/shelf_plus/commit/94b6dcc3224a5001bc18dc1b25141d39b3dcd6a4))
+* add internationalization support with translations for multiple languages ([7d7072b](https://github.com/johnbmangold/shelf_plus/commit/7d7072b41a247c0e762b80d9ab328b3ff97c85ad))
+* add library repositories, database tables, and real-time socket synchronization ([c2ea679](https://github.com/johnbmangold/shelf_plus/commit/c2ea679a70b4493999e6d8284b4ccf265037a6f3))
+* add offline download management and sync capabilities ([83b8a27](https://github.com/johnbmangold/shelf_plus/commit/83b8a27feedd0b44cac1c35d1ff3f0662f0e9a18))
+* add offline sync conflict flow and local playback session support ([7ac7b8c](https://github.com/johnbmangold/shelf_plus/commit/7ac7b8c0085452afae47ec8d8cc124f64f18df91))
+* add release-please workflow and configuration ([6700e5d](https://github.com/johnbmangold/shelf_plus/commit/6700e5d861ff08ef71d6f6e25f358142cac508fd))
+* add store asset feature graphic ([95dbcc2](https://github.com/johnbmangold/shelf_plus/commit/95dbcc2675fe21ac0eae3a899f2f08866d5de1e6))
+* configure release signing and add custom app icons for Android and iOS ([703f6bc](https://github.com/johnbmangold/shelf_plus/commit/703f6bc19db8f8f073027fe53bb954a6d576e65e))
+* implement audio player feature with background playback and controls ([fe2b738](https://github.com/johnbmangold/shelf_plus/commit/fe2b73859b26f10c4a9141b10aeb8498b9326692))
+* initial project structure and baseline flutter application implementation ([4270882](https://github.com/johnbmangold/shelf_plus/commit/4270882bd4394c4102b6a98b3a5674c025810159))
+
+
+### Bug Fixes
+
+* handle disposal in offline sync controller and add vscode launch config and async test helpers ([c7c69f7](https://github.com/johnbmangold/shelf_plus/commit/c7c69f74ed5265ea8c708669c22b58f9bff610f3))
