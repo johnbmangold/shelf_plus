@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "अस्थायी और कवर कैश",
   "settingsClearCacheSubtitle": "डिवाइस पर {size} कैश किया गया",
   "settingsClearCacheAction": "साफ़ करें",
-  "settingsCacheCleared": "कैश साफ़ हो गया"
+  "settingsCacheCleared": "कैश साफ़ हो गया",
+  "settingsHeadsetSkipAction": "हेडसेट अगला/पिछला बटन",
+  "settingsHeadsetSkipActionChapter": "अध्याय बदलें",
+  "settingsHeadsetSkipActionInterval": "अंतराल स्किप करें"
 }

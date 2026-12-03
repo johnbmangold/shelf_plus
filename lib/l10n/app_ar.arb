@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "الذاكرة المؤقتة والأغلفة",
   "settingsClearCacheSubtitle": "{size} مخزنة مؤقتاً على الجهاز",
   "settingsClearCacheAction": "مسح",
-  "settingsCacheCleared": "تم مسح الذاكرة المؤقتة"
+  "settingsCacheCleared": "تم مسح الذاكرة المؤقتة",
+  "settingsHeadsetSkipAction": "زر التالي/السابق في سماعة الرأس",
+  "settingsHeadsetSkipActionChapter": "تخطي الفصل",
+  "settingsHeadsetSkipActionInterval": "تخطي الفاصل الزمني"
 }

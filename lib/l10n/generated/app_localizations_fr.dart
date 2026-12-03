@@ -689,4 +689,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'Cache vidé';
+
+  @override
+  String get settingsHeadsetSkipAction => 'Bouton suivant/précédent du casque';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'Chapitre suivant/précédent';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'Intervalle de saut';
 }

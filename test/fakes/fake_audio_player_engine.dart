@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// Deterministic in-memory [AudioPlayerEngine] fake for unit and widget tests.
 class FakeAudioPlayerEngine implements AudioPlayerEngine {
@@ -20,6 +21,10 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
       StreamController<void>.broadcast();
   final StreamController<void> _skipPrevController =
       StreamController<void>.broadcast();
+  final StreamController<String> _playMediaIdController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _playSearchController =
+      StreamController<String>.broadcast();
 
   AudioEngineState _state = const AudioEngineState();
 
@@ -48,6 +53,9 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
   /// Most recent fast-forward interval configured via [setSkipIntervals].
   Duration? lastFastForwardInterval;
 
+  /// Most recent headset skip action configured via [setHeadsetSkipAction].
+  HeadsetSkipAction? lastHeadsetSkipAction;
+
   @override
   AudioEngineCapabilities get capabilities =>
       AudioEngineCapabilities(supportsSkipSilence: supportsSkipSilence);
@@ -63,6 +71,12 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Stream<void> get onSkipPreviousRequest => _skipPrevController.stream;
+
+  @override
+  Stream<String> get onPlayMediaIdRequest => _playMediaIdController.stream;
+
+  @override
+  Stream<String> get onPlaySearchRequest => _playSearchController.stream;
 
   @override
   Future<void> loadBook({
@@ -147,6 +161,11 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
     lastFastForwardInterval = fastForwardInterval;
   }
 
+  @override
+  Future<void> setHeadsetSkipAction(HeadsetSkipAction action) async {
+    lastHeadsetSkipAction = action;
+  }
+
   /// Advances simulated playback to [position] on [trackIndex].
   void emitTrackPosition(int trackIndex, Duration position) {
     _emit(
@@ -172,6 +191,20 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
     }
   }
 
+  /// Simulates Android Auto / CarPlay play-from-media-id request.
+  void triggerPlayMediaId(String itemId) {
+    if (!_playMediaIdController.isClosed) {
+      _playMediaIdController.add(itemId);
+    }
+  }
+
+  /// Simulates voice/system play-from-search request.
+  void triggerPlaySearch(String query) {
+    if (!_playSearchController.isClosed) {
+      _playSearchController.add(query);
+    }
+  }
+
   void _emit(AudioEngineState next) {
     _state = next;
     if (!_stateController.isClosed) {
@@ -184,5 +217,7 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
     await _stateController.close();
     await _skipNextController.close();
     await _skipPrevController.close();
+    await _playMediaIdController.close();
+    await _playSearchController.close();
   }
 }

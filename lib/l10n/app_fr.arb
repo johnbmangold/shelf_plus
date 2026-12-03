@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "Cache temporaire et couvertures",
   "settingsClearCacheSubtitle": "{size} en cache sur l'appareil",
   "settingsClearCacheAction": "Vider",
-  "settingsCacheCleared": "Cache vidé"
+  "settingsCacheCleared": "Cache vidé",
+  "settingsHeadsetSkipAction": "Bouton suivant/précédent du casque",
+  "settingsHeadsetSkipActionChapter": "Chapitre suivant/précédent",
+  "settingsHeadsetSkipActionInterval": "Intervalle de saut"
 }

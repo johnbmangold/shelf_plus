@@ -14,7 +14,9 @@ import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
@@ -461,5 +463,82 @@ void main() {
       prefPlayer.dispose();
       prefs.dispose();
     });
+
+    test(
+      'syncs headset skip action and handles media ID & voice search requests',
+      () async {
+        final prefs = PlaybackPreferencesController(database: db);
+        await prefs.setHeadsetSkipAction(HeadsetSkipAction.skipInterval);
+        final customEngine = FakeAudioPlayerEngine();
+        final logger = AppLogger(
+          level: Level.FINE,
+          forwardToDeveloperLog: false,
+        );
+        final apiClient = AbsApiClient.create(
+          loadBaseUrl: credentialsStore.loadActiveBaseUrl,
+          loadTokens: credentialsStore.loadActiveTokens,
+          saveTokens: credentialsStore.saveActiveTokens,
+          loadCustomHeaders: credentialsStore.loadActiveCustomHeaders,
+          onSessionExpired: () async {},
+          logger: logger,
+        );
+        final libraryRepo = LibraryRepositoryImpl(
+          apiClient: apiClient,
+          database: db,
+          logger: logger,
+        );
+        await db.upsertLibraryItems('srv-1', <LibraryItemsCompanion>[
+          LibraryItemsCompanion.insert(
+            serverId: 'srv-1',
+            id: 'item-1',
+            libraryId: 'lib-1',
+            title: 'Project Hail Mary',
+            authors: const Value<String>('Andy Weir'),
+            durationSec: const Value<double>(3600),
+          ),
+        ]);
+
+        final browsePlayer = PlayerController(
+          apiClient: apiClient,
+          database: db,
+          authController: authController,
+          credentialsStore: credentialsStore,
+          engine: customEngine,
+          socketService: socketService,
+          coverThemeExtractor: FakeCoverThemeExtractor(),
+          logger: logger,
+          playbackPreferences: prefs,
+          libraryRepository: libraryRepo,
+          shakeDetector: FakeShakeDetector(),
+          now: () => clock,
+        );
+        await Future<void>.delayed(Duration.zero);
+        check(customEngine.lastHeadsetSkipAction)
+            .equals(HeadsetSkipAction.skipInterval);
+
+        customEngine.triggerPlayMediaId('item-1');
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        check(browsePlayer.activeBook?.id).equals('item-1');
+        check(browsePlayer.isPlaying).isTrue;
+
+        await browsePlayer.pause();
+        check(browsePlayer.isPlaying).isFalse;
+
+        // Empty voice search resumes the active book.
+        customEngine.triggerPlaySearch('');
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        check(browsePlayer.isPlaying).isTrue;
+
+        // Non-empty voice search matches via FTS5 and starts playback.
+        await browsePlayer.stopAndClose();
+        check(browsePlayer.hasActiveBook).isFalse;
+        customEngine.triggerPlaySearch('Hail Mary');
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        check(browsePlayer.activeBook?.id).equals('item-1');
+
+        browsePlayer.dispose();
+        prefs.dispose();
+      },
+    );
   });
 }

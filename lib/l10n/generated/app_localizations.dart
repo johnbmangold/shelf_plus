@@ -1333,6 +1333,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cache cleared'**
   String get settingsCacheCleared;
+
+  /// Label for Bluetooth headset next/previous button behavior selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Headset next/previous button'**
+  String get settingsHeadsetSkipAction;
+
+  /// Option to skip to the next or previous chapter with headset buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip chapter'**
+  String get settingsHeadsetSkipActionChapter;
+
+  /// Option to jump forward or backward by the skip interval with headset buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip interval'**
+  String get settingsHeadsetSkipActionInterval;
 }
 
 class _AppLocalizationsDelegate

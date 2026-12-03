@@ -4,7 +4,56 @@ import 'package:audio_service/audio_service.dart';
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/player/data/shelf_audio_handler.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
+
+class _FakeMediaBrowseCatalog implements MediaBrowseCatalog {
+  final Map<String, List<MediaBrowseEntry>> childrenByParent =
+      <String, List<MediaBrowseEntry>>{
+        MediaBrowseIds.root: const <MediaBrowseEntry>[
+          MediaBrowseEntry(
+            id: MediaBrowseIds.continueListening,
+            title: 'Continue Listening',
+            playable: false,
+          ),
+        ],
+        MediaBrowseIds.continueListening: <MediaBrowseEntry>[
+          MediaBrowseEntry(
+            id: MediaBrowseIds.bookId('item-1'),
+            title: 'Project Hail Mary',
+            subtitle: 'Andy Weir',
+            playable: true,
+            durationSec: 600,
+            artUri: Uri.parse('https://abs.example/api/items/item-1/cover'),
+            artHeaders: const <String, String>{'Authorization': 'Bearer tok'},
+          ),
+        ],
+      };
+
+  @override
+  Future<List<MediaBrowseEntry>> getChildren(String parentMediaId) async {
+    return childrenByParent[parentMediaId] ?? const <MediaBrowseEntry>[];
+  }
+
+  @override
+  Future<MediaBrowseEntry?> getItem(String mediaId) async {
+    for (final list in childrenByParent.values) {
+      for (final entry in list) {
+        if (entry.id == mediaId) return entry;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<List<MediaBrowseEntry>> search(String query) async {
+    if (query.toLowerCase().contains('hail')) {
+      return childrenByParent[MediaBrowseIds.continueListening]!;
+    }
+    return const <MediaBrowseEntry>[];
+  }
+}
 
 class _FakeShelfAudioBackend implements ShelfAudioBackend {
   final StreamController<PlaybackEvent> _events =
@@ -191,5 +240,100 @@ void main() {
       await handler.rewind();
       check(backend.lastSeek).equals(const Duration(seconds: 65));
     });
+
+    test(
+      'routes headset next/previous to interval skip when configured',
+      () async {
+        var nextCount = 0;
+        var prevCount = 0;
+        final subNext = handler.onSkipNextRequest.listen((_) => nextCount++);
+        final subPrev = handler.onSkipPreviousRequest.listen(
+          (_) => prevCount++,
+        );
+        addTearDown(subNext.cancel);
+        addTearDown(subPrev.cancel);
+
+        handler.headsetSkipAction = HeadsetSkipAction.skipInterval;
+        backend.position = const Duration(seconds: 60);
+
+        await handler.skipToNext();
+        check(backend.lastSeek).equals(const Duration(seconds: 90));
+        await handler.skipToPrevious();
+        check(backend.lastSeek).equals(const Duration(seconds: 75));
+        await Future<void>.delayed(Duration.zero);
+        check(nextCount).equals(0);
+        check(prevCount).equals(0);
+      },
+    );
+
+    test('click handles media toggle, next, and previous buttons', () async {
+      await handler.click();
+      check(backend.playCalls).equals(1);
+      await handler.click();
+      check(backend.pauseCalls).equals(1);
+
+      handler.headsetSkipAction = HeadsetSkipAction.skipInterval;
+      backend.position = const Duration(seconds: 60);
+      await handler.click(MediaButton.next);
+      check(backend.lastSeek).equals(const Duration(seconds: 90));
+      await handler.click(MediaButton.previous);
+      check(backend.lastSeek).equals(const Duration(seconds: 75));
+    });
+
+    test(
+      'exposes browse tree, item lookup, search, and play requests',
+      () async {
+        // Without a catalog, browse/search return empty safely.
+        check(await handler.getChildren(MediaBrowseIds.root)).isEmpty;
+        check(await handler.getMediaItem('book:item-1')).isNull;
+        check(await handler.search('hail')).isEmpty;
+
+        final catalogHandler = ShelfAudioHandler(
+          backend: backend,
+          browseCatalog: _FakeMediaBrowseCatalog(),
+        );
+        addTearDown(catalogHandler.dispose);
+
+        final root = await catalogHandler.getChildren(MediaBrowseIds.root);
+        check(root.length).equals(1);
+        check(root.first.id).equals(MediaBrowseIds.continueListening);
+        check(root.first.playable).equals(false);
+
+        final items = await catalogHandler.getChildren(
+          MediaBrowseIds.continueListening,
+        );
+        check(items.length).equals(1);
+        check(items.first.id).equals('book:item-1');
+        check(items.first.title).equals('Project Hail Mary');
+        check(items.first.artist).equals('Andy Weir');
+        check(items.first.playable).equals(true);
+        check(items.first.duration).equals(const Duration(seconds: 600));
+        check(items.first.artHeaders?['Authorization']).equals('Bearer tok');
+
+        final single = await catalogHandler.getMediaItem('book:item-1');
+        check(single?.title).equals('Project Hail Mary');
+
+        final found = await catalogHandler.search('Hail');
+        check(found.length).equals(1);
+        check(found.first.id).equals('book:item-1');
+
+        final playedIds = <String>[];
+        final queries = <String>[];
+        final subId = catalogHandler.onPlayMediaIdRequest.listen(playedIds.add);
+        final subSearch = catalogHandler.onPlaySearchRequest.listen(
+          queries.add,
+        );
+        addTearDown(subId.cancel);
+        addTearDown(subSearch.cancel);
+
+        await catalogHandler.playFromMediaId('book:item-1');
+        await catalogHandler.playFromMediaId('raw-item-2');
+        await catalogHandler.playFromSearch('  Hail Mary  ');
+        await Future<void>.delayed(Duration.zero);
+
+        check(playedIds).deepEquals(<String>['item-1', 'raw-item-2']);
+        check(queries).deepEquals(<String>['Hail Mary']);
+      },
+    );
   });
 }

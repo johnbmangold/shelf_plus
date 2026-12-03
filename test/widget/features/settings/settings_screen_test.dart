@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 
 import '../../../helpers/pump_app.dart';
@@ -36,6 +37,15 @@ void main() {
         await tester.pumpAndSettle();
         check(deps.playbackPreferences.skipForwardSeconds).equals(45);
         check(deps.playerController.skipForwardSeconds).equals(45);
+
+        // Select headset skip interval action.
+        await tester.ensureVisible(
+          find.byKey(const Key('settings_headset_skip_action')),
+        );
+        await tester.tap(find.text('Skip interval'));
+        await tester.pumpAndSettle();
+        check(deps.playbackPreferences.headsetSkipAction)
+            .equals(HeadsetSkipAction.skipInterval);
 
         // Toggle remember speed per book.
         await tester.ensureVisible(

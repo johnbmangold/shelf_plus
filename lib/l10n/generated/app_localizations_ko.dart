@@ -664,4 +664,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => '캐시를 비웠습니다';
+
+  @override
+  String get settingsHeadsetSkipAction => '헤드셋 다음/이전 버튼';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => '챕터 이동';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => '건너뛰기 간격';
 }

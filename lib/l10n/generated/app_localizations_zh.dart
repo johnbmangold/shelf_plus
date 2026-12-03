@@ -654,4 +654,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => '缓存已清除';
+
+  @override
+  String get settingsHeadsetSkipAction => '耳机上一曲/下一曲按键';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => '切换章节';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => '按间隔跳转';
 }

@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "Cache temporário e de capas",
   "settingsClearCacheSubtitle": "{size} em cache no dispositivo",
   "settingsClearCacheAction": "Limpar",
-  "settingsCacheCleared": "Cache limpo"
+  "settingsCacheCleared": "Cache limpo",
+  "settingsHeadsetSkipAction": "Botão avançar/voltar do fone",
+  "settingsHeadsetSkipActionChapter": "Pular capítulo",
+  "settingsHeadsetSkipActionInterval": "Intervalo de salto"
 }

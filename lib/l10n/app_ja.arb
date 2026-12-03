@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "一時・カバーキャッシュ",
   "settingsClearCacheSubtitle": "端末に {size} キャッシュ済み",
   "settingsClearCacheAction": "削除",
-  "settingsCacheCleared": "キャッシュを削除しました"
+  "settingsCacheCleared": "キャッシュを削除しました",
+  "settingsHeadsetSkipAction": "ヘッドセットの次へ/前へボタン",
+  "settingsHeadsetSkipActionChapter": "チャプター移動",
+  "settingsHeadsetSkipActionInterval": "スキップ間隔"
 }

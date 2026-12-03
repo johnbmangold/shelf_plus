@@ -891,5 +891,17 @@
   "settingsCacheCleared": "Cache cleared",
   "@settingsCacheCleared": {
     "description": "Snackbar confirmation after clearing cache."
+  },
+  "settingsHeadsetSkipAction": "Headset next/previous button",
+  "@settingsHeadsetSkipAction": {
+    "description": "Label for Bluetooth headset next/previous button behavior selector."
+  },
+  "settingsHeadsetSkipActionChapter": "Skip chapter",
+  "@settingsHeadsetSkipActionChapter": {
+    "description": "Option to skip to the next or previous chapter with headset buttons."
+  },
+  "settingsHeadsetSkipActionInterval": "Skip interval",
+  "@settingsHeadsetSkipActionInterval": {
+    "description": "Option to jump forward or backward by the skip interval with headset buttons."
   }
 }

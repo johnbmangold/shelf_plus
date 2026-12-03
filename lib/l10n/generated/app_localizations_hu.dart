@@ -685,4 +685,13 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'Gyorsítótár törölve';
+
+  @override
+  String get settingsHeadsetSkipAction => 'Fejhallgató következő/előző gomb';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'Fejezet ugrása';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'Időköz ugrása';
 }

@@ -8,6 +8,7 @@ import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
@@ -408,6 +409,45 @@ class _PlaybackSection extends StatelessWidget {
                                 ),
                               )
                               .toList(growable: false),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          l10n.settingsHeadsetSkipAction,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: tokens.subtleMetaText,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<HeadsetSkipAction>(
+                            key: const Key('settings_headset_skip_action'),
+                            showSelectedIcon: false,
+                            segments: <ButtonSegment<HeadsetSkipAction>>[
+                              ButtonSegment<HeadsetSkipAction>(
+                                value: HeadsetSkipAction.skipChapter,
+                                label: Text(
+                                  l10n.settingsHeadsetSkipActionChapter,
+                                ),
+                              ),
+                              ButtonSegment<HeadsetSkipAction>(
+                                value: HeadsetSkipAction.skipInterval,
+                                label: Text(
+                                  l10n.settingsHeadsetSkipActionInterval,
+                                ),
+                              ),
+                            ],
+                            selected: <HeadsetSkipAction>{
+                              preferences.headsetSkipAction,
+                            },
+                            onSelectionChanged: (selected) {
+                              unawaited(
+                                preferences.setHeadsetSkipAction(
+                                  selected.first,
+                                ),
+                              );
+                            },
+                          ),
                         ),
                       ],
                     ),

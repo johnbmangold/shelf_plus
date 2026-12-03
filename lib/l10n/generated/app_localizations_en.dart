@@ -678,4 +678,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'Cache cleared';
+
+  @override
+  String get settingsHeadsetSkipAction => 'Headset next/previous button';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'Skip chapter';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'Skip interval';
 }

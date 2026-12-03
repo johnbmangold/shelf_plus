@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// Minimal audio player backend interface for [ShelfAudioHandler], allowing
 /// deterministic unit testing without platform `AudioPlayer` channels.
@@ -97,6 +99,8 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     ShelfAudioBackend? backend,
     this.rewindInterval = const Duration(seconds: 15),
     this.fastForwardInterval = const Duration(seconds: 30),
+    this.headsetSkipAction = HeadsetSkipAction.skipChapter,
+    this._browseCatalog,
   }) : assert(
          backend != null || player != null,
          'Either backend or player must be supplied.',
@@ -106,12 +110,16 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   ShelfAudioBackend _backend;
+  final MediaBrowseCatalog? _browseCatalog;
 
   /// Interval jumped backward on notification/headset rewind.
   Duration rewindInterval;
 
   /// Interval jumped forward on notification/headset fast-forward.
   Duration fastForwardInterval;
+
+  /// Action triggered when headset/OS controls invoke next/previous.
+  HeadsetSkipAction headsetSkipAction;
 
   /// Updates [rewindInterval] and [fastForwardInterval] for subsequent
   /// notification/headset skip actions.
@@ -127,6 +135,10 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
       StreamController<void>.broadcast();
   final StreamController<void> _skipPreviousController =
       StreamController<void>.broadcast();
+  final StreamController<String> _playMediaIdController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _playSearchController =
+      StreamController<String>.broadcast();
   StreamSubscription<PlaybackEvent>? _eventSub;
 
   /// Stream emitted when system media controls invoke skip-to-next.
@@ -134,6 +146,12 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Stream emitted when system media controls invoke skip-to-previous.
   Stream<void> get onSkipPreviousRequest => _skipPreviousController.stream;
+
+  /// Stream emitted when Android Auto/CarPlay requests playing a book by ID.
+  Stream<String> get onPlayMediaIdRequest => _playMediaIdController.stream;
+
+  /// Stream emitted when voice/system controls invoke `playFromSearch`.
+  Stream<String> get onPlaySearchRequest => _playSearchController.stream;
 
   /// Replaces the underlying [ShelfAudioBackend] and re-subscribes to its
   /// playback event stream.
@@ -184,6 +202,10 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> skipToNext() async {
+    if (headsetSkipAction == HeadsetSkipAction.skipInterval) {
+      await fastForward();
+      return;
+    }
     if (!_skipNextController.isClosed) {
       _skipNextController.add(null);
     }
@@ -191,9 +213,95 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> skipToPrevious() async {
+    if (headsetSkipAction == HeadsetSkipAction.skipInterval) {
+      await rewind();
+      return;
+    }
     if (!_skipPreviousController.isClosed) {
       _skipPreviousController.add(null);
     }
+  }
+
+  @override
+  Future<void> click([MediaButton button = MediaButton.media]) async {
+    switch (button) {
+      case MediaButton.media:
+        if (_backend.playing) {
+          await pause();
+        } else {
+          await play();
+        }
+      case MediaButton.next:
+        await skipToNext();
+      case MediaButton.previous:
+        await skipToPrevious();
+    }
+  }
+
+  @override
+  Future<List<MediaItem>> getChildren(
+    String parentMediaId, [
+    Map<String, dynamic>? options,
+  ]) async {
+    final catalog = _browseCatalog;
+    if (catalog == null) return const <MediaItem>[];
+    final entries = await catalog.getChildren(parentMediaId);
+    return entries.map(_toMediaItem).toList(growable: false);
+  }
+
+  @override
+  Future<MediaItem?> getMediaItem(String mediaId) async {
+    final catalog = _browseCatalog;
+    if (catalog == null) return null;
+    final entry = await catalog.getItem(mediaId);
+    return entry == null ? null : _toMediaItem(entry);
+  }
+
+  @override
+  Future<List<MediaItem>> search(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    final catalog = _browseCatalog;
+    if (catalog == null) return const <MediaItem>[];
+    final entries = await catalog.search(query);
+    return entries.map(_toMediaItem).toList(growable: false);
+  }
+
+  @override
+  Future<void> playFromMediaId(
+    String mediaId, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    final itemId = MediaBrowseIds.parseBookId(mediaId) ?? mediaId;
+    if (itemId.isNotEmpty && !_playMediaIdController.isClosed) {
+      _playMediaIdController.add(itemId);
+    }
+  }
+
+  @override
+  Future<void> playFromSearch(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    if (!_playSearchController.isClosed) {
+      _playSearchController.add(query.trim());
+    }
+  }
+
+  MediaItem _toMediaItem(MediaBrowseEntry entry) {
+    return MediaItem(
+      id: entry.id,
+      title: entry.title,
+      artist: entry.subtitle,
+      playable: entry.playable,
+      duration: entry.durationSec != null
+          ? Duration(milliseconds: (entry.durationSec! * 1000).round())
+          : null,
+      artUri: entry.artUri,
+      artHeaders: entry.artHeaders.isEmpty ? null : entry.artHeaders,
+      extras: entry.extras.isEmpty ? null : entry.extras,
+    );
   }
 
   void _broadcastState(PlaybackEvent event) {
@@ -235,5 +343,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     await _eventSub?.cancel();
     await _skipNextController.close();
     await _skipPreviousController.close();
+    await _playMediaIdController.close();
+    await _playSearchController.close();
   }
 }

@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "Temporärer & Cover-Cache",
   "settingsClearCacheSubtitle": "{size} auf dem Gerät zwischengespeichert",
   "settingsClearCacheAction": "Leeren",
-  "settingsCacheCleared": "Cache geleert"
+  "settingsCacheCleared": "Cache geleert",
+  "settingsHeadsetSkipAction": "Headset-Taste Weiter/Zurück",
+  "settingsHeadsetSkipActionChapter": "Kapitel überspringen",
+  "settingsHeadsetSkipActionInterval": "Sprungintervall"
 }

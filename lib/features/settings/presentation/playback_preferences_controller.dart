@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shelf_plus/core/database/app_database.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 
 /// Persists and exposes user playback preferences backed by [AppDatabase]
@@ -19,6 +20,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
   static const String _keyDefaultSpeed = 'playback_default_speed';
   static const String _keyRememberBookSpeed =
       'playback_remember_speed_per_book';
+  static const String _keyHeadsetSkipAction = 'playback_headset_skip_action';
 
   final AppDatabase _database;
 
@@ -32,6 +34,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
       SmartRewindSensitivity.balanced;
   double _defaultPlaybackSpeed = 1;
   bool _rememberSpeedPerBook = true;
+  HeadsetSkipAction _headsetSkipAction = HeadsetSkipAction.skipChapter;
 
   /// Seconds rewound when tapping skip-backward or media notification rewind.
   int get skipBackwardSeconds => _skipBackwardSeconds;
@@ -51,6 +54,9 @@ class PlaybackPreferencesController extends ChangeNotifier {
   /// Whether per-book playback speed overrides are remembered.
   bool get rememberSpeedPerBook => _rememberSpeedPerBook;
 
+  /// Action triggered by Bluetooth headset next/previous buttons.
+  HeadsetSkipAction get headsetSkipAction => _headsetSkipAction;
+
   /// Loads persisted preferences from [AppDatabase] once.
   Future<void> load() => _loadFuture ??= _performLoad();
 
@@ -62,6 +68,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
     final sensRaw = await _database.getPreference(_keySmartRewindSensitivity);
     final speedRaw = await _database.getPreference(_keyDefaultSpeed);
     final perBookRaw = await _database.getPreference(_keyRememberBookSpeed);
+    final headsetRaw = await _database.getPreference(_keyHeadsetSkipAction);
 
     if (_disposed) return;
 
@@ -93,6 +100,13 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
     if (perBookRaw != null) {
       _rememberSpeedPerBook = perBookRaw != 'false';
+    }
+
+    if (headsetRaw != null) {
+      _headsetSkipAction = HeadsetSkipAction.values.firstWhere(
+        (action) => action.name == headsetRaw,
+        orElse: () => HeadsetSkipAction.skipChapter,
+      );
     }
 
     notifyListeners();
@@ -153,6 +167,14 @@ class PlaybackPreferencesController extends ChangeNotifier {
     _rememberSpeedPerBook = remember;
     notifyListeners();
     await _database.setPreference(_keyRememberBookSpeed, remember.toString());
+  }
+
+  /// Updates [headsetSkipAction] and persists it.
+  Future<void> setHeadsetSkipAction(HeadsetSkipAction action) async {
+    if (_headsetSkipAction == action) return;
+    _headsetSkipAction = action;
+    notifyListeners();
+    await _database.setPreference(_keyHeadsetSkipAction, action.name);
   }
 
   /// Resolves the playback speed to apply when starting [itemId] on

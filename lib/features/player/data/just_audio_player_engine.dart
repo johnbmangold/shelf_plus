@@ -5,8 +5,10 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
+import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/player/data/shelf_audio_handler.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// [AudioPlayerEngine] implementation backed by `just_audio`, `audio_service`,
 /// and `audio_session`.
@@ -15,9 +17,11 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   new({
     required this._logger,
     this.notificationChannelId = 'com.shcworks.shelfplus.channel.audio',
+    this._browseCatalog,
   });
 
   final AppLogger _logger;
+  final MediaBrowseCatalog? _browseCatalog;
 
   /// Android notification channel identifier registered with `audio_service`.
   final String notificationChannelId;
@@ -30,6 +34,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   bool _resumeAfterInterruption = false;
   Duration _rewindInterval = const Duration(seconds: 15);
   Duration _fastForwardInterval = const Duration(seconds: 30);
+  HeadsetSkipAction _headsetSkipAction = HeadsetSkipAction.skipChapter;
 
   AudioEngineState _state = const AudioEngineState();
   final StreamController<AudioEngineState> _stateController =
@@ -38,6 +43,10 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       StreamController<void>.broadcast();
   final StreamController<void> _skipPreviousController =
       StreamController<void>.broadcast();
+  final StreamController<String> _playMediaIdController =
+      StreamController<String>.broadcast();
+  final StreamController<String> _playSearchController =
+      StreamController<String>.broadcast();
   final List<StreamSubscription<Object?>> _sessionAndHandlerSubscriptions =
       <StreamSubscription<Object?>>[];
   final List<StreamSubscription<Object?>> _playerSubscriptions =
@@ -60,6 +69,12 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   @override
   Stream<void> get onSkipPreviousRequest => _skipPreviousController.stream;
 
+  @override
+  Stream<String> get onPlayMediaIdRequest => _playMediaIdController.stream;
+
+  @override
+  Stream<String> get onPlaySearchRequest => _playSearchController.stream;
+
   Future<void> _ensureInitialized() {
     if (_handler != null && _player != null) {
       return Future<void>.value();
@@ -78,6 +93,8 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         player: player,
         rewindInterval: _rewindInterval,
         fastForwardInterval: _fastForwardInterval,
+        headsetSkipAction: _headsetSkipAction,
+        browseCatalog: _browseCatalog,
       ),
       config: AudioServiceConfig(
         androidNotificationChannelId: notificationChannelId,
@@ -129,6 +146,16 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       handler.onSkipPreviousRequest.listen((_) {
         if (!_skipPreviousController.isClosed) {
           _skipPreviousController.add(null);
+        }
+      }),
+      handler.onPlayMediaIdRequest.listen((itemId) {
+        if (!_playMediaIdController.isClosed) {
+          _playMediaIdController.add(itemId);
+        }
+      }),
+      handler.onPlaySearchRequest.listen((query) {
+        if (!_playSearchController.isClosed) {
+          _playSearchController.add(query);
         }
       }),
     ]);
@@ -343,6 +370,12 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     );
   }
 
+  @override
+  Future<void> setHeadsetSkipAction(HeadsetSkipAction action) async {
+    _headsetSkipAction = action;
+    _handler?.headsetSkipAction = action;
+  }
+
   void _emitState(AudioEngineState next) {
     _state = next;
     if (!_stateController.isClosed) {
@@ -367,5 +400,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     await _stateController.close();
     await _skipNextController.close();
     await _skipPreviousController.close();
+    await _playMediaIdController.close();
+    await _playSearchController.close();
   }
 }

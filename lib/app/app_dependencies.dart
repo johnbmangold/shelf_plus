@@ -20,6 +20,8 @@ import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
 import 'package:shelf_plus/features/downloads/data/background_download_transport.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/data/just_audio_player_engine.dart';
@@ -53,6 +55,7 @@ class AppDependencies {
     required this.offlineSyncController,
     required this.playbackPreferences,
     required this.cacheStorageService,
+    required this.mediaBrowseCatalog,
     required this.playerController,
     this.useGoogleFonts = true,
     this.enableNetworkImages = true,
@@ -130,11 +133,18 @@ class AppDependencies {
     final resolvedSocket = socketService ?? SocketIoAbsService(logger: logger);
     final resolvedCoverExtractor =
         coverThemeExtractor ?? FlutterCoverThemeExtractor();
+    final mediaBrowseCatalog = DriftMediaBrowseCatalog(
+      database: resolvedDb,
+      libraryRepository: resolvedLibraryRepo,
+      authController: authController,
+      credentialsStore: credentialsStore,
+    );
     final resolvedEngine =
         audioPlayerEngine ??
         JustAudioPlayerEngine(
           logger: logger,
           notificationChannelId: '${flavorConfig.applicationId}.channel.audio',
+          browseCatalog: mediaBrowseCatalog,
         );
     final resolvedConnectivity =
         connectivityService ?? ConnectivityPlusService();
@@ -177,6 +187,7 @@ class AppDependencies {
       downloadController: downloadController,
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
+      libraryRepository: resolvedLibraryRepo,
       shakeDetector: shakeDetector,
     );
 
@@ -199,6 +210,7 @@ class AppDependencies {
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
       cacheStorageService: resolvedCacheStorage,
+      mediaBrowseCatalog: mediaBrowseCatalog,
       playerController: playerController,
       useGoogleFonts: useGoogleFonts,
       enableNetworkImages: enableNetworkImages,
@@ -259,6 +271,9 @@ class AppDependencies {
 
   /// Device temporary/cover cache storage service.
   final CacheStorageService cacheStorageService;
+
+  /// Shared media browse catalog for Android Auto, CarPlay, and voice search.
+  final MediaBrowseCatalog mediaBrowseCatalog;
 
   /// Application-wide audio playback controller.
   final PlayerController playerController;

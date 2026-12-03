@@ -23,6 +23,7 @@ import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
@@ -179,6 +180,14 @@ AppDependencies createTestDependencies({
         shakeDetector: shakeDetector ?? FakeShakeDetector(),
       );
 
+  final resolvedLibraryRepo = libraryRepository ?? FakeLibraryRepository();
+  final mediaBrowseCatalog = DriftMediaBrowseCatalog(
+    database: resolvedDb,
+    libraryRepository: resolvedLibraryRepo,
+    authController: authController,
+    credentialsStore: credentialsStore,
+  );
+
   return AppDependencies(
     flavorConfig: flavorConfig,
     logger: resolvedLogger,
@@ -189,7 +198,7 @@ AppDependencies createTestDependencies({
     apiClient: apiClient,
     authRepository: resolvedAuthRepo,
     authController: authController,
-    libraryRepository: libraryRepository ?? FakeLibraryRepository(),
+    libraryRepository: resolvedLibraryRepo,
     socketService: resolvedSocket,
     coverThemeExtractor: resolvedCoverExtractor,
     logExporter: logExporter ?? FakeLogExporter(),
@@ -198,6 +207,7 @@ AppDependencies createTestDependencies({
     offlineSyncController: resolvedSyncController,
     playbackPreferences: resolvedPlaybackPreferences,
     cacheStorageService: resolvedCacheStorage,
+    mediaBrowseCatalog: mediaBrowseCatalog,
     playerController: resolvedPlayerController,
     useGoogleFonts: false,
     enableNetworkImages: false,

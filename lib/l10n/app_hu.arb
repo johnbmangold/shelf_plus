@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "Ideiglenes és borító-gyorsítótár",
   "settingsClearCacheSubtitle": "{size} gyorsítótárazva az eszközön",
   "settingsClearCacheAction": "Törlés",
-  "settingsCacheCleared": "Gyorsítótár törölve"
+  "settingsCacheCleared": "Gyorsítótár törölve",
+  "settingsHeadsetSkipAction": "Fejhallgató következő/előző gomb",
+  "settingsHeadsetSkipActionChapter": "Fejezet ugrása",
+  "settingsHeadsetSkipActionInterval": "Időköz ugrása"
 }

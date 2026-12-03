@@ -681,4 +681,13 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'कैश साफ़ हो गया';
+
+  @override
+  String get settingsHeadsetSkipAction => 'हेडसेट अगला/पिछला बटन';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'अध्याय बदलें';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'अंतराल स्किप करें';
 }

@@ -687,4 +687,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'Caché limpiada';
+
+  @override
+  String get settingsHeadsetSkipAction =>
+      'Botón siguiente/anterior de auriculares';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'Saltar capítulo';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'Intervalo de salto';
 }

@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf_plus/core/database/app_database.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 
@@ -28,6 +29,7 @@ void main() {
           .equals(SmartRewindSensitivity.balanced);
       check(controller.defaultPlaybackSpeed).equals(1);
       check(controller.rememberSpeedPerBook).isTrue;
+      check(controller.headsetSkipAction).equals(HeadsetSkipAction.skipChapter);
 
       await controller.setSkipBackwardSeconds(10);
       await controller.setSkipForwardSeconds(45);
@@ -37,6 +39,7 @@ void main() {
       );
       await controller.setDefaultPlaybackSpeed(1.37); // rounds to 1.35
       await controller.setRememberSpeedPerBook(false);
+      await controller.setHeadsetSkipAction(HeadsetSkipAction.skipInterval);
 
       final reloaded = PlaybackPreferencesController(database: db);
       addTearDown(reloaded.dispose);
@@ -49,6 +52,7 @@ void main() {
           .equals(SmartRewindSensitivity.aggressive);
       check(reloaded.defaultPlaybackSpeed).equals(1.35);
       check(reloaded.rememberSpeedPerBook).isFalse;
+      check(reloaded.headsetSkipAction).equals(HeadsetSkipAction.skipInterval);
     });
 
     test(

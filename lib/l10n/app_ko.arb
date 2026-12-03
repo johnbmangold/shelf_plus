@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "임시 및 표지 캐시",
   "settingsClearCacheSubtitle": "기기에 {size} 캐시됨",
   "settingsClearCacheAction": "비우기",
-  "settingsCacheCleared": "캐시를 비웠습니다"
+  "settingsCacheCleared": "캐시를 비웠습니다",
+  "settingsHeadsetSkipAction": "헤드셋 다음/이전 버튼",
+  "settingsHeadsetSkipActionChapter": "챕터 이동",
+  "settingsHeadsetSkipActionInterval": "건너뛰기 간격"
 }

@@ -666,4 +666,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'キャッシュを削除しました';
+
+  @override
+  String get settingsHeadsetSkipAction => 'ヘッドセットの次へ/前へボタン';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'チャプター移動';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'スキップ間隔';
 }

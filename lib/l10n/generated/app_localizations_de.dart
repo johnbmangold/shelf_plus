@@ -687,4 +687,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'Cache geleert';
+
+  @override
+  String get settingsHeadsetSkipAction => 'Headset-Taste Weiter/Zurück';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'Kapitel überspringen';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'Sprungintervall';
 }

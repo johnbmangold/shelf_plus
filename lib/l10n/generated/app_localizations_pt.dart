@@ -684,4 +684,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'Cache limpo';
+
+  @override
+  String get settingsHeadsetSkipAction => 'Botão avançar/voltar do fone';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'Pular capítulo';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'Intervalo de salto';
 }

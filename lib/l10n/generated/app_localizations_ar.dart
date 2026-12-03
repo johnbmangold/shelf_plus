@@ -681,4 +681,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsCacheCleared => 'تم مسح الذاكرة المؤقتة';
+
+  @override
+  String get settingsHeadsetSkipAction => 'زر التالي/السابق في سماعة الرأس';
+
+  @override
+  String get settingsHeadsetSkipActionChapter => 'تخطي الفصل';
+
+  @override
+  String get settingsHeadsetSkipActionInterval => 'تخطي الفاصل الزمني';
 }

@@ -202,5 +202,8 @@
   "settingsClearCacheTitle": "Caché temporal y de portadas",
   "settingsClearCacheSubtitle": "{size} en caché en el dispositivo",
   "settingsClearCacheAction": "Limpiar",
-  "settingsCacheCleared": "Caché limpiada"
+  "settingsCacheCleared": "Caché limpiada",
+  "settingsHeadsetSkipAction": "Botón siguiente/anterior de auriculares",
+  "settingsHeadsetSkipActionChapter": "Saltar capítulo",
+  "settingsHeadsetSkipActionInterval": "Intervalo de salto"
 }

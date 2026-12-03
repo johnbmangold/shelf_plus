@@ -14,6 +14,7 @@ import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
@@ -40,6 +41,7 @@ class PlayerController extends ChangeNotifier {
     this._downloadController,
     this._offlineSyncController,
     this._playbackPreferences,
+    this._libraryRepository,
     ShakeDetector? shakeDetector,
     this._smartRewindPolicy = const SmartRewindPolicy(),
     DateTime Function()? now,
@@ -78,6 +80,12 @@ class PlayerController extends ChangeNotifier {
     _skipPrevSub = _engine.onSkipPreviousRequest.listen((_) {
       unawaited(previousChapter());
     });
+    _playMediaIdSub = _engine.onPlayMediaIdRequest.listen((itemId) {
+      unawaited(playBookById(itemId));
+    });
+    _playSearchSub = _engine.onPlaySearchRequest.listen((query) {
+      unawaited(playFromSearchQuery(query));
+    });
     _authController.addListener(_handleAuthChanged);
   }
 
@@ -92,6 +100,7 @@ class PlayerController extends ChangeNotifier {
   final DownloadController? _downloadController;
   final OfflineSyncController? _offlineSyncController;
   final PlaybackPreferencesController? _playbackPreferences;
+  final LibraryRepository? _libraryRepository;
   final ShakeDetector _shakeDetector;
   final SmartRewindPolicy _smartRewindPolicy;
   final DateTime Function() _now;
@@ -104,6 +113,8 @@ class PlayerController extends ChangeNotifier {
   StreamSubscription<AudioEngineState>? _engineSub;
   StreamSubscription<void>? _skipNextSub;
   StreamSubscription<void>? _skipPrevSub;
+  StreamSubscription<String>? _playMediaIdSub;
+  StreamSubscription<String>? _playSearchSub;
   StreamSubscription<void>? _shakeSub;
   StreamSubscription<List<Chapter>>? _chaptersSub;
   StreamSubscription<List<Bookmark>>? _bookmarksSub;
@@ -1139,6 +1150,61 @@ class PlayerController extends ChangeNotifier {
       rewindInterval: Duration(seconds: prefs.skipBackwardSeconds),
       fastForwardInterval: Duration(seconds: prefs.skipForwardSeconds),
     );
+    await _engine.setHeadsetSkipAction(prefs.headsetSkipAction);
+  }
+
+  /// Looks up the cached audiobook identified by [itemId] and starts playback.
+  Future<void> playBookById(String itemId) async {
+    final session = _authController.session;
+    final repo = _libraryRepository;
+    if (session == null || repo == null || itemId.isEmpty) return;
+    final detail = await repo.watchBookDetail(session.serverId, itemId).first;
+    if (detail == null || _disposed) return;
+    await playBook(detail.book, chapters: detail.chapters);
+  }
+
+  /// Handles voice assistant or system `playFromSearch` requests.
+  ///
+  /// When [query] is empty, resumes the active book (if loaded) or starts the
+  /// most recent in-progress audiobook.
+  Future<void> playFromSearchQuery(String query) async {
+    final session = _authController.session;
+    final repo = _libraryRepository;
+    if (session == null || repo == null) return;
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) {
+      if (_activeBook != null) {
+        if (!isPlaying) {
+          await togglePlayPause();
+        }
+        return;
+      }
+      final books = await repo.watchBooks(session.serverId).first;
+      if (books.isEmpty || _disposed) return;
+      final inProgress =
+          books
+              .where(
+                (b) =>
+                    b.progress != null &&
+                    b.progress!.isInProgress &&
+                    !b.progress!.hideFromContinueListening,
+              )
+              .toList()
+            ..sort(
+              (a, b) =>
+                  b.progress!.updatedAtMs.compareTo(a.progress!.updatedAtMs),
+            );
+      final target = inProgress.isNotEmpty ? inProgress.first : books.first;
+      await playBookById(target.id);
+      return;
+    }
+
+    final matches = await repo.searchBooks(
+      serverId: session.serverId,
+      query: trimmed,
+    );
+    if (matches.isEmpty || _disposed) return;
+    await playBookById(matches.first.id);
   }
 
   void _handleAuthChanged() {
@@ -1159,6 +1225,8 @@ class PlayerController extends ChangeNotifier {
     unawaited(_engineSub?.cancel());
     unawaited(_skipNextSub?.cancel());
     unawaited(_skipPrevSub?.cancel());
+    unawaited(_playMediaIdSub?.cancel());
+    unawaited(_playSearchSub?.cancel());
     unawaited(_shakeSub?.cancel());
     unawaited(_cancelItemStreams());
     unawaited(_shakeDetector.dispose());

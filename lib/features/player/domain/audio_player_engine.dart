@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// Platform capabilities supported by an [AudioPlayerEngine] implementation.
 @immutable
@@ -182,6 +183,13 @@ abstract class AudioPlayerEngine {
   /// Stream of OS/notification previous-chapter requests.
   Stream<void> get onSkipPreviousRequest;
 
+  /// Stream of audiobook item IDs requested via Android Auto, CarPlay, or
+  /// system media browsers.
+  Stream<String> get onPlayMediaIdRequest;
+
+  /// Stream of voice/system search queries requested via `playFromSearch`.
+  Stream<String> get onPlaySearchRequest;
+
   /// Loads [tracks] and seeks cleanly to [initialTrackIndex]/[initialTrackPosition].
   Future<void> loadBook({
     required AudioBookMetadata metadata,
@@ -219,6 +227,9 @@ abstract class AudioPlayerEngine {
     required Duration rewindInterval,
     required Duration fastForwardInterval,
   });
+
+  /// Updates the action performed by Bluetooth headset next/previous buttons.
+  Future<void> setHeadsetSkipAction(HeadsetSkipAction action);
 
   /// Releases audio resources.
   Future<void> dispose();
