@@ -13,6 +13,7 @@ import 'package:shelf_plus/core/theme/dynamic_cover_theme_service.dart';
 import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
@@ -42,12 +43,14 @@ class PlayerController extends ChangeNotifier {
     this._offlineSyncController,
     this._playbackPreferences,
     this._libraryRepository,
+    HomeWidgetBridge? homeWidgetBridge,
     ShakeDetector? shakeDetector,
     this._smartRewindPolicy = const SmartRewindPolicy(),
     DateTime Function()? now,
     String Function()? deviceIdGenerator,
     this.syncInterval = const Duration(seconds: 15),
-  }) : _shakeDetector = shakeDetector ?? SensorsShakeDetector(),
+  }) : _homeWidgetBridge = homeWidgetBridge ?? const NoOpHomeWidgetBridge(),
+       _shakeDetector = shakeDetector ?? SensorsShakeDetector(),
        _now = now ?? DateTime.now,
        _deviceIdGenerator = deviceIdGenerator ?? const Uuid().v4 {
     if (_playbackPreferences != null) {
@@ -101,6 +104,7 @@ class PlayerController extends ChangeNotifier {
   final OfflineSyncController? _offlineSyncController;
   final PlaybackPreferencesController? _playbackPreferences;
   final LibraryRepository? _libraryRepository;
+  final HomeWidgetBridge _homeWidgetBridge;
   final ShakeDetector _shakeDetector;
   final SmartRewindPolicy _smartRewindPolicy;
   final DateTime Function() _now;
@@ -137,6 +141,9 @@ class PlayerController extends ChangeNotifier {
   int _localSessionStartedAtMs = 0;
   DateTime? _pausedAt;
   DateTime? _lastSyncAt;
+  HomeWidgetSnapshot? _lastWidgetSnapshot;
+  DateTime? _lastWidgetPushAt;
+  static const Duration _widgetThrottleInterval = Duration(seconds: 30);
   ColorScheme? _dynamicLightScheme;
   ColorScheme? _dynamicDarkScheme;
   Map<String, String> _activeHeaders = const <String, String>{};
@@ -595,6 +602,7 @@ class PlayerController extends ChangeNotifier {
     _lastSyncAt = _now();
     await _engine.play();
     _startSyncTimer();
+    _syncHomeWidget(force: true);
     notifyListeners();
   }
 
@@ -605,6 +613,7 @@ class PlayerController extends ChangeNotifier {
     _lastSyncAt = _now();
     await _engine.play();
     _startSyncTimer();
+    _syncHomeWidget(force: true);
     notifyListeners();
   }
 
@@ -953,6 +962,7 @@ class PlayerController extends ChangeNotifier {
     _pausedAt = null;
     _lastSmartRewindSeconds = null;
     _errorMessage = null;
+    _syncHomeWidget(force: true);
     notifyListeners();
   }
 
@@ -970,7 +980,54 @@ class PlayerController extends ChangeNotifier {
       positionSec: positionSec,
       activeChapterEndSec: currentChapter?.endSec,
     );
+    _syncHomeWidget();
     notifyListeners();
+  }
+
+  void _syncHomeWidget({bool force = false}) {
+    if (_disposed) return;
+    final book = _activeBook;
+    if (book == null) {
+      if (_lastWidgetSnapshot != null) {
+        _lastWidgetSnapshot = null;
+        _lastWidgetPushAt = null;
+        unawaited(_homeWidgetBridge.clear());
+      }
+      return;
+    }
+
+    final total = durationSec;
+    final pos = positionSec;
+    final ratio = total > 0 ? (pos / total).clamp(0.0, 1.0) : 0.0;
+    final remaining = total > 0 ? (total - pos).clamp(0, total).round() : 0;
+    final now = _now();
+    final snapshot = HomeWidgetSnapshot(
+      itemId: book.id,
+      title: book.title,
+      author: book.authorsDisplay,
+      chapterTitle: currentChapter?.title,
+      progressRatio: ratio,
+      remainingSec: remaining,
+      isPlaying: isPlaying,
+      updatedAtMs: now.toUtc().millisecondsSinceEpoch,
+    );
+
+    final prev = _lastWidgetSnapshot;
+    final importantChange =
+        prev == null ||
+        prev.itemId != snapshot.itemId ||
+        prev.isPlaying != snapshot.isPlaying ||
+        prev.chapterTitle != snapshot.chapterTitle;
+    final throttleExpired =
+        _lastWidgetPushAt == null ||
+        now.difference(_lastWidgetPushAt!) >= _widgetThrottleInterval;
+
+    if (!force && !importantChange && !throttleExpired) return;
+    if (!force && prev != null && prev.hasSameContent(snapshot)) return;
+
+    _lastWidgetSnapshot = snapshot;
+    _lastWidgetPushAt = now;
+    unawaited(_homeWidgetBridge.updateSnapshot(snapshot));
   }
 
   Future<void> _bindItemStreams(String serverId, String itemId) async {

@@ -21,6 +21,8 @@ import 'package:shelf_plus/features/downloads/data/background_download_transport
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/data/pigeon_home_widget_bridge.dart';
+import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
@@ -56,6 +58,7 @@ class AppDependencies {
     required this.playbackPreferences,
     required this.cacheStorageService,
     required this.mediaBrowseCatalog,
+    required this.homeWidgetBridge,
     required this.playerController,
     this.useGoogleFonts = true,
     this.enableNetworkImages = true,
@@ -79,6 +82,7 @@ class AppDependencies {
     ShakeDetector? shakeDetector,
     PlaybackPreferencesController? playbackPreferences,
     CacheStorageService? cacheStorageService,
+    HomeWidgetBridge? homeWidgetBridge,
     HttpClientAdapter? httpClientAdapter,
     bool useGoogleFonts = true,
     bool enableNetworkImages = true,
@@ -175,6 +179,8 @@ class AppDependencies {
         PlaybackPreferencesController(database: resolvedDb);
     final resolvedCacheStorage =
         cacheStorageService ?? const DirectoryCacheStorageService();
+    final resolvedHomeWidgetBridge =
+        homeWidgetBridge ?? PigeonHomeWidgetBridge(logger: logger);
     final playerController = PlayerController(
       apiClient: apiClient,
       database: resolvedDb,
@@ -188,6 +194,7 @@ class AppDependencies {
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
       libraryRepository: resolvedLibraryRepo,
+      homeWidgetBridge: resolvedHomeWidgetBridge,
       shakeDetector: shakeDetector,
     );
 
@@ -211,6 +218,7 @@ class AppDependencies {
       playbackPreferences: resolvedPlaybackPreferences,
       cacheStorageService: resolvedCacheStorage,
       mediaBrowseCatalog: mediaBrowseCatalog,
+      homeWidgetBridge: resolvedHomeWidgetBridge,
       playerController: playerController,
       useGoogleFonts: useGoogleFonts,
       enableNetworkImages: enableNetworkImages,
@@ -274,6 +282,9 @@ class AppDependencies {
 
   /// Shared media browse catalog for Android Auto, CarPlay, and voice search.
   final MediaBrowseCatalog mediaBrowseCatalog;
+
+  /// Platform bridge pushing playback snapshots to home/lock screen widgets.
+  final HomeWidgetBridge homeWidgetBridge;
 
   /// Application-wide audio playback controller.
   final PlayerController playerController;

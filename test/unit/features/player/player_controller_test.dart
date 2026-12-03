@@ -14,6 +14,7 @@ import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
@@ -540,5 +541,82 @@ void main() {
         prefs.dispose();
       },
     );
+
+    test(
+      'pushes throttled home widget snapshots and clears on stopAndClose',
+      () async {
+        final widgetBridge = _RecordingHomeWidgetBridge();
+        final logger = AppLogger(
+          level: Level.FINE,
+          forwardToDeveloperLog: false,
+        );
+        final apiClient = AbsApiClient.create(
+          loadBaseUrl: credentialsStore.loadActiveBaseUrl,
+          loadTokens: credentialsStore.loadActiveTokens,
+          saveTokens: credentialsStore.saveActiveTokens,
+          loadCustomHeaders: credentialsStore.loadActiveCustomHeaders,
+          onSessionExpired: () async {},
+          logger: logger,
+        );
+        final customEngine = FakeAudioPlayerEngine();
+        final widgetPlayer = PlayerController(
+          apiClient: apiClient,
+          database: db,
+          authController: authController,
+          credentialsStore: credentialsStore,
+          engine: customEngine,
+          socketService: socketService,
+          coverThemeExtractor: FakeCoverThemeExtractor(),
+          logger: logger,
+          homeWidgetBridge: widgetBridge,
+          shakeDetector: FakeShakeDetector(),
+          now: () => clock,
+        );
+
+        await widgetPlayer.playBook(
+          AbsLibraryFixtures.bookOne,
+          chapters: const <ChapterInfo>[
+            ChapterInfo(index: 0, title: 'Chapter 1', startSec: 0, endSec: 600),
+          ],
+          startPositionSec: 60,
+        );
+        check(widgetBridge.snapshots).isNotEmpty;
+        check(widgetBridge.snapshots.last.title)
+            .equals(AbsLibraryFixtures.bookOne.title);
+        check(widgetBridge.snapshots.last.isPlaying).isTrue;
+        final countAfterPlay = widgetBridge.snapshots.length;
+
+        // Position tick within 30s throttle window should not push again.
+        clock = clock.add(const Duration(seconds: 5));
+        customEngine.emitTrackPosition(0, const Duration(seconds: 65));
+        await Future<void>.delayed(Duration.zero);
+        check(widgetBridge.snapshots.length).equals(countAfterPlay);
+
+        // Pausing pushes immediately with isPlaying == false.
+        await widgetPlayer.pause();
+        check(widgetBridge.snapshots.last.isPlaying).isFalse;
+
+        // Stopping clears the widget.
+        await widgetPlayer.stopAndClose();
+        check(widgetBridge.clearCount).equals(1);
+
+        widgetPlayer.dispose();
+      },
+    );
   });
+}
+
+class _RecordingHomeWidgetBridge implements HomeWidgetBridge {
+  final List<HomeWidgetSnapshot> snapshots = <HomeWidgetSnapshot>[];
+  int clearCount = 0;
+
+  @override
+  Future<void> updateSnapshot(HomeWidgetSnapshot snapshot) async {
+    snapshots.add(snapshot);
+  }
+
+  @override
+  Future<void> clear() async {
+    clearCount++;
+  }
 }
