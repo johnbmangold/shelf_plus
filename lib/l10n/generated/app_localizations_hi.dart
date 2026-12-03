@@ -704,4 +704,29 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => 'डिस्कनेक्ट करें';
+
+  @override
+  String get settingsAddServer => 'सर्वर या खाता जोड़ें';
+
+  @override
+  String get settingsSavedServers => 'सहेजे गए सर्वर';
+
+  @override
+  String get settingsActiveBadge => 'सक्रिय';
+
+  @override
+  String get settingsRemoveServerTitle => 'सर्वर खाता हटाएं?';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return '$name ($username) को हटाता है और इस डिवाइस से इसके सहेजे गए क्रेडेंशियल साफ़ करता है।';
+  }
+
+  @override
+  String get settingsRemoveServerAction => 'हटाएं';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return '$name पर स्विच किया गया';
+  }
 }

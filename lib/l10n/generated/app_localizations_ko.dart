@@ -687,4 +687,29 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => '연결 해제';
+
+  @override
+  String get settingsAddServer => '서버 또는 계정 추가';
+
+  @override
+  String get settingsSavedServers => '저장된 서버';
+
+  @override
+  String get settingsActiveBadge => '활성';
+
+  @override
+  String get settingsRemoveServerTitle => '서버 계정을 삭제하시겠습니까?';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return '$name($username)을(를) 제거하고 이 기기에 저장된 자격 증명을 삭제합니다.';
+  }
+
+  @override
+  String get settingsRemoveServerAction => '삭제';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return '$name(으)로 전환됨';
+  }
 }

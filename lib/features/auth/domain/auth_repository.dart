@@ -24,6 +24,17 @@ abstract interface class AuthRepository {
   /// if signed out or credentials are missing.
   Future<ServerSession?> loadActiveSession();
 
+  /// Lists all saved [ServerSession] accounts with valid stored credentials,
+  /// ordered with the active server first.
+  Future<List<ServerSession>> listSavedSessions();
+
+  /// Switches the active server profile to [serverId] and returns its
+  /// [ServerSession], or `null` if not found or credentials are missing.
+  Future<ServerSession?> switchServer(String serverId);
+
+  /// Removes the saved server profile [serverId] and clears its credentials.
+  Future<void> removeServer(String serverId);
+
   /// Signs out of the active server and clears its stored credentials.
   Future<void> logout();
 }

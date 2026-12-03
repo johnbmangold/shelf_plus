@@ -209,5 +209,12 @@
   "playerCastTooltip": "投屏",
   "playerAirPlayTooltip": "隔空播放",
   "playerCastingTo": "正在投屏至 {device}",
-  "playerDisconnectCast": "断开连接"
+  "playerDisconnectCast": "断开连接",
+  "settingsAddServer": "添加服务器或账号",
+  "settingsSavedServers": "已保存的服务器",
+  "settingsActiveBadge": "当前",
+  "settingsRemoveServerTitle": "移除服务器账号？",
+  "settingsRemoveServerBody": "将移除 {name}（{username}）并清除此设备上保存的凭据。",
+  "settingsRemoveServerAction": "移除",
+  "settingsSwitchedServer": "已切换至 {name}"
 }

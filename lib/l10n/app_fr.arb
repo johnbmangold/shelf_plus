@@ -209,5 +209,12 @@
   "playerCastTooltip": "Caster",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "Diffusion sur {device}",
-  "playerDisconnectCast": "Déconnecter"
+  "playerDisconnectCast": "Déconnecter",
+  "settingsAddServer": "Ajouter un serveur ou un compte",
+  "settingsSavedServers": "Serveurs enregistrés",
+  "settingsActiveBadge": "Actif",
+  "settingsRemoveServerTitle": "Supprimer le compte serveur ?",
+  "settingsRemoveServerBody": "Supprime {name} ({username}) et efface ses identifiants enregistrés sur cet appareil.",
+  "settingsRemoveServerAction": "Supprimer",
+  "settingsSwitchedServer": "Basculé vers {name}"
 }

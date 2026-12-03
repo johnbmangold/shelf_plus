@@ -924,5 +924,46 @@
   "playerDisconnectCast": "Disconnect",
   "@playerDisconnectCast": {
     "description": "Button label to disconnect from the active Cast receiver."
+  },
+  "settingsAddServer": "Add server or account",
+  "@settingsAddServer": {
+    "description": "Action tile to sign in to an additional Audiobookshelf server or account."
+  },
+  "settingsSavedServers": "Saved servers",
+  "@settingsSavedServers": {
+    "description": "Subheading for additional saved server accounts in Settings."
+  },
+  "settingsActiveBadge": "Active",
+  "@settingsActiveBadge": {
+    "description": "Badge indicating the currently active server account."
+  },
+  "settingsRemoveServerTitle": "Remove server account?",
+  "@settingsRemoveServerTitle": {
+    "description": "Confirmation dialog title when removing a saved server account."
+  },
+  "settingsRemoveServerBody": "Removes {name} ({username}) and clears its stored credentials from this device.",
+  "@settingsRemoveServerBody": {
+    "description": "Confirmation dialog body when removing a saved server account.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRemoveServerAction": "Remove",
+  "@settingsRemoveServerAction": {
+    "description": "Destructive confirm button label to remove a saved server."
+  },
+  "settingsSwitchedServer": "Switched to {name}",
+  "@settingsSwitchedServer": {
+    "description": "Snackbar shown after switching the active Audiobookshelf server.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

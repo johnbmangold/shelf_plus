@@ -209,5 +209,12 @@
   "playerCastTooltip": "कास्ट करें",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "{device} पर कास्ट हो रहा है",
-  "playerDisconnectCast": "डिस्कनेक्ट करें"
+  "playerDisconnectCast": "डिस्कनेक्ट करें",
+  "settingsAddServer": "सर्वर या खाता जोड़ें",
+  "settingsSavedServers": "सहेजे गए सर्वर",
+  "settingsActiveBadge": "सक्रिय",
+  "settingsRemoveServerTitle": "सर्वर खाता हटाएं?",
+  "settingsRemoveServerBody": "{name} ({username}) को हटाता है और इस डिवाइस से इसके सहेजे गए क्रेडेंशियल साफ़ करता है।",
+  "settingsRemoveServerAction": "हटाएं",
+  "settingsSwitchedServer": "{name} पर स्विच किया गया"
 }

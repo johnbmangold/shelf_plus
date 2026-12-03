@@ -34,6 +34,9 @@ abstract final class AppRoutes {
   /// Diagnostics route nested inside Settings when signed in.
   static const String settingsDiagnostics = '/settings/diagnostics';
 
+  /// Add additional server/account route nested inside Settings.
+  static const String addServer = '/settings/add-server';
+
   /// Book detail route pattern.
   static const String bookDetail = '/book/:itemId';
 
@@ -186,6 +189,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                   flavorConfig: dependencies.flavorConfig,
                   authController: authController,
                   diagnosticsRoute: AppRoutes.settingsDiagnostics,
+                  addServerRoute: AppRoutes.addServer,
                   playbackPreferences: dependencies.playbackPreferences,
                   downloadController: dependencies.downloadController,
                   cacheStorageService: dependencies.cacheStorageService,
@@ -196,6 +200,16 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                     builder: (context, state) => DiagnosticsScreen(
                       logger: dependencies.logger,
                       logExporter: dependencies.logExporter,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'add-server',
+                    builder: (context, state) => LoginScreen(
+                      authRepository: dependencies.authRepository,
+                      authController: authController,
+                      diagnosticsRoute: AppRoutes.settingsDiagnostics,
+                      isAddingServer: true,
+                      onSuccess: () => context.pop(),
                     ),
                   ),
                 ],

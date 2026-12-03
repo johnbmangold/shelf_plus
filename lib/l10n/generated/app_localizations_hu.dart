@@ -708,4 +708,29 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => 'Leválasztás';
+
+  @override
+  String get settingsAddServer => 'Szerver vagy fiók hozzáadása';
+
+  @override
+  String get settingsSavedServers => 'Mentett szerverek';
+
+  @override
+  String get settingsActiveBadge => 'Aktív';
+
+  @override
+  String get settingsRemoveServerTitle => 'Szerverfiók eltávolítása?';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return 'Eltávolítja a(z) $name ($username) fiókot, és törli a tárolt hitelesítő adatokat erről az eszközről.';
+  }
+
+  @override
+  String get settingsRemoveServerAction => 'Eltávolítás';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return 'Átváltva ide: $name';
+  }
 }

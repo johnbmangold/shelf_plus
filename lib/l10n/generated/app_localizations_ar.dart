@@ -704,4 +704,29 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => 'قطع الاتصال';
+
+  @override
+  String get settingsAddServer => 'إضافة خادم أو حساب';
+
+  @override
+  String get settingsSavedServers => 'الخوادم المحفوظة';
+
+  @override
+  String get settingsActiveBadge => 'نشط';
+
+  @override
+  String get settingsRemoveServerTitle => 'إزالة حساب الخادم؟';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return 'سيتم إزالة $name ($username) ومسح بيانات الاعتماد المحفوظة من هذا الجهاز.';
+  }
+
+  @override
+  String get settingsRemoveServerAction => 'إزالة';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return 'تم التبديل إلى $name';
+  }
 }

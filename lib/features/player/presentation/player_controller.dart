@@ -126,6 +126,7 @@ class PlayerController extends ChangeNotifier {
   Timer? _syncTimer;
 
   BookSummary? _activeBook;
+  String? _activeServerId;
   BookTimelineMapper _mapper = BookTimelineMapper(const <TrackSegment>[]);
   List<ChapterInfo> _chapters = const <ChapterInfo>[];
   List<BookmarkEntry> _bookmarks = const <BookmarkEntry>[];
@@ -314,6 +315,7 @@ class PlayerController extends ChangeNotifier {
     _lastSmartRewindSeconds = null;
     _pausedAt = null;
     _activeBook = book;
+    _activeServerId = session.serverId;
     if (chapters.isNotEmpty) {
       _chapters = chapters;
     } else {
@@ -971,6 +973,7 @@ class PlayerController extends ChangeNotifier {
     await _engine.stop();
     await _cancelItemStreams();
     _activeBook = null;
+    _activeServerId = null;
     _chapters = const <ChapterInfo>[];
     _bookmarks = const <BookmarkEntry>[];
     _history = const <PlaybackHistoryEntry>[];
@@ -1282,7 +1285,12 @@ class PlayerController extends ChangeNotifier {
   }
 
   void _handleAuthChanged() {
-    if (_authController.session == null && _activeBook != null) {
+    final currentSession = _authController.session;
+    final switchedServer =
+        _activeServerId != null &&
+        currentSession != null &&
+        currentSession.serverId != _activeServerId;
+    if ((currentSession == null || switchedServer) && _activeBook != null) {
       unawaited(stopAndClose());
     }
   }

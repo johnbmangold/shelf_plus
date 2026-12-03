@@ -209,5 +209,12 @@
   "playerCastTooltip": "البث",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "جارٍ البث إلى {device}",
-  "playerDisconnectCast": "قطع الاتصال"
+  "playerDisconnectCast": "قطع الاتصال",
+  "settingsAddServer": "إضافة خادم أو حساب",
+  "settingsSavedServers": "الخوادم المحفوظة",
+  "settingsActiveBadge": "نشط",
+  "settingsRemoveServerTitle": "إزالة حساب الخادم؟",
+  "settingsRemoveServerBody": "سيتم إزالة {name} ({username}) ومسح بيانات الاعتماد المحفوظة من هذا الجهاز.",
+  "settingsRemoveServerAction": "إزالة",
+  "settingsSwitchedServer": "تم التبديل إلى {name}"
 }

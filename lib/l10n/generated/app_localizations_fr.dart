@@ -712,4 +712,29 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => 'Déconnecter';
+
+  @override
+  String get settingsAddServer => 'Ajouter un serveur ou un compte';
+
+  @override
+  String get settingsSavedServers => 'Serveurs enregistrés';
+
+  @override
+  String get settingsActiveBadge => 'Actif';
+
+  @override
+  String get settingsRemoveServerTitle => 'Supprimer le compte serveur ?';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return 'Supprime $name ($username) et efface ses identifiants enregistrés sur cet appareil.';
+  }
+
+  @override
+  String get settingsRemoveServerAction => 'Supprimer';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return 'Basculé vers $name';
+  }
 }

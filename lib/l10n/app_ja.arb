@@ -209,5 +209,12 @@
   "playerCastTooltip": "キャスト",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "{device} にキャスト中",
-  "playerDisconnectCast": "切断"
+  "playerDisconnectCast": "切断",
+  "settingsAddServer": "サーバーまたはアカウントを追加",
+  "settingsSavedServers": "保存済みサーバー",
+  "settingsActiveBadge": "使用中",
+  "settingsRemoveServerTitle": "サーバーアカウントを削除しますか？",
+  "settingsRemoveServerBody": "{name}（{username}）を削除し、このデバイスに保存された認証情報を消去します。",
+  "settingsRemoveServerAction": "削除",
+  "settingsSwitchedServer": "{name} に切り替えました"
 }

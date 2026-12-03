@@ -32,6 +32,7 @@ class AuthController extends ChangeNotifier {
 
   AuthStatus _status;
   ServerSession? _session;
+  List<ServerSession> _savedSessions = const <ServerSession>[];
   bool _sessionExpiredNotice = false;
 
   /// Current authentication lifecycle status.
@@ -39,6 +40,9 @@ class AuthController extends ChangeNotifier {
 
   /// Currently active [ServerSession], or `null` when signed out.
   ServerSession? get session => _session;
+
+  /// All saved server/account sessions on this device (active first).
+  List<ServerSession> get savedSessions => _savedSessions;
 
   /// Whether the user was redirected to login due to an expired session.
   bool get sessionExpiredNotice => _sessionExpiredNotice;
@@ -49,6 +53,7 @@ class AuthController extends ChangeNotifier {
   /// Loads any persisted active session on startup.
   Future<void> initialize() async {
     final loaded = await _authRepository.loadActiveSession();
+    _savedSessions = await _authRepository.listSavedSessions();
     _session = loaded;
     _status = loaded != null
         ? AuthStatus.authenticated
@@ -61,6 +66,47 @@ class AuthController extends ChangeNotifier {
     _session = session;
     _status = AuthStatus.authenticated;
     _sessionExpiredNotice = false;
+    _savedSessions = <ServerSession>[
+      session,
+      ..._savedSessions.where((s) => s.serverId != session.serverId),
+    ];
+    notifyListeners();
+  }
+
+  /// Switches the active server account to [serverId].
+  Future<bool> switchServer(String serverId) async {
+    if (_session?.serverId == serverId) return true;
+    final next = await _authRepository.switchServer(serverId);
+    if (next == null) return false;
+    _session = next;
+    _status = AuthStatus.authenticated;
+    _sessionExpiredNotice = false;
+    _savedSessions = await _authRepository.listSavedSessions();
+    notifyListeners();
+    return true;
+  }
+
+  /// Removes a saved server account by [serverId], falling back to another
+  /// saved account if the removed server was active.
+  Future<void> removeServer(String serverId) async {
+    final wasActive = _session?.serverId == serverId;
+    await _authRepository.removeServer(serverId);
+    _savedSessions = await _authRepository.listSavedSessions();
+    if (wasActive) {
+      if (_savedSessions.isNotEmpty) {
+        final fallback = await _authRepository.switchServer(
+          _savedSessions.first.serverId,
+        );
+        _session = fallback;
+        _status = fallback != null
+            ? AuthStatus.authenticated
+            : AuthStatus.unauthenticated;
+        _savedSessions = await _authRepository.listSavedSessions();
+      } else {
+        _session = null;
+        _status = AuthStatus.unauthenticated;
+      }
+    }
     notifyListeners();
   }
 
@@ -69,6 +115,7 @@ class AuthController extends ChangeNotifier {
   Future<void> handleSessionExpired() async {
     if (_status == AuthStatus.unauthenticated) return;
     await _authRepository.logout();
+    _savedSessions = await _authRepository.listSavedSessions();
     _session = null;
     _status = AuthStatus.unauthenticated;
     _sessionExpiredNotice = true;
@@ -78,6 +125,7 @@ class AuthController extends ChangeNotifier {
   /// Signs out cleanly on user request.
   Future<void> signOut() async {
     await _authRepository.logout();
+    _savedSessions = await _authRepository.listSavedSessions();
     _session = null;
     _status = AuthStatus.unauthenticated;
     _sessionExpiredNotice = false;

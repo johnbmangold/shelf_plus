@@ -209,5 +209,12 @@
   "playerCastTooltip": "캐스트",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "{device}에 캐스트 중",
-  "playerDisconnectCast": "연결 해제"
+  "playerDisconnectCast": "연결 해제",
+  "settingsAddServer": "서버 또는 계정 추가",
+  "settingsSavedServers": "저장된 서버",
+  "settingsActiveBadge": "활성",
+  "settingsRemoveServerTitle": "서버 계정을 삭제하시겠습니까?",
+  "settingsRemoveServerBody": "{name}({username})을(를) 제거하고 이 기기에 저장된 자격 증명을 삭제합니다.",
+  "settingsRemoveServerAction": "삭제",
+  "settingsSwitchedServer": "{name}(으)로 전환됨"
 }

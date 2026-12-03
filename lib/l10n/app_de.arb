@@ -209,5 +209,12 @@
   "playerCastTooltip": "Streamen",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "Wird auf {device} gestreamt",
-  "playerDisconnectCast": "Trennen"
+  "playerDisconnectCast": "Trennen",
+  "settingsAddServer": "Server oder Konto hinzufügen",
+  "settingsSavedServers": "Gespeicherte Server",
+  "settingsActiveBadge": "Aktiv",
+  "settingsRemoveServerTitle": "Serverkonto entfernen?",
+  "settingsRemoveServerBody": "Entfernt {name} ({username}) und löscht die gespeicherten Zugangsdaten von diesem Gerät.",
+  "settingsRemoveServerAction": "Entfernen",
+  "settingsSwitchedServer": "Zu {name} gewechselt"
 }

@@ -677,4 +677,29 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => '断开连接';
+
+  @override
+  String get settingsAddServer => '添加服务器或账号';
+
+  @override
+  String get settingsSavedServers => '已保存的服务器';
+
+  @override
+  String get settingsActiveBadge => '当前';
+
+  @override
+  String get settingsRemoveServerTitle => '移除服务器账号？';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return '将移除 $name（$username）并清除此设备上保存的凭据。';
+  }
+
+  @override
+  String get settingsRemoveServerAction => '移除';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return '已切换至 $name';
+  }
 }

@@ -90,7 +90,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -116,6 +116,9 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(downloadedTracks);
         await m.createTable(pendingSyncMutations);
         await m.createTable(appPreferences);
+      }
+      if (from < 5) {
+        await m.alterTable(TableMigration(serverProfiles));
       }
     },
   );
@@ -162,6 +165,63 @@ class AppDatabase extends _$AppDatabase {
           ..where((tbl) => tbl.baseUrl.equals(baseUrl))
           ..limit(1))
         .getSingleOrNull();
+  }
+
+  /// Finds a stored server profile by its normalized [baseUrl] and [userId].
+  Future<ServerProfile?> findServerByUrlAndUser(String baseUrl, String userId) {
+    return (select(serverProfiles)
+          ..where(
+            (tbl) => tbl.baseUrl.equals(baseUrl) & tbl.userId.equals(userId),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Returns all saved [ServerProfile] rows ordered with the active server
+  /// first, followed by most recently connected.
+  Future<List<ServerProfile>> getAllServers() {
+    return (select(serverProfiles)
+          ..orderBy(<OrderingTerm Function(ServerProfiles)>[
+            (tbl) => OrderingTerm.desc(tbl.isActive),
+            (tbl) => OrderingTerm.desc(tbl.lastConnectedAt),
+          ]))
+        .get();
+  }
+
+  /// Watches all saved [ServerProfile] rows ordered with the active server
+  /// first, followed by most recently connected.
+  Stream<List<ServerProfile>> watchAllServers() {
+    return (select(serverProfiles)
+          ..orderBy(<OrderingTerm Function(ServerProfiles)>[
+            (tbl) => OrderingTerm.desc(tbl.isActive),
+            (tbl) => OrderingTerm.desc(tbl.lastConnectedAt),
+          ]))
+        .watch();
+  }
+
+  /// Marks [serverId] as the sole active server profile and returns it, or
+  /// `null` if no matching row exists.
+  Future<ServerProfile?> setActiveServerById(String serverId) {
+    return transaction(() async {
+      final target = await (select(
+        serverProfiles,
+      )..where((tbl) => tbl.id.equals(serverId))).getSingleOrNull();
+      if (target == null) return null;
+      await update(serverProfiles)
+          .write(const ServerProfilesCompanion(isActive: Value(false)));
+      final now = DateTime.now().toUtc();
+      await (update(
+        serverProfiles,
+      )..where((tbl) => tbl.id.equals(serverId))).write(
+        ServerProfilesCompanion(
+          isActive: const Value(true),
+          lastConnectedAt: Value(now),
+        ),
+      );
+      return await (select(
+        serverProfiles,
+      )..where((tbl) => tbl.id.equals(serverId))).getSingleOrNull();
+    });
   }
 
   /// Persists [companion] and marks it as the sole active server profile.

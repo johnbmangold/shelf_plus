@@ -1,9 +1,11 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 
+import '../../../fakes/fake_auth_repository.dart';
 import '../../../helpers/pump_app.dart';
 
 void main() {
@@ -101,5 +103,58 @@ void main() {
         check(find.text('0 B cached on device').evaluate().length).equals(1);
       },
     );
+
+    testWidgets('switches and removes saved servers from Settings', (
+      tester,
+    ) async {
+      const s1 = ServerSession(
+        serverId: 'srv-1',
+        baseUrl: 'https://home.example',
+        displayName: 'Home ABS',
+        userId: 'u1',
+        username: 'alice',
+        supportsRefreshTokens: true,
+      );
+      const s2 = ServerSession(
+        serverId: 'srv-2',
+        baseUrl: 'https://work.example',
+        displayName: 'Work ABS',
+        userId: 'u2',
+        username: 'bob',
+        supportsRefreshTokens: true,
+      );
+      final authRepo = FakeAuthRepository(
+        activeSession: s1,
+        savedSessions: <ServerSession>[s1, s2],
+      );
+      final deps = createTestDependencies(
+        authRepository: authRepo,
+        initialSession: s1,
+      );
+      await deps.authController.initialize();
+      await tester.pumpShelfApp(dependencies: deps);
+
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+
+      check(find.byKey(const Key('settings_add_server_tile')).evaluate().length)
+          .equals(1);
+      check(
+        find.byKey(const Key('settings_switch_server_srv-2')).evaluate().length,
+      ).equals(1);
+
+      // Switch to Work ABS.
+      await tester.tap(find.byKey(const Key('settings_switch_server_srv-2')));
+      await tester.pumpAndSettle();
+      check(deps.authController.session?.serverId).equals('srv-2');
+      check(find.text('Switched to Work ABS').evaluate().length).equals(1);
+
+      // Remove Home ABS via confirmation dialog.
+      await tester.tap(find.byKey(const Key('settings_remove_server_srv-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('confirm_remove_server_button')));
+      await tester.pumpAndSettle();
+      check(deps.authController.savedSessions.length).equals(1);
+    });
   });
 }

@@ -17,6 +17,8 @@ class LoginScreen extends StatefulWidget {
     required this.authRepository,
     required this.authController,
     required this.diagnosticsRoute,
+    this.isAddingServer = false,
+    this.onSuccess,
     super.key,
   });
 
@@ -28,6 +30,12 @@ class LoginScreen extends StatefulWidget {
 
   /// Route path opened when tapping "View diagnostic logs".
   final String diagnosticsRoute;
+
+  /// Whether this screen was opened from Settings to add an additional server.
+  final bool isAddingServer;
+
+  /// Optional callback invoked after signing in successfully.
+  final VoidCallback? onSuccess;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -65,7 +73,10 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
-    await _viewModel.signIn();
+    final ok = await _viewModel.signIn();
+    if (ok && mounted) {
+      widget.onSuccess?.call();
+    }
   }
 
   @override
@@ -75,6 +86,9 @@ class _LoginScreenState extends State<LoginScreen> {
     final tokens = context.shelfTokens;
 
     return Scaffold(
+      appBar: widget.isAddingServer
+          ? AppBar(title: Text(l10n.settingsAddServer))
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

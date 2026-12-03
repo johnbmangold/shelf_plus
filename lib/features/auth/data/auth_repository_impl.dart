@@ -177,7 +177,10 @@ class AuthRepositoryImpl implements AuthRepository {
       customHeaders: sanitizedHeaders,
     );
 
-    final existing = await _database.findServerByUrl(normalizedUrl);
+    final existing = await _database.findServerByUrlAndUser(
+      normalizedUrl,
+      response.userId,
+    );
     final serverId = existing?.id ?? _uuid.v4();
     final displayName = AbsUrlBuilder.displayHost(normalizedUrl);
 
@@ -238,20 +241,80 @@ class AuthRepositoryImpl implements AuthRepository {
       return null;
     }
 
-    final headers = await _credentialsStore.loadCustomHeadersForServer(
-      active.id,
-    );
+    return await _profileToSession(active);
+  }
 
+  @override
+  Future<List<ServerSession>> listSavedSessions() async {
+    final profiles = await _database.getAllServers();
+    final sessions = <ServerSession>[];
+    for (final profile in profiles) {
+      final tokens = await _credentialsStore.loadTokensForServer(profile.id);
+      if (tokens == null) continue;
+      sessions.add(await _profileToSession(profile));
+    }
+    return sessions;
+  }
+
+  @override
+  Future<ServerSession?> switchServer(String serverId) async {
+    final tokens = await _credentialsStore.loadTokensForServer(serverId);
+    if (tokens == null) return null;
+    final updated = await _database.setActiveServerById(serverId);
+    if (updated == null) return null;
+    _logger.info(
+      'Switched active server to ${updated.displayName} (${updated.username})',
+      scope: 'auth',
+    );
+    return await _profileToSession(updated);
+  }
+
+  @override
+  Future<void> removeServer(String serverId) async {
+    final profiles = await _database.getAllServers();
+    ServerProfile? target;
+    for (final p in profiles) {
+      if (p.id == serverId) {
+        target = p;
+        break;
+      }
+    }
+    if (target != null) {
+      final tokens = await _credentialsStore.loadTokensForServer(target.id);
+      final headers = await _credentialsStore.loadCustomHeadersForServer(
+        target.id,
+      );
+      try {
+        await _apiClient.logout(
+          baseUrl: target.baseUrl,
+          refreshToken: tokens?.refreshToken,
+          customHeaders: headers,
+        );
+      } on Object catch (err) {
+        _logger.fine(
+          'Ignoring logout error while removing ${target.displayName}: $err',
+          scope: 'auth',
+        );
+      }
+    }
+    await _credentialsStore.clearSecretsForServer(serverId);
+    await _database.deleteServer(serverId);
+  }
+
+  Future<ServerSession> _profileToSession(ServerProfile profile) async {
+    final headers = await _credentialsStore.loadCustomHeadersForServer(
+      profile.id,
+    );
     return ServerSession(
-      serverId: active.id,
-      baseUrl: active.baseUrl,
-      displayName: active.displayName,
-      userId: active.userId,
-      username: active.username,
-      supportsRefreshTokens: active.supportsRefreshTokens,
-      serverVersion: active.serverVersion,
-      userType: active.userType,
-      defaultLibraryId: active.defaultLibraryId,
+      serverId: profile.id,
+      baseUrl: profile.baseUrl,
+      displayName: profile.displayName,
+      userId: profile.userId,
+      username: profile.username,
+      supportsRefreshTokens: profile.supportsRefreshTokens,
+      serverVersion: profile.serverVersion,
+      userType: profile.userType,
+      defaultLibraryId: profile.defaultLibraryId,
       customHeaders: headers,
     );
   }

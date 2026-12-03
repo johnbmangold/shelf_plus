@@ -1375,6 +1375,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Disconnect'**
   String get playerDisconnectCast;
+
+  /// Action tile to sign in to an additional Audiobookshelf server or account.
+  ///
+  /// In en, this message translates to:
+  /// **'Add server or account'**
+  String get settingsAddServer;
+
+  /// Subheading for additional saved server accounts in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved servers'**
+  String get settingsSavedServers;
+
+  /// Badge indicating the currently active server account.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get settingsActiveBadge;
+
+  /// Confirmation dialog title when removing a saved server account.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove server account?'**
+  String get settingsRemoveServerTitle;
+
+  /// Confirmation dialog body when removing a saved server account.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes {name} ({username}) and clears its stored credentials from this device.'**
+  String settingsRemoveServerBody(String name, String username);
+
+  /// Destructive confirm button label to remove a saved server.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get settingsRemoveServerAction;
+
+  /// Snackbar shown after switching the active Audiobookshelf server.
+  ///
+  /// In en, this message translates to:
+  /// **'Switched to {name}'**
+  String settingsSwitchedServer(String name);
 }
 
 class _AppLocalizationsDelegate

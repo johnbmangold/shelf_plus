@@ -209,5 +209,12 @@
   "playerCastTooltip": "Átküldés",
   "playerAirPlayTooltip": "AirPlay",
   "playerCastingTo": "Átküldés ide: {device}",
-  "playerDisconnectCast": "Leválasztás"
+  "playerDisconnectCast": "Leválasztás",
+  "settingsAddServer": "Szerver vagy fiók hozzáadása",
+  "settingsSavedServers": "Mentett szerverek",
+  "settingsActiveBadge": "Aktív",
+  "settingsRemoveServerTitle": "Szerverfiók eltávolítása?",
+  "settingsRemoveServerBody": "Eltávolítja a(z) {name} ({username}) fiókot, és törli a tárolt hitelesítő adatokat erről az eszközről.",
+  "settingsRemoveServerAction": "Eltávolítás",
+  "settingsSwitchedServer": "Átváltva ide: {name}"
 }

@@ -701,4 +701,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => 'Disconnect';
+
+  @override
+  String get settingsAddServer => 'Add server or account';
+
+  @override
+  String get settingsSavedServers => 'Saved servers';
+
+  @override
+  String get settingsActiveBadge => 'Active';
+
+  @override
+  String get settingsRemoveServerTitle => 'Remove server account?';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return 'Removes $name ($username) and clears its stored credentials from this device.';
+  }
+
+  @override
+  String get settingsRemoveServerAction => 'Remove';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return 'Switched to $name';
+  }
 }

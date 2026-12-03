@@ -6,6 +6,7 @@ import 'package:shelf_plus/app/flavor_config.dart';
 import 'package:shelf_plus/core/theme/app_theme_mode.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
+import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
@@ -23,6 +24,7 @@ class SettingsScreen extends StatefulWidget {
     required this.flavorConfig,
     required this.authController,
     required this.diagnosticsRoute,
+    this.addServerRoute,
     this.playbackPreferences,
     this.downloadController,
     this.cacheStorageService,
@@ -40,6 +42,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Route path opened when tapping Diagnostics.
   final String diagnosticsRoute;
+
+  /// Optional route path opened when tapping "Add server or account".
+  final String? addServerRoute;
 
   /// Persisted playback preferences controller.
   final PlaybackPreferencesController? playbackPreferences;
@@ -101,6 +106,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _switchServer(BuildContext context, ServerSession target) async {
+    final switched = await widget.authController.switchServer(target.serverId);
+    if (!switched || !context.mounted) return;
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.settingsSwitchedServer(target.displayName)),
+        ),
+      );
+  }
+
+  Future<void> _confirmRemoveServer(
+    BuildContext context,
+    ServerSession target,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.settingsRemoveServerTitle),
+        content: Text(
+          l10n.settingsRemoveServerBody(target.displayName, target.username),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.settingsCancel),
+          ),
+          FilledButton(
+            key: const Key('confirm_remove_server_button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.settingsRemoveServerAction),
+          ),
+        ],
+      ),
+    );
+    if ((confirmed ?? false) && mounted) {
+      await widget.authController.removeServer(target.serverId);
+    }
+  }
+
   Future<void> _confirmSignOut(BuildContext context) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
@@ -151,7 +199,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: <Widget>[
             _ServerSection(
               authController: widget.authController,
+              addServerRoute: widget.addServerRoute,
               onSignOutTap: () => unawaited(_confirmSignOut(context)),
+              onRemoveServerTap: (target) =>
+                  unawaited(_confirmRemoveServer(context, target)),
+              onSwitchServerTap: (target) =>
+                  unawaited(_switchServer(context, target)),
             ),
             Text(l10n.settingsAppearance, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
@@ -262,10 +315,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 class _ServerSection extends StatelessWidget {
-  const new({required this.authController, required this.onSignOutTap});
+  const new({
+    required this.authController,
+    required this.onSignOutTap,
+    required this.onRemoveServerTap,
+    required this.onSwitchServerTap,
+    this.addServerRoute,
+  });
 
   final AuthController authController;
+  final String? addServerRoute;
   final VoidCallback onSignOutTap;
+  final void Function(ServerSession target) onRemoveServerTap;
+  final void Function(ServerSession target) onSwitchServerTap;
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +345,9 @@ class _ServerSection extends StatelessWidget {
           if (version != null && version.isNotEmpty)
             l10n.settingsVersionPrefix(version),
         ];
+        final otherSessions = authController.savedSessions
+            .where((s) => s.serverId != session.serverId)
+            .toList(growable: false);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -298,7 +363,36 @@ class _ServerSection extends StatelessWidget {
                     leading: const Icon(Icons.dns_outlined),
                     title: Text(session.displayName),
                     subtitle: Text(subtitleParts.join(' • ')),
+                    trailing: otherSessions.isNotEmpty
+                        ? Chip(label: Text(l10n.settingsActiveBadge))
+                        : null,
                   ),
+                  for (final saved in otherSessions) ...<Widget>[
+                    const Divider(),
+                    ListTile(
+                      key: Key('settings_switch_server_${saved.serverId}'),
+                      leading: const Icon(Icons.swap_horiz_rounded),
+                      title: Text(saved.displayName),
+                      subtitle: Text('${saved.username} • ${saved.baseUrl}'),
+                      onTap: () => onSwitchServerTap(saved),
+                      trailing: IconButton(
+                        key: Key('settings_remove_server_${saved.serverId}'),
+                        tooltip: l10n.settingsRemoveServerAction,
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => onRemoveServerTap(saved),
+                      ),
+                    ),
+                  ],
+                  if (addServerRoute != null) ...<Widget>[
+                    const Divider(),
+                    ListTile(
+                      key: const Key('settings_add_server_tile'),
+                      leading: const Icon(Icons.add_circle_outline),
+                      title: Text(l10n.settingsAddServer),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => unawaited(context.push(addServerRoute!)),
+                    ),
+                  ],
                   const Divider(),
                   ListTile(
                     key: const Key('settings_sign_out_tile'),

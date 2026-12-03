@@ -9,7 +9,7 @@ class ServerProfiles extends Table {
   TextColumn get id => text()();
 
   /// Normalized server base URL (including optional subpath prefix).
-  TextColumn get baseUrl => text().unique()();
+  TextColumn get baseUrl => text()();
 
   /// User-facing display name (host or server title).
   TextColumn get displayName => text()();

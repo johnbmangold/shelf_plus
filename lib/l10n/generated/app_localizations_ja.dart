@@ -689,4 +689,29 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get playerDisconnectCast => '切断';
+
+  @override
+  String get settingsAddServer => 'サーバーまたはアカウントを追加';
+
+  @override
+  String get settingsSavedServers => '保存済みサーバー';
+
+  @override
+  String get settingsActiveBadge => '使用中';
+
+  @override
+  String get settingsRemoveServerTitle => 'サーバーアカウントを削除しますか？';
+
+  @override
+  String settingsRemoveServerBody(String name, String username) {
+    return '$name（$username）を削除し、このデバイスに保存された認証情報を消去します。';
+  }
+
+  @override
+  String get settingsRemoveServerAction => '削除';
+
+  @override
+  String settingsSwitchedServer(String name) {
+    return '$name に切り替えました';
+  }
 }
