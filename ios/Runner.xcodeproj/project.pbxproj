@@ -17,6 +17,10 @@
 		B1B2C3D42EC3CC0C00C636F2 /* CastApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC0B00C636F2 /* CastApi.g.swift */; };
 		B1B2C3D42EC3CC0E00C636F2 /* CastHostApiImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC0D00C636F2 /* CastHostApiImpl.swift */; };
 		B1B2C3D42EC3CC1000C636F2 /* AirPlayRoutePickerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC0F00C636F2 /* AirPlayRoutePickerFactory.swift */; };
+		C1B2C3D42EC3CC1200C636F2 /* CarPlayApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1100C636F2 /* CarPlayApi.g.swift */; };
+		C1B2C3D42EC3CC1400C636F2 /* CarPlayBridgeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1300C636F2 /* CarPlayBridgeRegistry.swift */; };
+		C1B2C3D42EC3CC1600C636F2 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1500C636F2 /* CarPlaySceneDelegate.swift */; };
+		C1B2C3D42EC3CC1800C636F2 /* ShelfAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1700C636F2 /* ShelfAppIntents.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
@@ -60,6 +64,10 @@
 		B1B2C3D42EC3CC0B00C636F2 /* CastApi.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastApi.g.swift; sourceTree = "<group>"; };
 		B1B2C3D42EC3CC0D00C636F2 /* CastHostApiImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastHostApiImpl.swift; sourceTree = "<group>"; };
 		B1B2C3D42EC3CC0F00C636F2 /* AirPlayRoutePickerFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayRoutePickerFactory.swift; sourceTree = "<group>"; };
+		C1B2C3D42EC3CC1100C636F2 /* CarPlayApi.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayApi.g.swift; sourceTree = "<group>"; };
+		C1B2C3D42EC3CC1300C636F2 /* CarPlayBridgeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayBridgeRegistry.swift; sourceTree = "<group>"; };
+		C1B2C3D42EC3CC1500C636F2 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		C1B2C3D42EC3CC1700C636F2 /* ShelfAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShelfAppIntents.swift; sourceTree = "<group>"; };
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Release.xcconfig; path = Flutter/Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; name = Debug.xcconfig; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };
@@ -154,6 +162,10 @@
 				B1B2C3D42EC3CC0B00C636F2 /* CastApi.g.swift */,
 				B1B2C3D42EC3CC0D00C636F2 /* CastHostApiImpl.swift */,
 				B1B2C3D42EC3CC0F00C636F2 /* AirPlayRoutePickerFactory.swift */,
+				C1B2C3D42EC3CC1100C636F2 /* CarPlayApi.g.swift */,
+				C1B2C3D42EC3CC1300C636F2 /* CarPlayBridgeRegistry.swift */,
+				C1B2C3D42EC3CC1500C636F2 /* CarPlaySceneDelegate.swift */,
+				C1B2C3D42EC3CC1700C636F2 /* ShelfAppIntents.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -320,6 +332,10 @@
 				B1B2C3D42EC3CC0C00C636F2 /* CastApi.g.swift in Sources */,
 				B1B2C3D42EC3CC0E00C636F2 /* CastHostApiImpl.swift in Sources */,
 				B1B2C3D42EC3CC1000C636F2 /* AirPlayRoutePickerFactory.swift in Sources */,
+				C1B2C3D42EC3CC1200C636F2 /* CarPlayApi.g.swift in Sources */,
+				C1B2C3D42EC3CC1400C636F2 /* CarPlayBridgeRegistry.swift in Sources */,
+				C1B2C3D42EC3CC1600C636F2 /* CarPlaySceneDelegate.swift in Sources */,
+				C1B2C3D42EC3CC1800C636F2 /* ShelfAppIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

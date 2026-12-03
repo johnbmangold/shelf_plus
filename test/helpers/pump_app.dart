@@ -24,6 +24,7 @@ import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/data/pigeon_carplay_bridge.dart';
 import 'package:shelf_plus/features/integrations/domain/cast_service.dart';
 import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
@@ -166,6 +167,7 @@ AppDependencies createTestDependencies({
       PlaybackPreferencesController(database: resolvedDb);
   final resolvedCacheStorage =
       cacheStorageService ?? _InMemoryCacheStorageService();
+  final resolvedLibraryRepo = libraryRepository ?? FakeLibraryRepository();
   final resolvedPlayerController =
       playerController ??
       PlayerController(
@@ -180,10 +182,10 @@ AppDependencies createTestDependencies({
         downloadController: resolvedDownloadController,
         offlineSyncController: resolvedSyncController,
         playbackPreferences: resolvedPlaybackPreferences,
+        libraryRepository: resolvedLibraryRepo,
         shakeDetector: shakeDetector ?? FakeShakeDetector(),
       );
 
-  final resolvedLibraryRepo = libraryRepository ?? FakeLibraryRepository();
   final mediaBrowseCatalog = DriftMediaBrowseCatalog(
     database: resolvedDb,
     libraryRepository: resolvedLibraryRepo,
@@ -196,6 +198,12 @@ AppDependencies createTestDependencies({
     castService: resolvedCastService,
     playerController: resolvedPlayerController,
     logger: resolvedLogger,
+  );
+  final carPlayBridge = PigeonCarPlayBridge(
+    browseCatalog: mediaBrowseCatalog,
+    playerController: resolvedPlayerController,
+    logger: resolvedLogger,
+    registerFlutterApi: false,
   );
 
   return AppDependencies(
@@ -221,6 +229,7 @@ AppDependencies createTestDependencies({
     homeWidgetBridge: const NoOpHomeWidgetBridge(),
     castService: resolvedCastService,
     castController: castController,
+    carPlayBridge: carPlayBridge,
     playerController: resolvedPlayerController,
     useGoogleFonts: false,
     enableNetworkImages: false,

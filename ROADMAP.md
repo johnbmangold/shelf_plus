@@ -22,7 +22,7 @@
 | **Phase 5** | v1.0 | Offline Progress Sync & Conflict Resolution | `[x]` Done |
 | **Phase 6** | v1.0 | Hardening, Accessibility, Localization & Release Prep | `[~]` Core done (v1.0 in Play review); iOS release in Phase 12 |
 | **Phase 7** | v1.1 | Android Production Release, Native Background Transfers & Settings Polish | `[~]` Engineering done; Play v1.1 rollout & live QA pending |
-| **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[ ]` Planned |
+| **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[x]` Done (iOS signing/entitlements in Phase 12) |
 | **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[ ]` Planned |
 | **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[ ]` Planned |
 | **Phase 11** | v2.1 | Audio DSP, iOS Feature Parity & Adaptive Form Factors | `[ ]` Planned |
@@ -89,11 +89,11 @@
   - [ ] End-to-end verification against live ABS servers behind subpaths, Cloudflare Access, and Authentik.
   - [x] Removed pre-v1 placeholder l10n keys (`bookDetailPlaybackPhase3`, `bookDetailDownloadPhase4` in `lib/l10n/app_*.arb`).
 
-### Phase 8 — Hands-Free & OS Ecosystem Integrations (`v1.2`)
-- [ ] **Android Auto & Apple CarPlay:** Expose `Continue Listening`, `Downloads`, and `Libraries` via `audio_service` media browser tree and native CarPlay templates.
-- [ ] **Home & Lock Screen Widgets:** Android Glance / iOS WidgetKit widgets displaying active book cover, chapter progress, and quick play/pause.
-- [ ] **Casting & AirPlay:** Google Cast and native AirPlay output routing from the player.
-- [ ] **Headset & Voice Controls:** Custom Bluetooth/headset button actions (skip chapter vs. skip interval) and Siri / Google Assistant playback intents.
+### Phase 8 — Hands-Free & OS Ecosystem Integrations (`v1.2`) `[x]`
+- [x] **Android Auto & Apple CarPlay:** Exposed `Continue Listening`, `Downloads`, and `Libraries` via shared `MediaBrowseCatalog`, `ShelfAudioHandler` media browser tree (`automotive_app_desc.xml`), and native `CarPlaySceneDelegate` templates bridged via Pigeon (`CarPlayFlutterApi`).
+- [x] **Home & Lock Screen Widgets:** Pigeon-backed `HomeWidgetBridge` wired to throttled `PlayerController` updates, native Android `ShelfPlayerWidgetProvider` (`AppWidgetProvider` + `MediaButtonReceiver` transport controls), and iOS `HomeWidgetHostApiImpl` + `ShelfPlusWidget` SwiftUI views (`systemSmall`/`systemMedium`/`accessoryRectangular`/`accessoryInline`, target signing in Phase 12).
+- [x] **Casting & AirPlay:** Pigeon-backed Google Cast (`CastHostApi` / `CastController` + ephemeral `LanMediaProxyServer` for local downloads & custom-header streams) and native iOS `AVRoutePickerView` AirPlay routing from `FullPlayerScreen`.
+- [x] **Headset & Voice Controls:** Configurable Bluetooth/headset next/previous button action (`Skip chapter` vs. `Skip interval`) in Settings, Google Assistant `MEDIA_PLAY_FROM_SEARCH` + `shortcuts.xml` (`actions.intent.PLAY_MEDIA`), and iOS 16+ Siri `AppIntents` (`ShelfAppIntents.swift`).
 
 ### Phase 9 — Multi-Server, OIDC/SSO & Power-User Library Features (`v1.3`)
 - [ ] **OIDC / SSO Authentication:** PKCE browser-based OpenID Connect login flow in `AuthRepository` for self-hosted identity providers (Authentik, Authelia, Keycloak).

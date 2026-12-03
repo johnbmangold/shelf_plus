@@ -21,6 +21,7 @@ import 'package:shelf_plus/features/downloads/data/background_download_transport
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/data/pigeon_carplay_bridge.dart';
 import 'package:shelf_plus/features/integrations/data/pigeon_cast_service.dart';
 import 'package:shelf_plus/features/integrations/data/pigeon_home_widget_bridge.dart';
 import 'package:shelf_plus/features/integrations/domain/cast_service.dart';
@@ -64,6 +65,7 @@ class AppDependencies {
     required this.homeWidgetBridge,
     required this.castService,
     required this.castController,
+    required this.carPlayBridge,
     required this.playerController,
     this.useGoogleFonts = true,
     this.enableNetworkImages = true,
@@ -210,6 +212,11 @@ class AppDependencies {
       playerController: playerController,
       logger: logger,
     );
+    final carPlayBridge = PigeonCarPlayBridge(
+      browseCatalog: mediaBrowseCatalog,
+      playerController: playerController,
+      logger: logger,
+    );
 
     return AppDependencies(
       flavorConfig: flavorConfig,
@@ -234,6 +241,7 @@ class AppDependencies {
       homeWidgetBridge: resolvedHomeWidgetBridge,
       castService: resolvedCastService,
       castController: castController,
+      carPlayBridge: carPlayBridge,
       playerController: playerController,
       useGoogleFonts: useGoogleFonts,
       enableNetworkImages: enableNetworkImages,
@@ -306,6 +314,9 @@ class AppDependencies {
 
   /// Application-wide Cast & output routing controller.
   final CastController castController;
+
+  /// Apple CarPlay & Siri App Intents bridge.
+  final PigeonCarPlayBridge carPlayBridge;
 
   /// Application-wide audio playback controller.
   final PlayerController playerController;

@@ -21,6 +21,9 @@ import UIKit
       binaryMessenger: messenger,
       api: CastHostApiImpl()
     )
+    CarPlayBridgeRegistry.shared.flutterApi = CarPlayFlutterApi(
+      binaryMessenger: messenger
+    )
     engineBridge.applicationRegistrar.register(
       AirPlayRoutePickerFactory(),
       withId: "com.shcworks.shelfplus/airplay_route_picker"
