@@ -205,5 +205,9 @@
   "settingsCacheCleared": "缓存已清除",
   "settingsHeadsetSkipAction": "耳机上一曲/下一曲按键",
   "settingsHeadsetSkipActionChapter": "切换章节",
-  "settingsHeadsetSkipActionInterval": "按间隔跳转"
+  "settingsHeadsetSkipActionInterval": "按间隔跳转",
+  "playerCastTooltip": "投屏",
+  "playerAirPlayTooltip": "隔空播放",
+  "playerCastingTo": "正在投屏至 {device}",
+  "playerDisconnectCast": "断开连接"
 }

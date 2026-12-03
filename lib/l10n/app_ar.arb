@@ -205,5 +205,9 @@
   "settingsCacheCleared": "تم مسح الذاكرة المؤقتة",
   "settingsHeadsetSkipAction": "زر التالي/السابق في سماعة الرأس",
   "settingsHeadsetSkipActionChapter": "تخطي الفصل",
-  "settingsHeadsetSkipActionInterval": "تخطي الفاصل الزمني"
+  "settingsHeadsetSkipActionInterval": "تخطي الفاصل الزمني",
+  "playerCastTooltip": "البث",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "جارٍ البث إلى {device}",
+  "playerDisconnectCast": "قطع الاتصال"
 }

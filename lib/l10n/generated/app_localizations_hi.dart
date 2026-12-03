@@ -690,4 +690,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsHeadsetSkipActionInterval => 'अंतराल स्किप करें';
+
+  @override
+  String get playerCastTooltip => 'कास्ट करें';
+
+  @override
+  String get playerAirPlayTooltip => 'AirPlay';
+
+  @override
+  String playerCastingTo(String device) {
+    return '$device पर कास्ट हो रहा है';
+  }
+
+  @override
+  String get playerDisconnectCast => 'डिस्कनेक्ट करें';
 }

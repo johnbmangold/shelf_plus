@@ -1351,6 +1351,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Skip interval'**
   String get settingsHeadsetSkipActionInterval;
+
+  /// Tooltip for Google Cast output button in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'Cast'**
+  String get playerCastTooltip;
+
+  /// Tooltip/semantic label for AirPlay output picker in the player.
+  ///
+  /// In en, this message translates to:
+  /// **'AirPlay'**
+  String get playerAirPlayTooltip;
+
+  /// Status banner shown in the player when casting to a remote device.
+  ///
+  /// In en, this message translates to:
+  /// **'Casting to {device}'**
+  String playerCastingTo(String device);
+
+  /// Button label to disconnect from the active Cast receiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get playerDisconnectCast;
 }
 
 class _AppLocalizationsDelegate

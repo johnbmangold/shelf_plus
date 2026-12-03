@@ -24,7 +24,9 @@ import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/domain/cast_service.dart';
 import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
+import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
@@ -189,6 +191,13 @@ AppDependencies createTestDependencies({
     credentialsStore: credentialsStore,
   );
 
+  const resolvedCastService = NoOpCastService();
+  final castController = CastController(
+    castService: resolvedCastService,
+    playerController: resolvedPlayerController,
+    logger: resolvedLogger,
+  );
+
   return AppDependencies(
     flavorConfig: flavorConfig,
     logger: resolvedLogger,
@@ -210,6 +219,8 @@ AppDependencies createTestDependencies({
     cacheStorageService: resolvedCacheStorage,
     mediaBrowseCatalog: mediaBrowseCatalog,
     homeWidgetBridge: const NoOpHomeWidgetBridge(),
+    castService: resolvedCastService,
+    castController: castController,
     playerController: resolvedPlayerController,
     useGoogleFonts: false,
     enableNetworkImages: false,

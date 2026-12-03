@@ -275,6 +275,23 @@ class PlayerController extends ChangeNotifier {
   /// Cached HTTP request headers for fetching authenticated cover artwork.
   Map<String, String> get activeCoverHeaders => _activeHeaders;
 
+  /// Active audio track URI (local `file://` or resolved ABS stream URL) for
+  /// Cast handoff, or `null` when idle.
+  Uri? get activeStreamUri {
+    final session = _activeSession;
+    if (session == null || session.audioTracks.isEmpty) return null;
+    final idx = _engine.currentState.trackIndex.clamp(
+      0,
+      session.audioTracks.length - 1,
+    );
+    final raw = session.audioTracks[idx].contentUrl;
+    final parsed = Uri.tryParse(raw);
+    if (parsed != null && parsed.hasScheme) return parsed;
+    final baseUrl = _authController.session?.baseUrl;
+    if (baseUrl == null) return null;
+    return Uri.parse(AbsUrlBuilder.resolve(baseUrl, raw));
+  }
+
   /// Starts or resumes playback of [book], preferring Direct Play with
   /// automatic HLS transcoding fallback if Direct Play cannot be decoded.
   Future<void> playBook(

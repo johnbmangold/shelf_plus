@@ -205,5 +205,9 @@
   "settingsCacheCleared": "キャッシュを削除しました",
   "settingsHeadsetSkipAction": "ヘッドセットの次へ/前へボタン",
   "settingsHeadsetSkipActionChapter": "チャプター移動",
-  "settingsHeadsetSkipActionInterval": "スキップ間隔"
+  "settingsHeadsetSkipActionInterval": "スキップ間隔",
+  "playerCastTooltip": "キャスト",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "{device} にキャスト中",
+  "playerDisconnectCast": "切断"
 }

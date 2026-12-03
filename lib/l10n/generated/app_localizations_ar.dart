@@ -690,4 +690,18 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsHeadsetSkipActionInterval => 'تخطي الفاصل الزمني';
+
+  @override
+  String get playerCastTooltip => 'البث';
+
+  @override
+  String get playerAirPlayTooltip => 'AirPlay';
+
+  @override
+  String playerCastingTo(String device) {
+    return 'جارٍ البث إلى $device';
+  }
+
+  @override
+  String get playerDisconnectCast => 'قطع الاتصال';
 }

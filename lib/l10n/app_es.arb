@@ -205,5 +205,9 @@
   "settingsCacheCleared": "Caché limpiada",
   "settingsHeadsetSkipAction": "Botón siguiente/anterior de auriculares",
   "settingsHeadsetSkipActionChapter": "Saltar capítulo",
-  "settingsHeadsetSkipActionInterval": "Intervalo de salto"
+  "settingsHeadsetSkipActionInterval": "Intervalo de salto",
+  "playerCastTooltip": "Enviar",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "Enviando a {device}",
+  "playerDisconnectCast": "Desconectar"
 }

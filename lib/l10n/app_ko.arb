@@ -205,5 +205,9 @@
   "settingsCacheCleared": "캐시를 비웠습니다",
   "settingsHeadsetSkipAction": "헤드셋 다음/이전 버튼",
   "settingsHeadsetSkipActionChapter": "챕터 이동",
-  "settingsHeadsetSkipActionInterval": "건너뛰기 간격"
+  "settingsHeadsetSkipActionInterval": "건너뛰기 간격",
+  "playerCastTooltip": "캐스트",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "{device}에 캐스트 중",
+  "playerDisconnectCast": "연결 해제"
 }

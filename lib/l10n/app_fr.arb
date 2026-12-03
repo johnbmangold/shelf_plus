@@ -205,5 +205,9 @@
   "settingsCacheCleared": "Cache vidé",
   "settingsHeadsetSkipAction": "Bouton suivant/précédent du casque",
   "settingsHeadsetSkipActionChapter": "Chapitre suivant/précédent",
-  "settingsHeadsetSkipActionInterval": "Intervalle de saut"
+  "settingsHeadsetSkipActionInterval": "Intervalle de saut",
+  "playerCastTooltip": "Caster",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "Diffusion sur {device}",
+  "playerDisconnectCast": "Déconnecter"
 }

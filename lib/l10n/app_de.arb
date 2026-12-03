@@ -205,5 +205,9 @@
   "settingsCacheCleared": "Cache geleert",
   "settingsHeadsetSkipAction": "Headset-Taste Weiter/Zurück",
   "settingsHeadsetSkipActionChapter": "Kapitel überspringen",
-  "settingsHeadsetSkipActionInterval": "Sprungintervall"
+  "settingsHeadsetSkipActionInterval": "Sprungintervall",
+  "playerCastTooltip": "Streamen",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "Wird auf {device} gestreamt",
+  "playerDisconnectCast": "Trennen"
 }

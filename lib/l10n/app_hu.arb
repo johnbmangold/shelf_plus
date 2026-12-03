@@ -205,5 +205,9 @@
   "settingsCacheCleared": "Gyorsítótár törölve",
   "settingsHeadsetSkipAction": "Fejhallgató következő/előző gomb",
   "settingsHeadsetSkipActionChapter": "Fejezet ugrása",
-  "settingsHeadsetSkipActionInterval": "Időköz ugrása"
+  "settingsHeadsetSkipActionInterval": "Időköz ugrása",
+  "playerCastTooltip": "Átküldés",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "Átküldés ide: {device}",
+  "playerDisconnectCast": "Leválasztás"
 }

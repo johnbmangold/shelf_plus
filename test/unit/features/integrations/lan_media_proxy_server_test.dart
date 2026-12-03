@@ -1,0 +1,102 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:checks/checks.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shelf_plus/features/integrations/data/lan_media_proxy_server.dart';
+
+void main() {
+  group('LanMediaProxyServer', () {
+    late LanMediaProxyServer proxy;
+    late Directory tempDir;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('shelf_cast_proxy_test_');
+      proxy = LanMediaProxyServer(
+        bindAddress: InternetAddress.loopbackIPv4,
+        lanAddressResolver: () async => '127.0.0.1',
+      );
+    });
+
+    tearDown(() async {
+      await proxy.stop();
+      if (tempDir.existsSync()) {
+        await tempDir.delete(recursive: true);
+      }
+    });
+
+    test('serves local file with full 200 and Range 206 responses', () async {
+      final file = File('${tempDir.path}/chapter1.mp3');
+      await file.writeAsBytes(utf8.encode('0123456789abcdefghij'));
+
+      final uri = await proxy.registerLocalFile(file.path);
+      check(uri).isNotNull();
+      check(proxy.isRunning).isTrue;
+      check(proxy.port).isNotNull();
+
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+
+      // Full 200 response.
+      final fullReq = await client.getUrl(uri!);
+      final fullRes = await fullReq.close();
+      check(fullRes.statusCode).equals(HttpStatus.ok);
+      final fullBody = await utf8.decodeStream(fullRes);
+      check(fullBody).equals('0123456789abcdefghij');
+
+      // Range 206 response.
+      final rangeReq = await client.getUrl(uri);
+      rangeReq.headers.set(HttpHeaders.rangeHeader, 'bytes=4-9');
+      final rangeRes = await rangeReq.close();
+      check(rangeRes.statusCode).equals(HttpStatus.partialContent);
+      check(rangeRes.headers.value(HttpHeaders.contentRangeHeader))
+          .equals('bytes 4-9/20');
+      final rangeBody = await utf8.decodeStream(rangeRes);
+      check(rangeBody).equals('456789');
+
+      // Invalid token returns 403 Forbidden.
+      final badTokenUri = uri.replace(path: '/wrong-token/local_1');
+      final badReq = await client.getUrl(badTokenUri);
+      final badRes = await badReq.close();
+      check(badRes.statusCode).equals(HttpStatus.forbidden);
+      await badRes.drain<void>();
+    });
+
+    test('relays remote stream attaching custom HTTP headers', () async {
+      final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => upstream.close(force: true));
+
+      String? capturedAuth;
+      String? capturedCf;
+      upstream.listen((req) async {
+        capturedAuth = req.headers.value('authorization');
+        capturedCf = req.headers.value('cf-access-client-id');
+        req.response
+          ..statusCode = HttpStatus.ok
+          ..headers.set(HttpHeaders.contentTypeHeader, 'audio/mp4')
+          ..write('relayed-audio-bytes');
+        await req.response.close();
+      });
+
+      final proxyUri = await proxy.registerRemoteStream(
+        Uri.parse('http://127.0.0.1:${upstream.port}/api/items/1/file'),
+        headers: const <String, String>{
+          'Authorization': 'Bearer secret-tok',
+          'CF-Access-Client-Id': 'cf-id-123',
+        },
+        contentType: 'audio/mp4',
+      );
+      check(proxyUri).isNotNull();
+
+      final client = HttpClient();
+      addTearDown(() => client.close(force: true));
+      final req = await client.getUrl(proxyUri!);
+      final res = await req.close();
+      check(res.statusCode).equals(HttpStatus.ok);
+      final body = await utf8.decodeStream(res);
+      check(body).equals('relayed-audio-bytes');
+      check(capturedAuth).equals('Bearer secret-tok');
+      check(capturedCf).equals('cf-id-123');
+    });
+  });
+}

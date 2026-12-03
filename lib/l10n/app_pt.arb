@@ -205,5 +205,9 @@
   "settingsCacheCleared": "Cache limpo",
   "settingsHeadsetSkipAction": "Botão avançar/voltar do fone",
   "settingsHeadsetSkipActionChapter": "Pular capítulo",
-  "settingsHeadsetSkipActionInterval": "Intervalo de salto"
+  "settingsHeadsetSkipActionInterval": "Intervalo de salto",
+  "playerCastTooltip": "Transmitir",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "Transmitindo para {device}",
+  "playerDisconnectCast": "Desconectar"
 }

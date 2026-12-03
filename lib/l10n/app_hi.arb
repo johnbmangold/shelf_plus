@@ -205,5 +205,9 @@
   "settingsCacheCleared": "कैश साफ़ हो गया",
   "settingsHeadsetSkipAction": "हेडसेट अगला/पिछला बटन",
   "settingsHeadsetSkipActionChapter": "अध्याय बदलें",
-  "settingsHeadsetSkipActionInterval": "अंतराल स्किप करें"
+  "settingsHeadsetSkipActionInterval": "अंतराल स्किप करें",
+  "playerCastTooltip": "कास्ट करें",
+  "playerAirPlayTooltip": "AirPlay",
+  "playerCastingTo": "{device} पर कास्ट हो रहा है",
+  "playerDisconnectCast": "डिस्कनेक्ट करें"
 }

@@ -21,9 +21,12 @@ import 'package:shelf_plus/features/downloads/data/background_download_transport
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/data/pigeon_cast_service.dart';
 import 'package:shelf_plus/features/integrations/data/pigeon_home_widget_bridge.dart';
+import 'package:shelf_plus/features/integrations/domain/cast_service.dart';
 import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
+import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/data/just_audio_player_engine.dart';
@@ -59,6 +62,8 @@ class AppDependencies {
     required this.cacheStorageService,
     required this.mediaBrowseCatalog,
     required this.homeWidgetBridge,
+    required this.castService,
+    required this.castController,
     required this.playerController,
     this.useGoogleFonts = true,
     this.enableNetworkImages = true,
@@ -83,6 +88,7 @@ class AppDependencies {
     PlaybackPreferencesController? playbackPreferences,
     CacheStorageService? cacheStorageService,
     HomeWidgetBridge? homeWidgetBridge,
+    CastService? castService,
     HttpClientAdapter? httpClientAdapter,
     bool useGoogleFonts = true,
     bool enableNetworkImages = true,
@@ -197,6 +203,13 @@ class AppDependencies {
       homeWidgetBridge: resolvedHomeWidgetBridge,
       shakeDetector: shakeDetector,
     );
+    final resolvedCastService =
+        castService ?? PigeonCastService(logger: logger);
+    final castController = CastController(
+      castService: resolvedCastService,
+      playerController: playerController,
+      logger: logger,
+    );
 
     return AppDependencies(
       flavorConfig: flavorConfig,
@@ -219,6 +232,8 @@ class AppDependencies {
       cacheStorageService: resolvedCacheStorage,
       mediaBrowseCatalog: mediaBrowseCatalog,
       homeWidgetBridge: resolvedHomeWidgetBridge,
+      castService: resolvedCastService,
+      castController: castController,
       playerController: playerController,
       useGoogleFonts: useGoogleFonts,
       enableNetworkImages: enableNetworkImages,
@@ -286,6 +301,12 @@ class AppDependencies {
   /// Platform bridge pushing playback snapshots to home/lock screen widgets.
   final HomeWidgetBridge homeWidgetBridge;
 
+  /// Google Cast session service.
+  final CastService castService;
+
+  /// Application-wide Cast & output routing controller.
+  final CastController castController;
+
   /// Application-wide audio playback controller.
   final PlayerController playerController;
 
@@ -300,6 +321,7 @@ class AppDependencies {
 
   /// Releases resources owned by this composition root.
   void dispose() {
+    castController.dispose();
     playerController.dispose();
     playbackPreferences.dispose();
     downloadController.dispose();

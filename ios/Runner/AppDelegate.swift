@@ -12,9 +12,18 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let messenger = engineBridge.applicationRegistrar.messenger()
     HomeWidgetHostApiSetup.setUp(
-      binaryMessenger: engineBridge.applicationRegistrar.messenger(),
+      binaryMessenger: messenger,
       api: HomeWidgetHostApiImpl()
+    )
+    CastHostApiSetup.setUp(
+      binaryMessenger: messenger,
+      api: CastHostApiImpl()
+    )
+    engineBridge.applicationRegistrar.register(
+      AirPlayRoutePickerFactory(),
+      withId: "com.shcworks.shelfplus/airplay_route_picker"
     )
   }
 }

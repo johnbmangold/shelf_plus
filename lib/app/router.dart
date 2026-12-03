@@ -113,6 +113,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
         builder: (context, state) => FullPlayerScreen(
           playerController: dependencies.playerController,
           themeController: dependencies.themeController,
+          castController: dependencies.castController,
           enableNetworkImages: dependencies.enableNetworkImages,
         ),
       ),

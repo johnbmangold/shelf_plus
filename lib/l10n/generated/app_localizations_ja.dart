@@ -675,4 +675,18 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsHeadsetSkipActionInterval => 'スキップ間隔';
+
+  @override
+  String get playerCastTooltip => 'キャスト';
+
+  @override
+  String get playerAirPlayTooltip => 'AirPlay';
+
+  @override
+  String playerCastingTo(String device) {
+    return '$device にキャスト中';
+  }
+
+  @override
+  String get playerDisconnectCast => '切断';
 }

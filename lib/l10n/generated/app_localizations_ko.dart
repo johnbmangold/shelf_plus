@@ -673,4 +673,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsHeadsetSkipActionInterval => '건너뛰기 간격';
+
+  @override
+  String get playerCastTooltip => '캐스트';
+
+  @override
+  String get playerAirPlayTooltip => 'AirPlay';
+
+  @override
+  String playerCastingTo(String device) {
+    return '$device에 캐스트 중';
+  }
+
+  @override
+  String get playerDisconnectCast => '연결 해제';
 }

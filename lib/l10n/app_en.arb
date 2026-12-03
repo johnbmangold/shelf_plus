@@ -903,5 +903,26 @@
   "settingsHeadsetSkipActionInterval": "Skip interval",
   "@settingsHeadsetSkipActionInterval": {
     "description": "Option to jump forward or backward by the skip interval with headset buttons."
+  },
+  "playerCastTooltip": "Cast",
+  "@playerCastTooltip": {
+    "description": "Tooltip for Google Cast output button in the player."
+  },
+  "playerAirPlayTooltip": "AirPlay",
+  "@playerAirPlayTooltip": {
+    "description": "Tooltip/semantic label for AirPlay output picker in the player."
+  },
+  "playerCastingTo": "Casting to {device}",
+  "@playerCastingTo": {
+    "description": "Status banner shown in the player when casting to a remote device.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "playerDisconnectCast": "Disconnect",
+  "@playerDisconnectCast": {
+    "description": "Button label to disconnect from the active Cast receiver."
   }
 }

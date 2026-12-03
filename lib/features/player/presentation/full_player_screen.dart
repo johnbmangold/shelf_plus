@@ -7,6 +7,8 @@ import 'package:shelf_plus/core/theme/app_theme.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
 import 'package:shelf_plus/core/widgets/book_cover_image.dart';
+import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
+import 'package:shelf_plus/features/integrations/presentation/output_route_button.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/player/domain/sleep_timer_controller.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
@@ -30,6 +32,7 @@ class FullPlayerScreen extends StatefulWidget {
   const new({
     required this.playerController,
     required this.themeController,
+    this.castController,
     this.enableNetworkImages = true,
     super.key,
   });
@@ -39,6 +42,9 @@ class FullPlayerScreen extends StatefulWidget {
 
   /// App theme controller (used to preserve true-black AMOLED surfaces).
   final ThemeController themeController;
+
+  /// Optional Cast/AirPlay output controller.
+  final CastController? castController;
 
   /// Whether network cover fetching is enabled.
   final bool enableNetworkImages;
@@ -86,6 +92,8 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
               title: Text(l10n.playerTitle),
               centerTitle: true,
               actions: <Widget>[
+                if (widget.castController != null)
+                  OutputRouteButton(castController: widget.castController!),
                 if (widget.playerController.playMethod != null)
                   Padding(
                     padding: const EdgeInsets.only(right: 12),
@@ -97,35 +105,98 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
                   ),
               ],
             ),
-            body: book == null
-                ? _EmptyPlayerState(l10n: l10n)
-                : _ActivePlayerBody(
-                    book: book,
-                    controller: widget.playerController,
-                    enableNetworkImages: widget.enableNetworkImages,
-                    scrubMode: _scrubMode,
-                    dragRatio: _dragRatio,
-                    onScrubModeChanged: (mode) {
-                      setState(() {
-                        _scrubMode = mode;
-                        _dragRatio = null;
-                      });
-                    },
-                    onScrubChanged: (value) {
-                      setState(() {
-                        _dragRatio = value;
-                      });
-                    },
-                    onScrubCommitted: (value, startSec, spanSec) {
-                      setState(() {
-                        _dragRatio = null;
-                      });
-                      final targetSec = startSec + (value * spanSec);
-                      unawaited(
-                        widget.playerController.seekToBookPosition(targetSec),
-                      );
-                    },
+            body: Column(
+              children: <Widget>[
+                if (widget.castController != null)
+                  _CastStatusBanner(castController: widget.castController!),
+                Expanded(
+                  child: book == null
+                      ? _EmptyPlayerState(l10n: l10n)
+                      : _ActivePlayerBody(
+                          book: book,
+                          controller: widget.playerController,
+                          enableNetworkImages: widget.enableNetworkImages,
+                          scrubMode: _scrubMode,
+                          dragRatio: _dragRatio,
+                          onScrubModeChanged: (mode) {
+                            setState(() {
+                              _scrubMode = mode;
+                              _dragRatio = null;
+                            });
+                          },
+                          onScrubChanged: (value) {
+                            setState(() {
+                              _dragRatio = value;
+                            });
+                          },
+                          onScrubCommitted: (value, startSec, spanSec) {
+                            setState(() {
+                              _dragRatio = null;
+                            });
+                            final targetSec = startSec + (value * spanSec);
+                            unawaited(
+                              widget.playerController.seekToBookPosition(
+                                targetSec,
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CastStatusBanner extends StatelessWidget {
+  const new({required this.castController});
+
+  final CastController castController;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: castController,
+      builder: (context, _) {
+        if (!castController.isConnected) {
+          return const SizedBox.shrink();
+        }
+        final device = castController.deviceName ?? l10n.playerCastTooltip;
+        return Material(
+          key: const Key('player_cast_banner'),
+          color: theme.colorScheme.primaryContainer,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.cast_connected_rounded,
+                  size: 18,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l10n.playerCastingTo(device),
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                ),
+                TextButton(
+                  key: const Key('player_cast_disconnect_button'),
+                  onPressed: () => unawaited(castController.disconnect()),
+                  child: Text(l10n.playerDisconnectCast),
+                ),
+              ],
+            ),
           ),
         );
       },

@@ -694,4 +694,18 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsHeadsetSkipActionInterval => 'Időköz ugrása';
+
+  @override
+  String get playerCastTooltip => 'Átküldés';
+
+  @override
+  String get playerAirPlayTooltip => 'AirPlay';
+
+  @override
+  String playerCastingTo(String device) {
+    return 'Átküldés ide: $device';
+  }
+
+  @override
+  String get playerDisconnectCast => 'Leválasztás';
 }

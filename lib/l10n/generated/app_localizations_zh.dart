@@ -663,4 +663,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsHeadsetSkipActionInterval => '按间隔跳转';
+
+  @override
+  String get playerCastTooltip => '投屏';
+
+  @override
+  String get playerAirPlayTooltip => '隔空播放';
+
+  @override
+  String playerCastingTo(String device) {
+    return '正在投屏至 $device';
+  }
+
+  @override
+  String get playerDisconnectCast => '断开连接';
 }
