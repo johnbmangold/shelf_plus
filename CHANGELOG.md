@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2.0](https://github.com/johnbmangold/shelf_plus/compare/v1.1.0...v1.2.0) (2026-12-03)
+
+
+### Features
+
+* add Android Auto support and media browse catalog integration ([3b5b30e](https://github.com/johnbmangold/shelf_plus/commit/3b5b30e3e682809c5fac8d3b21fbdae18e044ad3))
+* add Apple CarPlay and Siri AppIntents integration ([24c7beb](https://github.com/johnbmangold/shelf_plus/commit/24c7beb7f2c53d20827338e1da9c00d0bed76c10))
+* add Google Cast and AirPlay casting support ([702e5d0](https://github.com/johnbmangold/shelf_plus/commit/702e5d06e85600c6a190164b8768b6d17a8ae72b))
+* add home screen player widget support using Pigeon ([f91ade2](https://github.com/johnbmangold/shelf_plus/commit/f91ade2c9937ffab078f035bf6d17459df079437))
+
 ## [1.1.0](https://github.com/johnbmangold/shelf_plus/compare/v1.0.0...v1.1.0) (2026-12-02)
 
 
