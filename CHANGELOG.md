@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.3.0](https://github.com/johnbmangold/shelf_plus/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+
+### Features
+
+* add Android notification support and audio playback state handling ([ba06dbb](https://github.com/johnbmangold/shelf_plus/commit/ba06dbbf4f5c8be075ba64df85687aaab7305bec))
+* add server connection status controller and status bar UI ([9ced6fa](https://github.com/johnbmangold/shelf_plus/commit/9ced6fa325b610dce0530762e6635d385371a892))
+* add support for multi-server authentication and account management ([f134126](https://github.com/johnbmangold/shelf_plus/commit/f13412676c27669d443c840dae4f8010e363bc3d))
+
 ## [1.2.0](https://github.com/johnbmangold/shelf_plus/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 
