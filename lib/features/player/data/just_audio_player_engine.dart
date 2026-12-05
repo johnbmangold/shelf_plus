@@ -79,11 +79,17 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     if (_handler != null && _player != null) {
       return Future<void>.value();
     }
-    return _initFuture ??= _initialize();
+    return _initFuture ??= _initialize().catchError((
+      Object err,
+      StackTrace st,
+    ) {
+      _initFuture = null;
+      Error.throwWithStackTrace(err, st);
+    });
   }
 
   Future<void> _initialize() async {
-    final player = AudioPlayer();
+    final player = AudioPlayer(handleInterruptions: false);
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.speech());
 
@@ -99,6 +105,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       config: AudioServiceConfig(
         androidNotificationChannelId: notificationChannelId,
         androidNotificationChannelName: 'Audiobook Playback',
+        androidNotificationIcon: 'drawable/ic_notification',
         androidNotificationOngoing: true,
         fastForwardInterval: _fastForwardInterval,
         rewindInterval: _rewindInterval,
@@ -221,7 +228,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         );
       }
     }
-    final nextPlayer = AudioPlayer();
+    final nextPlayer = AudioPlayer(handleInterruptions: false);
     _player = nextPlayer;
     await _handler?.replaceBackend(JustAudioShelfBackend(nextPlayer));
     _bindPlayerStreams(nextPlayer);

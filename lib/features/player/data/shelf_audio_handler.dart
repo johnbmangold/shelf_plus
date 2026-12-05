@@ -11,6 +11,9 @@ abstract interface class ShelfAudioBackend {
   /// Broadcasts player state transitions and index updates.
   Stream<PlaybackEvent> get playbackEventStream;
 
+  /// Broadcasts play/pause state transitions.
+  Stream<bool> get playingStream;
+
   /// Whether audio is actively playing.
   bool get playing;
 
@@ -57,6 +60,9 @@ class JustAudioShelfBackend implements ShelfAudioBackend {
   Stream<PlaybackEvent> get playbackEventStream => _player.playbackEventStream;
 
   @override
+  Stream<bool> get playingStream => _player.playingStream;
+
+  @override
   bool get playing => _player.playing;
 
   @override
@@ -75,7 +81,12 @@ class JustAudioShelfBackend implements ShelfAudioBackend {
   double get speed => _player.speed;
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> play() async {
+    // `just_audio`'s `AudioPlayer.play()` Future does not complete until
+    // playback pauses, stops, or finishes. Fire-and-forget so callers (such as
+    // `PlayerController`) are not blocked for the entire listening session.
+    unawaited(_player.play());
+  }
 
   @override
   Future<void> pause() => _player.pause();
@@ -106,7 +117,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
          'Either backend or player must be supplied.',
        ),
        _backend = backend ?? JustAudioShelfBackend(player!) {
-    _eventSub = _backend.playbackEventStream.listen(_broadcastState);
+    _subscribeBackend();
   }
 
   ShelfAudioBackend _backend;
@@ -140,6 +151,8 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   final StreamController<String> _playSearchController =
       StreamController<String>.broadcast();
   StreamSubscription<PlaybackEvent>? _eventSub;
+  StreamSubscription<bool>? _playingSub;
+  int? _lastQueueIndex;
 
   /// Stream emitted when system media controls invoke skip-to-next.
   Stream<void> get onSkipNextRequest => _skipNextController.stream;
@@ -154,11 +167,19 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   Stream<String> get onPlaySearchRequest => _playSearchController.stream;
 
   /// Replaces the underlying [ShelfAudioBackend] and re-subscribes to its
-  /// playback event stream.
+  /// playback event and playing streams.
   Future<void> replaceBackend(ShelfAudioBackend backend) async {
     await _eventSub?.cancel();
+    await _playingSub?.cancel();
     _backend = backend;
+    _subscribeBackend();
+  }
+
+  void _subscribeBackend() {
     _eventSub = _backend.playbackEventStream.listen(_broadcastState);
+    _playingSub = _backend.playingStream.listen((_) {
+      _broadcastCurrentState();
+    });
   }
 
   /// Updates the active OS media notification metadata.
@@ -305,6 +326,11 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _broadcastState(PlaybackEvent event) {
+    _lastQueueIndex = event.currentIndex;
+    _broadcastCurrentState(queueIndex: event.currentIndex);
+  }
+
+  void _broadcastCurrentState({int? queueIndex}) {
     final isPlaying = _backend.playing;
     playbackState.add(
       playbackState.value.copyWith(
@@ -333,7 +359,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
         updatePosition: _backend.position,
         bufferedPosition: _backend.bufferedPosition,
         speed: _backend.speed,
-        queueIndex: event.currentIndex,
+        queueIndex: queueIndex ?? _lastQueueIndex,
       ),
     );
   }
@@ -341,6 +367,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   /// Cancels playback listeners and closes skip-action streams.
   Future<void> dispose() async {
     await _eventSub?.cancel();
+    await _playingSub?.cancel();
     await _skipNextController.close();
     await _skipPreviousController.close();
     await _playMediaIdController.close();

@@ -58,6 +58,7 @@ class _FakeMediaBrowseCatalog implements MediaBrowseCatalog {
 class _FakeShelfAudioBackend implements ShelfAudioBackend {
   final StreamController<PlaybackEvent> _events =
       StreamController<PlaybackEvent>.broadcast();
+  final StreamController<bool> _playing = StreamController<bool>.broadcast();
 
   @override
   bool playing = false;
@@ -85,6 +86,9 @@ class _FakeShelfAudioBackend implements ShelfAudioBackend {
 
   @override
   Stream<PlaybackEvent> get playbackEventStream => _events.stream;
+
+  @override
+  Stream<bool> get playingStream => _playing.stream;
 
   @override
   Future<void> play() async {
@@ -126,7 +130,15 @@ class _FakeShelfAudioBackend implements ShelfAudioBackend {
     _events.add(PlaybackEvent(currentIndex: currentIndex));
   }
 
-  Future<void> dispose() => _events.close();
+  void emitPlaying(bool isPlaying) {
+    playing = isPlaying;
+    _playing.add(isPlaying);
+  }
+
+  Future<void> dispose() async {
+    await _events.close();
+    await _playing.close();
+  }
 }
 
 void main() {
@@ -333,6 +345,42 @@ void main() {
 
         check(playedIds).deepEquals(<String>['item-1', 'raw-item-2']);
         check(queries).deepEquals(<String>['Hail Mary']);
+      },
+    );
+
+    test(
+      'broadcasts playing transitions from playingStream without PlaybackEvent',
+      () async {
+        backend
+          ..processingState = ProcessingState.ready
+          ..emitEvent(currentIndex: 2);
+        await Future<void>.delayed(Duration.zero);
+        check(handler.playbackState.value.playing).isFalse;
+        check(handler.playbackState.value.queueIndex).equals(2);
+        check(handler.playbackState.value.controls).contains(MediaControl.play);
+
+        backend.emitPlaying(true);
+        await Future<void>.delayed(Duration.zero);
+        check(handler.playbackState.value.playing).isTrue;
+        check(handler.playbackState.value.queueIndex).equals(2);
+        check(handler.playbackState.value.controls)
+            .contains(MediaControl.pause);
+
+        backend.emitPlaying(false);
+        await Future<void>.delayed(Duration.zero);
+        check(handler.playbackState.value.playing).isFalse;
+        check(handler.playbackState.value.controls).contains(MediaControl.play);
+
+        final replacement = _FakeShelfAudioBackend()
+          ..processingState = ProcessingState.ready;
+        addTearDown(replacement.dispose);
+        await handler.replaceBackend(replacement);
+
+        replacement.emitPlaying(true);
+        await Future<void>.delayed(Duration.zero);
+        check(handler.playbackState.value.playing).isTrue;
+        check(handler.playbackState.value.controls)
+            .contains(MediaControl.pause);
       },
     );
   });
