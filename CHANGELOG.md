@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.3.0](https://github.com/johnbmangold/shelf_plus/compare/v1.2.0...v1.3.0) (2026-12-05)
+
+
+### Features
+
+* add Android notification support and audio playback state handling ([ba06dbb](https://github.com/johnbmangold/shelf_plus/commit/ba06dbbf4f5c8be075ba64df85687aaab7305bec))
+* add server connection status controller and status bar UI ([9ced6fa](https://github.com/johnbmangold/shelf_plus/commit/9ced6fa325b610dce0530762e6635d385371a892))
+* add support for multi-server authentication and account management ([f134126](https://github.com/johnbmangold/shelf_plus/commit/f13412676c27669d443c840dae4f8010e363bc3d))
+* enhance database pruning, cascading server deletion, and bookmark sync preservation ([a86af95](https://github.com/johnbmangold/shelf_plus/commit/a86af95b98a8a88cccec33d420469f65773691c7))
+* persist theme mode preference and add chapter/bookmark playback support ([86f4b4b](https://github.com/johnbmangold/shelf_plus/commit/86f4b4bc7b6815b57b33e810f20f1a56979aa26f))
+
+
+### Bug Fixes
+
+* improve audio ducking, timeline mapping, background progress persistence, and URL resolution ([0f14586](https://github.com/johnbmangold/shelf_plus/commit/0f14586fb15aa70bb6bc62c40ca52bf3af838f06))
+* improve casting, media proxy, and CarPlay integration support ([16937ca](https://github.com/johnbmangold/shelf_plus/commit/16937ca4375d433c0d5205197933f1e7559c6d39))
+
 ## [1.2.0](https://github.com/johnbmangold/shelf_plus/compare/v1.1.0...v1.2.0) (2026-12-03)
 
 
