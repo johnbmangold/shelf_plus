@@ -125,6 +125,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
           return AppShellScaffold(
             navigationShell: navigationShell,
             playerController: dependencies.playerController,
+            serverConnectionController: dependencies.serverConnectionController,
             onOpenPlayer: () => context.push(AppRoutes.player),
             enableNetworkImages: dependencies.enableNetworkImages,
           );
@@ -193,6 +194,8 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                   playbackPreferences: dependencies.playbackPreferences,
                   downloadController: dependencies.downloadController,
                   cacheStorageService: dependencies.cacheStorageService,
+                  serverConnectionController:
+                      dependencies.serverConnectionController,
                 ),
                 routes: <RouteBase>[
                   GoRoute(

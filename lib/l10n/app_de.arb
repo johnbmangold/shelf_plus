@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "Serverkonto entfernen?",
   "settingsRemoveServerBody": "Entfernt {name} ({username}) und löscht die gespeicherten Zugangsdaten von diesem Gerät.",
   "settingsRemoveServerAction": "Entfernen",
-  "settingsSwitchedServer": "Zu {name} gewechselt"
+  "settingsSwitchedServer": "Zu {name} gewechselt",
+  "serverStatusConnected": "Verbunden",
+  "serverStatusConnectedTo": "Verbunden mit {server}",
+  "serverStatusConnecting": "Verbindung zum Server wird hergestellt…",
+  "serverStatusDisconnected": "Vom Server getrennt",
+  "serverStatusOffline": "Offline — vom Server getrennt",
+  "serverStatusRetry": "Erneut versuchen"
 }

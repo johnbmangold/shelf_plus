@@ -714,4 +714,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return '$name に切り替えました';
   }
+
+  @override
+  String get serverStatusConnected => '接続済み';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return '$server に接続済み';
+  }
+
+  @override
+  String get serverStatusConnecting => 'サーバーに接続中…';
+
+  @override
+  String get serverStatusDisconnected => 'サーバーから切断されました';
+
+  @override
+  String get serverStatusOffline => 'オフライン — サーバー未接続';
+
+  @override
+  String get serverStatusRetry => '再試行';
 }

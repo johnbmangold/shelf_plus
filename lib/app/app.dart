@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/app/app_dependencies.dart';
 import 'package:shelf_plus/app/router.dart';
+import 'package:shelf_plus/core/network/connectivity_service.dart';
 import 'package:shelf_plus/core/socket/abs_socket_events.dart';
 import 'package:shelf_plus/core/theme/app_theme.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
@@ -26,6 +27,7 @@ class _ShelfPlusAppState extends State<ShelfPlusApp>
     dependencies: widget.dependencies,
   );
   StreamSubscription<AbsSocketEvent>? _socketSub;
+  StreamSubscription<NetworkConnectionType>? _connectivitySub;
   bool _isForeground = true;
 
   @override
@@ -43,12 +45,24 @@ class _ShelfPlusAppState extends State<ShelfPlusApp>
         ),
       );
     });
+    _connectivitySub = widget.dependencies.connectivityService.onStatusChanged
+        .listen((status) {
+          if (_isForeground && status != NetworkConnectionType.offline) {
+            _syncSocketLifecycle();
+          }
+        });
     _syncSocketLifecycle();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isForeground = state == AppLifecycleState.resumed;
+    _connectivitySub = widget.dependencies.connectivityService.onStatusChanged
+        .listen((status) {
+          if (_isForeground && status != NetworkConnectionType.offline) {
+            _syncSocketLifecycle();
+          }
+        });
     _syncSocketLifecycle();
   }
 
@@ -88,6 +102,7 @@ class _ShelfPlusAppState extends State<ShelfPlusApp>
     WidgetsBinding.instance.removeObserver(this);
     widget.dependencies.authController.removeListener(_syncSocketLifecycle);
     unawaited(_socketSub?.cancel());
+    unawaited(_connectivitySub?.cancel());
     _router.dispose();
     super.dispose();
   }

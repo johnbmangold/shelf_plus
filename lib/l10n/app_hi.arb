@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "सर्वर खाता हटाएं?",
   "settingsRemoveServerBody": "{name} ({username}) को हटाता है और इस डिवाइस से इसके सहेजे गए क्रेडेंशियल साफ़ करता है।",
   "settingsRemoveServerAction": "हटाएं",
-  "settingsSwitchedServer": "{name} पर स्विच किया गया"
+  "settingsSwitchedServer": "{name} पर स्विच किया गया",
+  "serverStatusConnected": "कनेक्टेड",
+  "serverStatusConnectedTo": "{server} से कनेक्टेड",
+  "serverStatusConnecting": "सर्वर से कनेक्ट हो रहा है…",
+  "serverStatusDisconnected": "सर्वर से डिस्कनेक्ट",
+  "serverStatusOffline": "ऑफ़लाइन — सर्वर से डिस्कनेक्ट",
+  "serverStatusRetry": "पुनः प्रयास करें"
 }

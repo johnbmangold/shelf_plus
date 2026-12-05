@@ -712,4 +712,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return '$name(으)로 전환됨';
   }
+
+  @override
+  String get serverStatusConnected => '연결됨';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return '$server에 연결됨';
+  }
+
+  @override
+  String get serverStatusConnecting => '서버에 연결 중…';
+
+  @override
+  String get serverStatusDisconnected => '서버와 연결 끊김';
+
+  @override
+  String get serverStatusOffline => '오프라인 — 서버와 연결 끊김';
+
+  @override
+  String get serverStatusRetry => '다시 시도';
 }

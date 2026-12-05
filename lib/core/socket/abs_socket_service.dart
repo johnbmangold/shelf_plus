@@ -6,10 +6,28 @@ import 'package:shelf_plus/core/network/abs_url_builder.dart';
 import 'package:shelf_plus/core/socket/abs_socket_events.dart';
 import 'package:socket_io_client/socket_io_client.dart' as sio;
 
+/// Real-time connection lifecycle state of an [AbsSocketService].
+enum SocketConnectionState {
+  /// Not connected to the Audiobookshelf server.
+  disconnected,
+
+  /// Establishing or re-establishing a Socket.IO connection.
+  connecting,
+
+  /// Connected and authenticated against the Audiobookshelf server.
+  connected,
+}
+
 /// Real-time Audiobookshelf Socket.IO connection manager.
 abstract interface class AbsSocketService {
   /// Broadcast stream of parsed, self-echo-filtered server events.
   Stream<AbsSocketEvent> get events;
+
+  /// Current real-time connection state of the socket.
+  SocketConnectionState get connectionState;
+
+  /// Broadcast stream emitting updates whenever [connectionState] changes.
+  Stream<SocketConnectionState> get connectionStateChanges;
 
   /// Whether the socket is currently connected.
   bool get isConnected;
@@ -100,18 +118,35 @@ class SocketIoAbsService implements AbsSocketService {
   final AppLogger _logger;
   final StreamController<AbsSocketEvent> _controller =
       StreamController<AbsSocketEvent>.broadcast();
+  final StreamController<SocketConnectionState> _connectionStateController =
+      StreamController<SocketConnectionState>.broadcast();
   final Set<String> _selfSessionIds = <String>{};
 
   sio.Socket? _socket;
   String? _activeUrl;
   String? _activeToken;
-  bool _isConnected = false;
+  SocketConnectionState _connectionState = SocketConnectionState.disconnected;
 
   @override
   Stream<AbsSocketEvent> get events => _controller.stream;
 
   @override
-  bool get isConnected => _isConnected;
+  SocketConnectionState get connectionState => _connectionState;
+
+  @override
+  Stream<SocketConnectionState> get connectionStateChanges =>
+      _connectionStateController.stream;
+
+  @override
+  bool get isConnected => _connectionState == SocketConnectionState.connected;
+
+  void _setConnectionState(SocketConnectionState next) {
+    if (_connectionState == next) return;
+    _connectionState = next;
+    if (!_connectionStateController.isClosed) {
+      _connectionStateController.add(next);
+    }
+  }
 
   @override
   Future<void> connect({
@@ -123,13 +158,14 @@ class SocketIoAbsService implements AbsSocketService {
     if (_socket != null &&
         _activeUrl == normalized &&
         _activeToken == accessToken &&
-        _isConnected) {
+        isConnected) {
       return;
     }
 
     await disconnect();
     _activeUrl = normalized;
     _activeToken = accessToken;
+    _setConnectionState(SocketConnectionState.connecting);
 
     final endpoint = AbsSocketEventParser.buildEndpoint(normalized);
     final socket = sio.io(endpoint.origin, <String, dynamic>{
@@ -149,20 +185,29 @@ class SocketIoAbsService implements AbsSocketService {
 
     socket
       ..onConnect((_) {
-        _isConnected = true;
+        _setConnectionState(SocketConnectionState.connected);
         _logger.fine('Socket.IO connected', scope: 'socket');
         authenticate();
       })
       ..onReconnect((_) {
-        _isConnected = true;
+        _setConnectionState(SocketConnectionState.connected);
         _logger.fine('Socket.IO reconnected', scope: 'socket');
         authenticate();
       })
       ..onDisconnect((_) {
-        _isConnected = false;
+        _setConnectionState(SocketConnectionState.disconnected);
         _logger.fine('Socket.IO disconnected', scope: 'socket');
       })
+      ..onConnectError((error) {
+        _setConnectionState(SocketConnectionState.disconnected);
+        _logger.warning('Socket.IO connect error: $error', scope: 'socket');
+      })
+      ..onReconnectFailed((_) {
+        _setConnectionState(SocketConnectionState.disconnected);
+        _logger.warning('Socket.IO reconnect failed', scope: 'socket');
+      })
       ..on('invalid_token', (_) {
+        _setConnectionState(SocketConnectionState.disconnected);
         _logger.warning('Socket.IO reported invalid_token', scope: 'socket');
       })
       ..on('library_item_updated', (data) {
@@ -199,7 +244,7 @@ class SocketIoAbsService implements AbsSocketService {
     _socket = null;
     _activeUrl = null;
     _activeToken = null;
-    _isConnected = false;
+    _setConnectionState(SocketConnectionState.disconnected);
     if (socket != null) {
       socket
         ..disconnect()
@@ -221,5 +266,6 @@ class SocketIoAbsService implements AbsSocketService {
   void dispose() {
     unawaited(disconnect());
     unawaited(_controller.close());
+    unawaited(_connectionStateController.close());
   }
 }

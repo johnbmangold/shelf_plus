@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "Remover conta do servidor?",
   "settingsRemoveServerBody": "Remove {name} ({username}) e limpa as credenciais salvas neste dispositivo.",
   "settingsRemoveServerAction": "Remover",
-  "settingsSwitchedServer": "Alternado para {name}"
+  "settingsSwitchedServer": "Alternado para {name}",
+  "serverStatusConnected": "Conectado",
+  "serverStatusConnectedTo": "Conectado a {server}",
+  "serverStatusConnecting": "Conectando ao servidor…",
+  "serverStatusDisconnected": "Desconectado do servidor",
+  "serverStatusOffline": "Offline — desconectado do servidor",
+  "serverStatusRetry": "Tentar novamente"
 }

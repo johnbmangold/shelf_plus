@@ -1,5 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shelf_plus/core/network/server_connection_controller.dart';
+import 'package:shelf_plus/core/widgets/server_connection_status_bar.dart';
 import 'package:shelf_plus/features/player/presentation/mini_player_bar.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
@@ -11,6 +13,7 @@ class AppShellScaffold extends StatelessWidget {
   const new({
     required this.navigationShell,
     required this.playerController,
+    required this.serverConnectionController,
     required this.onOpenPlayer,
     this.enableNetworkImages = true,
     super.key,
@@ -21,6 +24,9 @@ class AppShellScaffold extends StatelessWidget {
 
   /// Shared application player controller driving the persistent mini-player.
   final PlayerController playerController;
+
+  /// Reactive controller driving the persistent server connection status bar.
+  final ServerConnectionController serverConnectionController;
 
   /// Callback opening the full-screen player route.
   final VoidCallback onOpenPlayer;
@@ -35,6 +41,7 @@ class AppShellScaffold extends StatelessWidget {
       body: Column(
         children: <Widget>[
           Expanded(child: navigationShell),
+          ServerConnectionStatusBar(controller: serverConnectionController),
           MiniPlayerBar(
             playerController: playerController,
             onOpenPlayer: onOpenPlayer,

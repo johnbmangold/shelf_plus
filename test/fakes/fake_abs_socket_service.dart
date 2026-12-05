@@ -8,9 +8,11 @@ import 'package:shelf_plus/core/socket/abs_socket_service.dart';
 class FakeAbsSocketService implements AbsSocketService {
   final StreamController<AbsSocketEvent> _controller =
       StreamController<AbsSocketEvent>.broadcast();
+  final StreamController<SocketConnectionState> _connectionStateController =
+      StreamController<SocketConnectionState>.broadcast();
   final Set<String> _selfSessionIds = <String>{};
 
-  bool _isConnected = false;
+  SocketConnectionState _connectionState = SocketConnectionState.disconnected;
 
   /// Number of [connect] invocations.
   int connectCalls = 0;
@@ -22,7 +24,23 @@ class FakeAbsSocketService implements AbsSocketService {
   Stream<AbsSocketEvent> get events => _controller.stream;
 
   @override
-  bool get isConnected => _isConnected;
+  SocketConnectionState get connectionState => _connectionState;
+
+  @override
+  Stream<SocketConnectionState> get connectionStateChanges =>
+      _connectionStateController.stream;
+
+  @override
+  bool get isConnected => _connectionState == SocketConnectionState.connected;
+
+  /// Updates [connectionState] and notifies listeners for tests.
+  void setConnectionState(SocketConnectionState state) {
+    if (_connectionState == state) return;
+    _connectionState = state;
+    if (!_connectionStateController.isClosed) {
+      _connectionStateController.add(state);
+    }
+  }
 
   @override
   Future<void> connect({
@@ -31,13 +49,13 @@ class FakeAbsSocketService implements AbsSocketService {
     Map<String, String> customHeaders = const <String, String>{},
   }) async {
     connectCalls++;
-    _isConnected = true;
+    setConnectionState(SocketConnectionState.connected);
   }
 
   @override
   Future<void> disconnect() async {
     disconnectCalls++;
-    _isConnected = false;
+    setConnectionState(SocketConnectionState.disconnected);
   }
 
   /// Pushes a synthetic [event] to listeners.
@@ -60,5 +78,6 @@ class FakeAbsSocketService implements AbsSocketService {
   @override
   void dispose() {
     unawaited(_controller.close());
+    unawaited(_connectionStateController.close());
   }
 }

@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "移除服务器账号？",
   "settingsRemoveServerBody": "将移除 {name}（{username}）并清除此设备上保存的凭据。",
   "settingsRemoveServerAction": "移除",
-  "settingsSwitchedServer": "已切换至 {name}"
+  "settingsSwitchedServer": "已切换至 {name}",
+  "serverStatusConnected": "已连接",
+  "serverStatusConnectedTo": "已连接到 {server}",
+  "serverStatusConnecting": "正在连接到服务器…",
+  "serverStatusDisconnected": "已与服务器断开连接",
+  "serverStatusOffline": "离线 — 已与服务器断开连接",
+  "serverStatusRetry": "重试"
 }

@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "Szerverfiók eltávolítása?",
   "settingsRemoveServerBody": "Eltávolítja a(z) {name} ({username}) fiókot, és törli a tárolt hitelesítő adatokat erről az eszközről.",
   "settingsRemoveServerAction": "Eltávolítás",
-  "settingsSwitchedServer": "Átváltva ide: {name}"
+  "settingsSwitchedServer": "Átváltva ide: {name}",
+  "serverStatusConnected": "Csatlakozva",
+  "serverStatusConnectedTo": "Csatlakozva: {server}",
+  "serverStatusConnecting": "Csatlakozás a szerverhez…",
+  "serverStatusDisconnected": "Leválasztva a szerverről",
+  "serverStatusOffline": "Offline — leválasztva a szerverről",
+  "serverStatusRetry": "Újra"
 }

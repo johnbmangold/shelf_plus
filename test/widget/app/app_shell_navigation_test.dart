@@ -63,6 +63,8 @@ void main() {
 
         check(find.text('com.shcworks.shelfplus').evaluate().length).equals(1);
 
+        await tester.ensureVisible(find.text('AMOLED'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('AMOLED'));
         await tester.pumpAndSettle();
         check(deps.themeController.mode).equals(AppThemeMode.amoled);
@@ -75,6 +77,8 @@ void main() {
         check(Theme.of(settingsContext).scaffoldBackgroundColor)
             .equals(Colors.black);
 
+        await tester.ensureVisible(find.text('Light'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Light'));
         await tester.pumpAndSettle();
         check(deps.themeController.mode).equals(AppThemeMode.light);

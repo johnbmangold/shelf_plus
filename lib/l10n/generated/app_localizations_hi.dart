@@ -729,4 +729,24 @@ class AppLocalizationsHi extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return '$name पर स्विच किया गया';
   }
+
+  @override
+  String get serverStatusConnected => 'कनेक्टेड';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return '$server से कनेक्टेड';
+  }
+
+  @override
+  String get serverStatusConnecting => 'सर्वर से कनेक्ट हो रहा है…';
+
+  @override
+  String get serverStatusDisconnected => 'सर्वर से डिस्कनेक्ट';
+
+  @override
+  String get serverStatusOffline => 'ऑफ़लाइन — सर्वर से डिस्कनेक्ट';
+
+  @override
+  String get serverStatusRetry => 'पुनः प्रयास करें';
 }

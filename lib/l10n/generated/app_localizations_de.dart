@@ -735,4 +735,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return 'Zu $name gewechselt';
   }
+
+  @override
+  String get serverStatusConnected => 'Verbunden';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return 'Verbunden mit $server';
+  }
+
+  @override
+  String get serverStatusConnecting =>
+      'Verbindung zum Server wird hergestellt…';
+
+  @override
+  String get serverStatusDisconnected => 'Vom Server getrennt';
+
+  @override
+  String get serverStatusOffline => 'Offline — vom Server getrennt';
+
+  @override
+  String get serverStatusRetry => 'Erneut versuchen';
 }

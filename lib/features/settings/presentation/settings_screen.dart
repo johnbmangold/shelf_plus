@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/app/flavor_config.dart';
+import 'package:shelf_plus/core/network/server_connection_controller.dart';
 import 'package:shelf_plus/core/theme/app_theme_mode.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
@@ -28,6 +29,7 @@ class SettingsScreen extends StatefulWidget {
     this.playbackPreferences,
     this.downloadController,
     this.cacheStorageService,
+    this.serverConnectionController,
     super.key,
   });
 
@@ -54,6 +56,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Cache storage service for computing and clearing temporary/cover cache.
   final CacheStorageService? cacheStorageService;
+
+  /// Optional controller exposing live server connection status.
+  final ServerConnectionController? serverConnectionController;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -199,6 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: <Widget>[
             _ServerSection(
               authController: widget.authController,
+              serverConnectionController: widget.serverConnectionController,
               addServerRoute: widget.addServerRoute,
               onSignOutTap: () => unawaited(_confirmSignOut(context)),
               onRemoveServerTap: (target) =>
@@ -320,10 +326,12 @@ class _ServerSection extends StatelessWidget {
     required this.onSignOutTap,
     required this.onRemoveServerTap,
     required this.onSwitchServerTap,
+    this.serverConnectionController,
     this.addServerRoute,
   });
 
   final AuthController authController;
+  final ServerConnectionController? serverConnectionController;
   final String? addServerRoute;
   final VoidCallback onSignOutTap;
   final void Function(ServerSession target) onRemoveServerTap;
@@ -333,8 +341,12 @@ class _ServerSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final connection = serverConnectionController;
+    final listenable = connection != null
+        ? Listenable.merge(<Listenable>[authController, connection])
+        : authController;
     return ListenableBuilder(
-      listenable: authController,
+      listenable: listenable,
       builder: (context, _) {
         final session = authController.session;
         if (session == null) return const SizedBox.shrink();
@@ -361,7 +373,21 @@ class _ServerSection extends StatelessWidget {
                 children: <Widget>[
                   ListTile(
                     leading: const Icon(Icons.dns_outlined),
-                    title: Text(session.displayName),
+                    title: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            session.displayName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (connection != null) ...<Widget>[
+                          const SizedBox(width: 8),
+                          _ServerConnectionStatusInline(controller: connection),
+                        ],
+                      ],
+                    ),
                     subtitle: Text(subtitleParts.join(' • ')),
                     trailing: otherSessions.isNotEmpty
                         ? Chip(label: Text(l10n.settingsActiveBadge))
@@ -410,6 +436,58 @@ class _ServerSection extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _ServerConnectionStatusInline extends StatelessWidget {
+  const new({required this.controller});
+
+  final ServerConnectionController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+
+    final Color dotColor;
+    final String label;
+    switch (controller.status) {
+      case ServerConnectionStatus.connected:
+        dotColor = isDark ? const Color(0xFF66BB6A) : const Color(0xFF2E7D32);
+        label = l10n.serverStatusConnected;
+      case ServerConnectionStatus.connecting:
+        dotColor = theme.colorScheme.secondary;
+        label = l10n.serverStatusConnecting;
+      case ServerConnectionStatus.disconnected:
+        dotColor = theme.colorScheme.error;
+        label = controller.isDeviceOffline
+            ? l10n.serverStatusOffline
+            : l10n.serverStatusDisconnected;
+    }
+
+    return Row(
+      key: const Key('settings_server_connection_status'),
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

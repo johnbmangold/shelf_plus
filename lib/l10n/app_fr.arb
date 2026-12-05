@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "Supprimer le compte serveur ?",
   "settingsRemoveServerBody": "Supprime {name} ({username}) et efface ses identifiants enregistrés sur cet appareil.",
   "settingsRemoveServerAction": "Supprimer",
-  "settingsSwitchedServer": "Basculé vers {name}"
+  "settingsSwitchedServer": "Basculé vers {name}",
+  "serverStatusConnected": "Connecté",
+  "serverStatusConnectedTo": "Connecté à {server}",
+  "serverStatusConnecting": "Connexion au serveur…",
+  "serverStatusDisconnected": "Déconnecté du serveur",
+  "serverStatusOffline": "Hors ligne — déconnecté du serveur",
+  "serverStatusRetry": "Réessayer"
 }

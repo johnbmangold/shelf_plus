@@ -8,6 +8,7 @@ import 'package:shelf_plus/core/database/app_database.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/core/network/connectivity_service.dart';
+import 'package:shelf_plus/core/network/server_connection_controller.dart';
 import 'package:shelf_plus/core/socket/abs_socket_service.dart';
 import 'package:shelf_plus/core/storage/secure_storage_service.dart';
 import 'package:shelf_plus/core/theme/dynamic_cover_theme_service.dart';
@@ -57,6 +58,7 @@ class AppDependencies {
     required this.coverThemeExtractor,
     required this.logExporter,
     required this.connectivityService,
+    required this.serverConnectionController,
     required this.downloadController,
     required this.offlineSyncController,
     required this.playbackPreferences,
@@ -83,6 +85,7 @@ class AppDependencies {
     AbsSocketService? socketService,
     CoverThemeExtractor? coverThemeExtractor,
     ConnectivityService? connectivityService,
+    ServerConnectionController? serverConnectionController,
     DownloadTransport? downloadTransport,
     Future<Directory> Function()? getDownloadsRoot,
     AudioPlayerEngine? audioPlayerEngine,
@@ -160,6 +163,14 @@ class AppDependencies {
         );
     final resolvedConnectivity =
         connectivityService ?? ConnectivityPlusService();
+    final resolvedServerConnection =
+        serverConnectionController ??
+        ServerConnectionController(
+          socketService: resolvedSocket,
+          connectivityService: resolvedConnectivity,
+          authController: authController,
+          credentialsStore: credentialsStore,
+        );
     final resolvedTransport =
         downloadTransport ??
         BackgroundDownloadTransport(
@@ -233,6 +244,7 @@ class AppDependencies {
       coverThemeExtractor: resolvedCoverExtractor,
       logExporter: logExporter ?? const SharePlusLogExporter(),
       connectivityService: resolvedConnectivity,
+      serverConnectionController: resolvedServerConnection,
       downloadController: downloadController,
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
@@ -291,6 +303,9 @@ class AppDependencies {
   /// Active connectivity state monitor.
   final ConnectivityService connectivityService;
 
+  /// Reactive Audiobookshelf server connection status controller.
+  final ServerConnectionController serverConnectionController;
+
   /// Offline audiobook download manager.
   final DownloadController downloadController;
 
@@ -337,6 +352,7 @@ class AppDependencies {
     playbackPreferences.dispose();
     downloadController.dispose();
     offlineSyncController.dispose();
+    serverConnectionController.dispose();
     unawaited(connectivityService.dispose());
     socketService.dispose();
     themeController.dispose();

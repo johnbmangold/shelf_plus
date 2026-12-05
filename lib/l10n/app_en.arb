@@ -965,5 +965,34 @@
         "type": "String"
       }
     }
+  },
+  "serverStatusConnected": "Connected",
+  "@serverStatusConnected": {
+    "description": "Status label when connected to the Audiobookshelf server."
+  },
+  "serverStatusConnectedTo": "Connected to {server}",
+  "@serverStatusConnectedTo": {
+    "description": "Status label when connected to a named Audiobookshelf server.",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "serverStatusConnecting": "Connecting to server…",
+  "@serverStatusConnecting": {
+    "description": "Status label while establishing a connection to the Audiobookshelf server."
+  },
+  "serverStatusDisconnected": "Disconnected from server",
+  "@serverStatusDisconnected": {
+    "description": "Status label when disconnected from the Audiobookshelf server."
+  },
+  "serverStatusOffline": "Offline — disconnected from server",
+  "@serverStatusOffline": {
+    "description": "Status label when the device has no network connectivity."
+  },
+  "serverStatusRetry": "Retry",
+  "@serverStatusRetry": {
+    "description": "Action button label to retry connecting to the Audiobookshelf server."
   }
 }

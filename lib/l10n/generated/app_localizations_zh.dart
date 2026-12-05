@@ -702,4 +702,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return '已切换至 $name';
   }
+
+  @override
+  String get serverStatusConnected => '已连接';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return '已连接到 $server';
+  }
+
+  @override
+  String get serverStatusConnecting => '正在连接到服务器…';
+
+  @override
+  String get serverStatusDisconnected => '已与服务器断开连接';
+
+  @override
+  String get serverStatusOffline => '离线 — 已与服务器断开连接';
+
+  @override
+  String get serverStatusRetry => '重试';
 }

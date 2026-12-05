@@ -733,4 +733,24 @@ class AppLocalizationsHu extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return 'Átváltva ide: $name';
   }
+
+  @override
+  String get serverStatusConnected => 'Csatlakozva';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return 'Csatlakozva: $server';
+  }
+
+  @override
+  String get serverStatusConnecting => 'Csatlakozás a szerverhez…';
+
+  @override
+  String get serverStatusDisconnected => 'Leválasztva a szerverről';
+
+  @override
+  String get serverStatusOffline => 'Offline — leválasztva a szerverről';
+
+  @override
+  String get serverStatusRetry => 'Újra';
 }

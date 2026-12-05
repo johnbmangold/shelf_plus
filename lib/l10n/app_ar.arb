@@ -216,5 +216,11 @@
   "settingsRemoveServerTitle": "إزالة حساب الخادم؟",
   "settingsRemoveServerBody": "سيتم إزالة {name} ({username}) ومسح بيانات الاعتماد المحفوظة من هذا الجهاز.",
   "settingsRemoveServerAction": "إزالة",
-  "settingsSwitchedServer": "تم التبديل إلى {name}"
+  "settingsSwitchedServer": "تم التبديل إلى {name}",
+  "serverStatusConnected": "متصل",
+  "serverStatusConnectedTo": "متصل بـ {server}",
+  "serverStatusConnecting": "جارٍ الاتصال بالخادم…",
+  "serverStatusDisconnected": "غير متصل بالخادم",
+  "serverStatusOffline": "غير متصل بالإنترنت — غير متصل بالخادم",
+  "serverStatusRetry": "إعادة المحاولة"
 }

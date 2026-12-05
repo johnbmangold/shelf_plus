@@ -729,4 +729,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String settingsSwitchedServer(String name) {
     return 'تم التبديل إلى $name';
   }
+
+  @override
+  String get serverStatusConnected => 'متصل';
+
+  @override
+  String serverStatusConnectedTo(String server) {
+    return 'متصل بـ $server';
+  }
+
+  @override
+  String get serverStatusConnecting => 'جارٍ الاتصال بالخادم…';
+
+  @override
+  String get serverStatusDisconnected => 'غير متصل بالخادم';
+
+  @override
+  String get serverStatusOffline => 'غير متصل بالإنترنت — غير متصل بالخادم';
+
+  @override
+  String get serverStatusRetry => 'إعادة المحاولة';
 }

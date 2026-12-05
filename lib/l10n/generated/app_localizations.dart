@@ -1417,6 +1417,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switched to {name}'**
   String settingsSwitchedServer(String name);
+
+  /// Status label when connected to the Audiobookshelf server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get serverStatusConnected;
+
+  /// Status label when connected to a named Audiobookshelf server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {server}'**
+  String serverStatusConnectedTo(String server);
+
+  /// Status label while establishing a connection to the Audiobookshelf server.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to server…'**
+  String get serverStatusConnecting;
+
+  /// Status label when disconnected from the Audiobookshelf server.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected from server'**
+  String get serverStatusDisconnected;
+
+  /// Status label when the device has no network connectivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline — disconnected from server'**
+  String get serverStatusOffline;
+
+  /// Action button label to retry connecting to the Audiobookshelf server.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get serverStatusRetry;
 }
 
 class _AppLocalizationsDelegate

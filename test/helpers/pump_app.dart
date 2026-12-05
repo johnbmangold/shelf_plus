@@ -12,6 +12,7 @@ import 'package:shelf_plus/core/database/app_database.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/core/network/connectivity_service.dart';
+import 'package:shelf_plus/core/network/server_connection_controller.dart';
 import 'package:shelf_plus/core/socket/abs_socket_service.dart';
 import 'package:shelf_plus/core/theme/app_theme.dart';
 import 'package:shelf_plus/core/theme/dynamic_cover_theme_service.dart';
@@ -74,6 +75,7 @@ AppDependencies createTestDependencies({
   CoverThemeExtractor? coverThemeExtractor,
   LogExporter? logExporter,
   ConnectivityService? connectivityService,
+  ServerConnectionController? serverConnectionController,
   DownloadTransport? downloadTransport,
   Future<Directory> Function()? getDownloadsRoot,
   DownloadController? downloadController,
@@ -134,6 +136,14 @@ AppDependencies createTestDependencies({
   final resolvedCoverExtractor =
       coverThemeExtractor ?? FakeCoverThemeExtractor();
   final resolvedConnectivity = connectivityService ?? FakeConnectivityService();
+  final resolvedServerConnection =
+      serverConnectionController ??
+      ServerConnectionController(
+        socketService: resolvedSocket,
+        connectivityService: resolvedConnectivity,
+        authController: authController,
+        credentialsStore: credentialsStore,
+      );
   final resolvedTransport = downloadTransport ?? FakeDownloadTransport();
   Directory? tempDownloadsDir;
   final resolvedDownloadsRoot =
@@ -221,6 +231,7 @@ AppDependencies createTestDependencies({
     coverThemeExtractor: resolvedCoverExtractor,
     logExporter: logExporter ?? FakeLogExporter(),
     connectivityService: resolvedConnectivity,
+    serverConnectionController: resolvedServerConnection,
     downloadController: resolvedDownloadController,
     offlineSyncController: resolvedSyncController,
     playbackPreferences: resolvedPlaybackPreferences,
