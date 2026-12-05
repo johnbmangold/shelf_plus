@@ -45,3 +45,7 @@ base64 -i <keystore> | tr -d '\n' | pbcopy
 ```
 
 > **Note:** Google Play requires the initial `.aab` upload for a brand-new app to be performed manually in Play Console. If your app is still in Draft state, trigger the workflow manually with `release_status: draft`.
+
+## Privacy Policy
+
+See [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
