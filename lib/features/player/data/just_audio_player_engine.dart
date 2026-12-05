@@ -246,6 +246,9 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   }
 
   @override
+  Future<void> initialize() => _ensureInitialized();
+
+  @override
   Future<void> loadBook({
     required AudioBookMetadata metadata,
     required List<AudioEngineTrack> tracks,

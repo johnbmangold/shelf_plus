@@ -19,6 +19,7 @@ class CastController extends ChangeNotifier {
   }) : _proxyServer = proxyServer ?? LanMediaProxyServer(logger: _logger),
        _state = _castService.currentState {
     _stateSub = _castService.stateStream.listen(_handleCastState);
+    _playerController.addListener(_handlePlayerChanged);
   }
 
   final CastService _castService;
@@ -29,6 +30,8 @@ class CastController extends ChangeNotifier {
   StreamSubscription<CastState>? _stateSub;
   CastState _state;
   double _lastRemotePositionSec = 0;
+  double _castTrackStartOffsetSec = 0;
+  String? _castedItemId;
   bool _disposed = false;
 
   /// Latest Cast session state.
@@ -87,6 +90,13 @@ class CastController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _handlePlayerChanged() {
+    if (_disposed || !isConnected || _playerController.isBusy) return;
+    final activeBook = _playerController.activeBook;
+    if (activeBook == null || activeBook.id == _castedItemId) return;
+    unawaited(_handoffActiveBookToCast());
+  }
+
   Future<void> _handoffActiveBookToCast() async {
     final book = _playerController.activeBook;
     final rawUri = _playerController.activeStreamUri;
@@ -97,13 +107,18 @@ class CastController extends ChangeNotifier {
     }
 
     final headers = _playerController.activeCoverHeaders;
+    final contentType = _inferContentType(rawUri.path);
     Uri? targetUri;
     if (rawUri.scheme == 'file') {
-      targetUri = await _proxyServer.registerLocalFile(rawUri.toFilePath());
+      targetUri = await _proxyServer.registerLocalFile(
+        rawUri.toFilePath(),
+        contentType: contentType,
+      );
     } else if (headers.isNotEmpty) {
       targetUri = await _proxyServer.registerRemoteStream(
         rawUri,
         headers: headers,
+        contentType: contentType,
       );
     } else {
       targetUri = rawUri;
@@ -117,18 +132,40 @@ class CastController extends ChangeNotifier {
       return;
     }
 
-    final startPos = _playerController.positionSec;
-    _lastRemotePositionSec = startPos;
+    var resolvedCoverUrl = _playerController.activeCoverUrl;
+    if (resolvedCoverUrl != null && headers.isNotEmpty) {
+      final parsedCover = Uri.tryParse(resolvedCoverUrl);
+      if (parsedCover != null) {
+        final proxiedCover = await _proxyServer.registerRemoteStream(
+          parsedCover,
+          headers: headers,
+          contentType: 'image/jpeg',
+        );
+        if (proxiedCover != null) {
+          resolvedCoverUrl = proxiedCover.toString();
+        }
+      }
+    }
+
+    final trackStart = _playerController.activeTrackStartOffsetSec;
+    final trackDur = _playerController.activeTrackDurationSec;
+    final rawTrackPos = _playerController.positionSec - trackStart;
+    final trackPos = trackDur > 0
+        ? rawTrackPos.clamp(0.0, trackDur)
+        : (rawTrackPos < 0 ? 0.0 : rawTrackPos);
+    _castTrackStartOffsetSec = trackStart;
+    _castedItemId = book.id;
+    _lastRemotePositionSec = trackPos;
     await _castService.loadMedia(
       CastMediaDescriptor(
         itemId: book.id,
         title: book.title,
         author: book.authorsDisplay,
         streamUrl: targetUri.toString(),
-        coverUrl: _playerController.activeCoverUrl,
-        contentType: _inferContentType(rawUri.path),
-        positionSec: startPos,
-        durationSec: _playerController.durationSec,
+        coverUrl: resolvedCoverUrl,
+        contentType: contentType,
+        positionSec: trackPos,
+        durationSec: trackDur > 0 ? trackDur : _playerController.durationSec,
         playbackRate: _playerController.speed,
       ),
     );
@@ -137,13 +174,17 @@ class CastController extends ChangeNotifier {
   Future<void> _handleDisconnect() async {
     await _proxyServer.stop();
     if (_disposed) return;
-    if (_lastRemotePositionSec > 0 && _playerController.hasActiveBook) {
-      final pos = _lastRemotePositionSec;
-      _lastRemotePositionSec = 0;
+    final trackOffset = _castTrackStartOffsetSec;
+    final remotePos = _lastRemotePositionSec;
+    _castTrackStartOffsetSec = 0;
+    _castedItemId = null;
+    _lastRemotePositionSec = 0;
+    if (remotePos > 0 && _playerController.hasActiveBook) {
       await _playerController.seekToBookPosition(
-        pos,
+        trackOffset + remotePos,
         historyReason: 'cast_disconnect',
       );
+      await _playerController.syncProgressNow();
     }
   }
 
@@ -163,6 +204,7 @@ class CastController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _playerController.removeListener(_handlePlayerChanged);
     unawaited(_stateSub?.cancel());
     unawaited(_proxyServer.stop());
     unawaited(_castService.dispose());

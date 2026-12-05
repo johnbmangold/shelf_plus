@@ -297,6 +297,36 @@ class PlayerController extends ChangeNotifier {
     return Uri.parse(AbsUrlBuilder.resolve(baseUrl, raw));
   }
 
+  /// Start offset in seconds of the currently active track within the book.
+  double get activeTrackStartOffsetSec {
+    if (_mapper.segments.isEmpty) return 0;
+    final idx = _engine.currentState.trackIndex.clamp(
+      0,
+      _mapper.segments.length - 1,
+    );
+    return _mapper.segments[idx].startOffsetSec;
+  }
+
+  /// Duration in seconds of the currently active track.
+  double get activeTrackDurationSec {
+    if (_mapper.segments.isEmpty) return durationSec;
+    final idx = _engine.currentState.trackIndex.clamp(
+      0,
+      _mapper.segments.length - 1,
+    );
+    return _mapper.segments[idx].durationSec;
+  }
+
+  /// Eagerly warms up the underlying platform audio engine (`AudioService`)
+  /// so cold-start Android Auto and voice controls can browse before playback.
+  Future<void> warmUpEngine() async {
+    try {
+      await _engine.initialize();
+    } on Object catch (err) {
+      _logger.fine('Audio engine warm-up skipped: $err', scope: 'player');
+    }
+  }
+
   /// Starts or resumes playback of [book], preferring Direct Play with
   /// automatic HLS transcoding fallback if Direct Play cannot be decoded.
   Future<void> playBook(
@@ -793,6 +823,7 @@ class PlayerController extends ChangeNotifier {
         reason: historyReason,
       );
     }
+    _syncHomeWidget(force: true);
     notifyListeners();
   }
 
@@ -1242,7 +1273,7 @@ class PlayerController extends ChangeNotifier {
     if (_disposed) return;
     final book = _activeBook;
     if (book == null) {
-      if (_lastWidgetSnapshot != null) {
+      if (_lastWidgetSnapshot != null || force) {
         _lastWidgetSnapshot = null;
         _lastWidgetPushAt = null;
         unawaited(_homeWidgetBridge.clear());

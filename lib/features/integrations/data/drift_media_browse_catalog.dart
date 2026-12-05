@@ -144,6 +144,23 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
     final server = await _resolveActiveServer();
     if (server == null) return null;
 
+    final libraryId = MediaBrowseIds.parseLibraryId(mediaId);
+    if (libraryId != null) {
+      final libs = await _libraryRepository
+          .watchLibraries(server.serverId)
+          .first;
+      for (final lib in libs) {
+        if (lib.id == libraryId) {
+          return MediaBrowseEntry(
+            id: MediaBrowseIds.libraryId(lib.id),
+            title: lib.name,
+            playable: false,
+          );
+        }
+      }
+      return null;
+    }
+
     final itemId = MediaBrowseIds.parseBookId(mediaId) ?? mediaId;
     if (itemId.isEmpty) return null;
 

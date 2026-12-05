@@ -43,6 +43,7 @@ class LanMediaProxyServer {
   final InternetAddress _bindAddress;
 
   HttpServer? _server;
+  Future<bool>? _startFuture;
   HttpClient? _httpClient;
   String? _sessionToken;
   String? _lanAddress;
@@ -59,7 +60,14 @@ class LanMediaProxyServer {
   int? get port => _server?.port;
 
   /// Starts the ephemeral HTTP server if not already running.
-  Future<bool> start() async {
+  Future<bool> start() {
+    if (_server != null) return Future<bool>.syncValue(true);
+    return _startFuture ??= _doStart().whenComplete(() {
+      _startFuture = null;
+    });
+  }
+
+  Future<bool> _doStart() async {
     if (_server != null) return true;
     final lanIp = await _lanAddressResolver();
     if (lanIp == null || lanIp.isEmpty) {
@@ -184,20 +192,41 @@ class LanMediaProxyServer {
     }
 
     final totalLength = await file.length();
+    final isHead = request.method.toUpperCase() == 'HEAD';
     response.headers
       ..set(HttpHeaders.contentTypeHeader, route.contentType)
       ..set(HttpHeaders.acceptRangesHeader, 'bytes');
+
+    if (totalLength == 0) {
+      response
+        ..statusCode = HttpStatus.ok
+        ..headers.set(HttpHeaders.contentLengthHeader, 0);
+      await response.close();
+      return;
+    }
 
     final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
     if (rangeHeader != null && rangeHeader.startsWith('bytes=')) {
       final spec = rangeHeader.substring('bytes='.length).split(',').first;
       final parts = spec.split('-');
-      final start = int.tryParse(parts[0].trim()) ?? 0;
-      final end = parts.length > 1 && parts[1].trim().isNotEmpty
-          ? (int.tryParse(parts[1].trim()) ?? (totalLength - 1))
-          : (totalLength - 1);
-      final clampedStart = start.clamp(0, totalLength - 1);
-      final clampedEnd = end.clamp(clampedStart, totalLength - 1);
+      final rawStart = parts[0].trim();
+      final rawEnd = parts.length > 1 ? parts[1].trim() : '';
+      late final int clampedStart;
+      late final int clampedEnd;
+      if (rawStart.isEmpty && rawEnd.isNotEmpty) {
+        final suffix = int.tryParse(rawEnd) ?? 0;
+        clampedStart = suffix > 0
+            ? (totalLength - suffix).clamp(0, totalLength - 1)
+            : 0;
+        clampedEnd = totalLength - 1;
+      } else {
+        final start = int.tryParse(rawStart) ?? 0;
+        final end = rawEnd.isNotEmpty
+            ? (int.tryParse(rawEnd) ?? (totalLength - 1))
+            : (totalLength - 1);
+        clampedStart = start.clamp(0, totalLength - 1);
+        clampedEnd = end.clamp(clampedStart, totalLength - 1);
+      }
       final chunkLength = clampedEnd - clampedStart + 1;
 
       response
@@ -207,7 +236,9 @@ class LanMediaProxyServer {
           'bytes $clampedStart-$clampedEnd/$totalLength',
         )
         ..headers.set(HttpHeaders.contentLengthHeader, chunkLength);
-      await response.addStream(file.openRead(clampedStart, clampedEnd + 1));
+      if (!isHead) {
+        await response.addStream(file.openRead(clampedStart, clampedEnd + 1));
+      }
       await response.close();
       return;
     }
@@ -215,7 +246,9 @@ class LanMediaProxyServer {
     response
       ..statusCode = HttpStatus.ok
       ..headers.set(HttpHeaders.contentLengthHeader, totalLength);
-    await response.addStream(file.openRead());
+    if (!isHead) {
+      await response.addStream(file.openRead());
+    }
     await response.close();
   }
 
@@ -231,7 +264,8 @@ class LanMediaProxyServer {
       return;
     }
 
-    final upstreamReq = await client.getUrl(route.upstreamUri);
+    final method = request.method.toUpperCase() == 'HEAD' ? 'HEAD' : 'GET';
+    final upstreamReq = await client.openUrl(method, route.upstreamUri);
     route.headers.forEach(upstreamReq.headers.set);
     final rangeHeader = request.headers.value(HttpHeaders.rangeHeader);
     if (rangeHeader != null) {
@@ -255,7 +289,11 @@ class LanMediaProxyServer {
       }
     }
 
-    await response.addStream(upstreamRes);
+    if (method == 'HEAD') {
+      await upstreamRes.drain<void>();
+    } else {
+      await response.addStream(upstreamRes);
+    }
     await response.close();
   }
 
@@ -270,13 +308,39 @@ class LanMediaProxyServer {
       final interfaces = await NetworkInterface.list(
         type: InternetAddressType.IPv4,
       );
+      String? preferred;
+      String? standard;
+      String? fallback;
       for (final iface in interfaces) {
+        final name = iface.name.toLowerCase();
+        final isDeprioritized =
+            name.startsWith('tun') ||
+            name.startsWith('utun') ||
+            name.startsWith('rmnet') ||
+            name.startsWith('pdp_ip') ||
+            name.startsWith('ccmni') ||
+            name.startsWith('ppp') ||
+            name.startsWith('bridge') ||
+            name.startsWith('awdl') ||
+            name.startsWith('llw');
+        final isPreferred =
+            !isDeprioritized &&
+            (name.startsWith('en') ||
+                name.startsWith('wlan') ||
+                name.startsWith('wl') ||
+                name.startsWith('eth'));
         for (final addr in iface.addresses) {
-          if (!addr.isLoopback && !addr.address.startsWith('169.254.')) {
-            return addr.address;
+          if (addr.isLoopback || addr.address.startsWith('169.254.')) continue;
+          if (isPreferred) {
+            preferred ??= addr.address;
+          } else if (!isDeprioritized) {
+            standard ??= addr.address;
+          } else {
+            fallback ??= addr.address;
           }
         }
       }
+      return preferred ?? standard ?? fallback;
     } on Object catch (_) {}
     return null;
   }

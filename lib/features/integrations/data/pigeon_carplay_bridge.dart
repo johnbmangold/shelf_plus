@@ -62,6 +62,10 @@ class PigeonCarPlayBridge implements CarPlayFlutterApi {
 
   @override
   Future<void> togglePlayPause() async {
+    if (!_playerController.hasActiveBook) {
+      await _playerController.playFromSearchQuery('');
+      return;
+    }
     await _playerController.togglePlayPause();
   }
 

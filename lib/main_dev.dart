@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:shelf_plus/app/app.dart';
 import 'package:shelf_plus/app/app_dependencies.dart';
@@ -10,5 +12,6 @@ Future<void> main() async {
     flavorConfig: const FlavorConfig.dev(),
   );
   await dependencies.authController.initialize();
+  unawaited(dependencies.playerController.warmUpEngine());
   runApp(ShelfPlusApp(dependencies: dependencies));
 }

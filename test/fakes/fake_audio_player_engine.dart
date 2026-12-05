@@ -79,6 +79,9 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
   Stream<String> get onPlaySearchRequest => _playSearchController.stream;
 
   @override
+  Future<void> initialize() async {}
+
+  @override
   Future<void> loadBook({
     required AudioBookMetadata metadata,
     required List<AudioEngineTrack> tracks,

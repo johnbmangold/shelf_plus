@@ -190,6 +190,10 @@ abstract class AudioPlayerEngine {
   /// Stream of voice/system search queries requested via `playFromSearch`.
   Stream<String> get onPlaySearchRequest;
 
+  /// Eagerly initializes platform audio handlers (e.g., `AudioService`) so
+  /// cold-start Android Auto and voice controls can browse before playback.
+  Future<void> initialize() async {}
+
   /// Loads [tracks] and seeks cleanly to [initialTrackIndex]/[initialTrackPosition].
   Future<void> loadBook({
     required AudioBookMetadata metadata,
