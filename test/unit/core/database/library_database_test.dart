@@ -382,65 +382,59 @@ void main() {
       check(await db.watchCollections('s1', 'lib-1').first).isEmpty;
     });
 
-    test(
-      'pruneLibraryItemsNotIn and pruneOrphanedLibrariesData remove stale '
-      'items, FTS5 rows, and collections',
-      () async {
-        await db.upsertLibraryItems('s1', <LibraryItemsCompanion>[
-          LibraryItemsCompanion.insert(
-            serverId: 's1',
-            id: 'b1',
-            libraryId: 'lib-1',
-            title: 'Keep Book',
-          ),
-          LibraryItemsCompanion.insert(
-            serverId: 's1',
-            id: 'b2',
-            libraryId: 'lib-1',
-            title: 'Deleted Book',
-          ),
-          LibraryItemsCompanion.insert(
-            serverId: 's1',
-            id: 'b3',
-            libraryId: 'lib-2',
-            title: 'Orphan Library Book',
-          ),
-        ]);
-        await db.replaceCollections('s1', 'lib-1', <CollectionsCompanion>[
-          CollectionsCompanion.insert(
-            serverId: 's1',
-            id: 'c1',
-            libraryId: 'lib-1',
-            name: 'Keep Collection',
-          ),
-        ]);
-        await db.replaceCollections('s1', 'lib-2', <CollectionsCompanion>[
-          CollectionsCompanion.insert(
-            serverId: 's1',
-            id: 'c2',
-            libraryId: 'lib-2',
-            name: 'Orphan Collection',
-          ),
-        ]);
+    test('pruneLibraryItemsNotIn and pruneOrphanedLibrariesData remove stale '
+        'items, FTS5 rows, and collections', () async {
+      await db.upsertLibraryItems('s1', <LibraryItemsCompanion>[
+        LibraryItemsCompanion.insert(
+          serverId: 's1',
+          id: 'b1',
+          libraryId: 'lib-1',
+          title: 'Keep Book',
+        ),
+        LibraryItemsCompanion.insert(
+          serverId: 's1',
+          id: 'b2',
+          libraryId: 'lib-1',
+          title: 'Deleted Book',
+        ),
+        LibraryItemsCompanion.insert(
+          serverId: 's1',
+          id: 'b3',
+          libraryId: 'lib-2',
+          title: 'Orphan Library Book',
+        ),
+      ]);
+      await db.replaceCollections('s1', 'lib-1', <CollectionsCompanion>[
+        CollectionsCompanion.insert(
+          serverId: 's1',
+          id: 'c1',
+          libraryId: 'lib-1',
+          name: 'Keep Collection',
+        ),
+      ]);
+      await db.replaceCollections('s1', 'lib-2', <CollectionsCompanion>[
+        CollectionsCompanion.insert(
+          serverId: 's1',
+          id: 'c2',
+          libraryId: 'lib-2',
+          name: 'Orphan Collection',
+        ),
+      ]);
 
-        await db.pruneLibraryItemsNotIn('s1', 'lib-1', const <String>{'b1'});
-        check(
-          await db.searchLibraryItemsFts(serverId: 's1', query: 'Deleted'),
-        ).isEmpty;
-        check(
-          await db.searchLibraryItemsFts(serverId: 's1', query: 'Keep'),
-        ).isNotEmpty;
+      await db.pruneLibraryItemsNotIn('s1', 'lib-1', const <String>{'b1'});
+      check(await db.searchLibraryItemsFts(serverId: 's1', query: 'Deleted'))
+          .isEmpty;
+      check(await db.searchLibraryItemsFts(serverId: 's1', query: 'Keep'))
+          .isNotEmpty;
 
-        await db.pruneOrphanedLibrariesData('s1', const <String>{'lib-1'});
-        check(
-          await db.searchLibraryItemsFts(serverId: 's1', query: 'Orphan'),
-        ).isEmpty;
-        check(await db.watchCollections('s1', 'lib-2').first).isEmpty;
-        check(await db.watchCollections('s1', 'lib-1').first).isNotEmpty;
+      await db.pruneOrphanedLibrariesData('s1', const <String>{'lib-1'});
+      check(await db.searchLibraryItemsFts(serverId: 's1', query: 'Orphan'))
+          .isEmpty;
+      check(await db.watchCollections('s1', 'lib-2').first).isEmpty;
+      check(await db.watchCollections('s1', 'lib-1').first).isNotEmpty;
 
-        await db.pruneOrphanedLibrariesData('s1', const <String>{});
-        check(await db.watchCollections('s1', 'lib-1').first).isEmpty;
-      },
-    );
+      await db.pruneOrphanedLibrariesData('s1', const <String>{});
+      check(await db.watchCollections('s1', 'lib-1').first).isEmpty;
+    });
   });
 }
