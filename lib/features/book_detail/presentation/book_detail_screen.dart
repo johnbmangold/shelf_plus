@@ -842,6 +842,20 @@ class _AddToListSheet extends StatelessWidget {
   final LibraryRepository libraryRepository;
   final AuthController authController;
 
+  Future<void> _runMutation(
+    BuildContext context,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } on Object catch (err) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err.toString())));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = authController.session;
@@ -852,76 +866,30 @@ class _AddToListSheet extends StatelessWidget {
         session.userType == 'admin' || session.userType == 'root';
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              l10n.bookDetailAddToPlaylistOrCollection,
-              style: theme.textTheme.titleLarge,
-            ),
-            const SizedBox(height: 12),
-            Text(l10n.libraryTabPlaylists, style: theme.textTheme.labelLarge),
-            StreamBuilder<List<BookPlaylist>>(
-              stream: libraryRepository.watchPlaylists(
-                session.serverId,
-                book.libraryId,
-              ),
-              builder: (context, snapshot) {
-                final playlists = snapshot.data ?? const <BookPlaylist>[];
-                if (playlists.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text(l10n.libraryNoGroups),
-                  );
-                }
-                return Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    for (final pl in playlists)
-                      CheckboxListTile(
-                        title: Text(pl.name),
-                        value: pl.books.any((b) => b.id == book.id),
-                        onChanged: (checked) {
-                          if (checked ?? false) {
-                            unawaited(
-                              libraryRepository.addPlaylistItem(
-                                session,
-                                playlistId: pl.id,
-                                itemId: book.id,
-                              ),
-                            );
-                          } else {
-                            unawaited(
-                              libraryRepository.removePlaylistItem(
-                                session,
-                                playlistId: pl.id,
-                                itemId: book.id,
-                              ),
-                            );
-                          }
-                        },
-                      ),
-                  ],
-                );
-              },
-            ),
-            if (canEditCollections) ...<Widget>[
-              const Divider(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * 0.7,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
               Text(
-                l10n.libraryTabCollections,
-                style: theme.textTheme.labelLarge,
+                l10n.bookDetailAddToPlaylistOrCollection,
+                style: theme.textTheme.titleLarge,
               ),
-              StreamBuilder<List<BookCollection>>(
-                stream: libraryRepository.watchCollections(
+              const SizedBox(height: 12),
+              Text(l10n.libraryTabPlaylists, style: theme.textTheme.labelLarge),
+              StreamBuilder<List<BookPlaylist>>(
+                stream: libraryRepository.watchPlaylists(
                   session.serverId,
                   book.libraryId,
                 ),
                 builder: (context, snapshot) {
-                  final cols = snapshot.data ?? const <BookCollection>[];
-                  if (cols.isEmpty) {
+                  final playlists = snapshot.data ?? const <BookPlaylist>[];
+                  if (playlists.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(l10n.libraryNoGroups),
@@ -930,25 +898,31 @@ class _AddToListSheet extends StatelessWidget {
                   return Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      for (final col in cols)
+                      for (final pl in playlists)
                         CheckboxListTile(
-                          title: Text(col.name),
-                          value: col.books.any((b) => b.id == book.id),
+                          title: Text(pl.name),
+                          value: pl.books.any((b) => b.id == book.id),
                           onChanged: (checked) {
                             if (checked ?? false) {
                               unawaited(
-                                libraryRepository.addBookToCollection(
-                                  session,
-                                  collectionId: col.id,
-                                  bookId: book.id,
+                                _runMutation(
+                                  context,
+                                  () => libraryRepository.addPlaylistItem(
+                                    session,
+                                    playlistId: pl.id,
+                                    itemId: book.id,
+                                  ),
                                 ),
                               );
                             } else {
                               unawaited(
-                                libraryRepository.removeBookFromCollection(
-                                  session,
-                                  collectionId: col.id,
-                                  bookId: book.id,
+                                _runMutation(
+                                  context,
+                                  () => libraryRepository.removePlaylistItem(
+                                    session,
+                                    playlistId: pl.id,
+                                    itemId: book.id,
+                                  ),
                                 ),
                               );
                             }
@@ -958,8 +932,66 @@ class _AddToListSheet extends StatelessWidget {
                   );
                 },
               ),
+              if (canEditCollections) ...<Widget>[
+                const Divider(),
+                Text(
+                  l10n.libraryTabCollections,
+                  style: theme.textTheme.labelLarge,
+                ),
+                StreamBuilder<List<BookCollection>>(
+                  stream: libraryRepository.watchCollections(
+                    session.serverId,
+                    book.libraryId,
+                  ),
+                  builder: (context, snapshot) {
+                    final cols = snapshot.data ?? const <BookCollection>[];
+                    if (cols.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(l10n.libraryNoGroups),
+                      );
+                    }
+                    return Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        for (final col in cols)
+                          CheckboxListTile(
+                            title: Text(col.name),
+                            value: col.books.any((b) => b.id == book.id),
+                            onChanged: (checked) {
+                              if (checked ?? false) {
+                                unawaited(
+                                  _runMutation(
+                                    context,
+                                    () => libraryRepository.addBookToCollection(
+                                      session,
+                                      collectionId: col.id,
+                                      bookId: book.id,
+                                    ),
+                                  ),
+                                );
+                              } else {
+                                unawaited(
+                                  _runMutation(
+                                    context,
+                                    () => libraryRepository
+                                        .removeBookFromCollection(
+                                          session,
+                                          collectionId: col.id,
+                                          bookId: book.id,
+                                        ),
+                                  ),
+                                );
+                              }
+                            },
+                          ),
+                      ],
+                    );
+                  },
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

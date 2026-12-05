@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/core/network/abs_api_models.dart';
 import 'package:shelf_plus/core/network/abs_url_builder.dart';
@@ -224,6 +225,15 @@ class ServerSetupViewModel extends ChangeNotifier {
       _error = AbsApiException(
         kind: AbsApiErrorKind.invalidUrl,
         message: err.message,
+      );
+      return false;
+    } on PlatformException catch (err) {
+      if (err.code.toLowerCase().contains('cancel')) {
+        return false;
+      }
+      _error = AbsApiException(
+        kind: AbsApiErrorKind.unknown,
+        message: err.message ?? err.code,
       );
       return false;
     } on Object catch (err) {

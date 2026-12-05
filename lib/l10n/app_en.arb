@@ -1153,6 +1153,15 @@
       }
     }
   },
+  "statsLongestStreak": "Best: {count}d",
+  "@statsLongestStreak": {
+    "description": "Subtitle showing longest consecutive-day listening streak.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "statsActivityTitle": "Listening Activity",
   "@statsActivityTitle": {
     "description": "Section title above the daily listening bar chart."

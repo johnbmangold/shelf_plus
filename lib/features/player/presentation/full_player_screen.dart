@@ -97,15 +97,19 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
                   IconButton(
                     key: const Key('player_queue_button'),
                     tooltip: l10n.queueTitle,
-                    onPressed: () {
+                    onPressed: () async {
                       final queue =
                           widget.playerController.listeningQueueController!;
-                      showModalBottomSheet<void>(
+                      final nextPreview = await widget.playerController
+                          .peekNextInSeries();
+                      if (!context.mounted) return;
+                      await showModalBottomSheet<void>(
                         context: context,
                         isScrollControlled: true,
                         showDragHandle: true,
                         builder: (_) => ListeningQueueSheet(
                           queueController: queue,
+                          nextInSeriesPreview: nextPreview,
                           onPlayItem: widget.playerController.playBookById,
                         ),
                       );

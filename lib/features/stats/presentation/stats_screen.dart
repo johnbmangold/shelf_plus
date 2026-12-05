@@ -157,6 +157,9 @@ class _StatsScreenState extends State<StatsScreen> {
                             key: const Key('stats_streak_card'),
                             label: l10n.statsCurrentStreak,
                             value: l10n.statsDaysCount(stats.currentStreakDays),
+                            subtitle: l10n.statsLongestStreak(
+                              stats.longestStreakDays,
+                            ),
                             icon: Icons.local_fire_department_rounded,
                           ),
                           _StatKpiCard(
@@ -273,12 +276,14 @@ class _StatKpiCard extends StatelessWidget {
     required this.label,
     required this.value,
     required this.icon,
+    this.subtitle,
     super.key,
   });
 
   final String label;
   final String value;
   final IconData icon;
+  final String? subtitle;
 
   @override
   Widget build(BuildContext context) {
@@ -307,7 +312,22 @@ class _StatKpiCard extends StatelessWidget {
                 ),
               ],
             ),
-            Text(value, style: theme.textTheme.headlineSmall),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(value, style: theme.textTheme.headlineSmall),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: tokens.subtleMetaText,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
           ],
         ),
       ),

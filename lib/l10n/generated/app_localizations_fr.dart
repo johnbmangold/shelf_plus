@@ -759,136 +759,142 @@ class AppLocalizationsFr extends AppLocalizations {
   String get serverStatusRetry => 'Réessayer';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => 'Se connecter avec SSO';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return 'URI de redirection mobile autorisée : $uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries =>
+      'Lecture auto du livre suivant de la série';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      'Lance automatiquement le prochain livre non terminé de la série quand la file est vide.';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => 'À suivre';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => 'Vider';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => 'Votre file est vide';
 
   @override
   String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+      'Ajoutez des livres depuis leur fiche pour les écouter ensuite.';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => 'Suivant dans la série';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => 'Retirer de la file';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => 'Lire ensuite';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => 'Ajouter à la file';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => 'Ajouté en tête de file';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => 'Ajouté à la file';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => 'Narrateurs';
 
   @override
   String get libraryTabPlaylists => 'Playlists';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => 'Nouvelle playlist';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => 'Nouvelle collection';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => 'Créer une playlist';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => 'Créer une collection';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => 'Nom';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => 'Créer';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => 'Renommer';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => 'Enregistrer';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => 'Supprimer';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => 'Marquer comme terminé';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => 'Marquer comme non terminé';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => 'Marqué comme terminé';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => 'Marqué comme non terminé';
 
   @override
   String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+      'Ajouter à une playlist / collection';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => 'Statistiques d\'écoute';
 
   @override
   String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+      'Affichage de l\'activité locale hors ligne.';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => 'Temps total';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => 'Aujourd\'hui';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => 'Série actuelle';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => 'Livres terminés';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count j';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return 'Record : $count j';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => 'Activité d\'écoute';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7 j';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30 j';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => 'Sessions récentes';
+
+  @override
+  String get statsNoSessions => 'Aucune session récente.';
 }

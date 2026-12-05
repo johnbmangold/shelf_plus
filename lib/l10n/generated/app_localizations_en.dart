@@ -867,6 +867,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String statsLongestStreak(int count) {
+    return 'Best: ${count}d';
+  }
+
+  @override
   String get statsActivityTitle => 'Listening Activity';
 
   @override

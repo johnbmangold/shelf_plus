@@ -751,136 +751,142 @@ class AppLocalizationsAr extends AppLocalizations {
   String get serverStatusRetry => 'إعادة المحاولة';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => 'تسجيل الدخول عبر SSO';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return 'رابط إعادة التوجيه المسموح للتطبيق: $uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries =>
+      'تشغيل الكتاب التالي في السلسلة تلقائياً';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      'بدء الكتاب التالي غير المكتمل في السلسلة تلقائياً عند فراغ القائمة.';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => 'التالي';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => 'مسح';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => 'قائمة الانتظار فارغة';
 
   @override
   String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+      'أضف كتباً من تفاصيل الكتاب لتشغيلها تالياً.';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => 'التشغيل التلقائي للتالي في السلسلة';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => 'إزالة من القائمة';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => 'تشغيل تالياً';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => 'إضافة إلى القائمة';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => 'تمت الإضافة للتشغيل تالياً';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => 'تمت الإضافة إلى القائمة';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => 'الرواة';
 
   @override
-  String get libraryTabPlaylists => 'Playlists';
+  String get libraryTabPlaylists => 'قوائم التشغيل';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => 'قائمة تشغيل جديدة';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => 'مجموعة جديدة';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => 'إنشاء قائمة تشغيل';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => 'إنشاء مجموعة';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => 'الاسم';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => 'إنشاء';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => 'إعادة تسمية';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => 'حفظ';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => 'حذف';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => 'تحديد كمكتمل';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => 'تحديد كغير مكتمل';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => 'تم التحديد كمكتمل';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => 'تم التحديد كغير مكتمل';
 
   @override
   String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+      'إضافة إلى قائمة تشغيل / مجموعة';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => 'إحصائيات الاستماع';
 
   @override
   String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+      'عرض نشاط الاستماع المحلي أثناء عدم الاتصال.';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => 'الوقت الإجمالي';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => 'اليوم';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => 'السلسلة الحالية';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => 'الكتب المكتملة';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count ي';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return 'الأفضل: $count ي';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => 'نشاط الاستماع';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7 أيام';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30 يوماً';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => 'الجلسات الأخيرة';
+
+  @override
+  String get statsNoSessions => 'لا توجد جلسات استماع حديثة بعد.';
 }

@@ -1503,4 +1503,12 @@ class AppDatabase extends _$AppDatabase {
             .get();
     return rows.length;
   }
+
+  /// Returns a map of `itemId -> title` for cached library items on [serverId].
+  Future<Map<String, String>> getLibraryItemTitles(String serverId) async {
+    final rows = await (select(
+      libraryItems,
+    )..where((tbl) => tbl.serverId.equals(serverId))).get();
+    return <String, String>{for (final row in rows) row.id: row.title};
+  }
 }

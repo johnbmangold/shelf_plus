@@ -736,136 +736,138 @@ class AppLocalizationsJa extends AppLocalizations {
   String get serverStatusRetry => '再試行';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => 'SSOでサインイン';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return '許可されたモバイルリダイレクトURI: $uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries => 'シリーズの次の本を自動再生';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      'キューが空のとき、シリーズの次の未完了の本を自動的に再生します。';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => '次に再生';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => 'クリア';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => 'キューは空です';
 
   @override
-  String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+  String get queueEmptySubtitle => '本の詳細から次に再生する本を追加してください。';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => 'シリーズの次の本';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => 'キューから削除';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => '次に再生';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => 'キューに追加';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => '次に再生に追加しました';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => 'キューに追加しました';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => 'ナレーター';
 
   @override
-  String get libraryTabPlaylists => 'Playlists';
+  String get libraryTabPlaylists => 'プレイリスト';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => '新規プレイリスト';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => '新規コレクション';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => 'プレイリストを作成';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => 'コレクションを作成';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => '名前';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => '作成';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => '名前を変更';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => '保存';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => '削除';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => '完了にする';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => '未完了にする';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => '完了にしました';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => '未完了にしました';
 
   @override
-  String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+  String get bookDetailAddToPlaylistOrCollection => 'プレイリスト / コレクションに追加';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => '再生統計';
 
   @override
-  String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+  String get statsOfflineNotice => 'オフラインのためローカルの再生履歴を表示しています。';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => '合計時間';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => '今日';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => '連続日数';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => '完了した本';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count日';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return '最長: $count日';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => '再生アクティビティ';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7日';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30日';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => '最近のセッション';
+
+  @override
+  String get statsNoSessions => '最近のセッションはまだありません。';
 }

@@ -734,136 +734,138 @@ class AppLocalizationsKo extends AppLocalizations {
   String get serverStatusRetry => '다시 시도';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => 'SSO로 로그인';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return '허용된 모바일 리디렉션 URI: $uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries => '시리즈의 다음 책 자동 재생';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      '대기열이 비어 있으면 시리즈의 다음 미완료 책을 자동으로 재생합니다.';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => '다음 재생';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => '지우기';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => '대기열이 비어 있습니다';
 
   @override
-  String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+  String get queueEmptySubtitle => '책 상세 정보에서 다음에 재생할 책을 추가하세요.';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => '시리즈의 다음 책';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => '대기열에서 제거';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => '다음에 재생';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => '대기열에 추가';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => '다음 재생에 추가됨';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => '대기열에 추가됨';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => '낭독자';
 
   @override
-  String get libraryTabPlaylists => 'Playlists';
+  String get libraryTabPlaylists => '재생목록';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => '새 재생목록';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => '새 컬렉션';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => '재생목록 만들기';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => '컬렉션 만들기';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => '이름';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => '만들기';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => '이름 변경';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => '저장';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => '삭제';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => '완료로 표시';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => '미완료로 표시';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => '완료로 표시됨';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => '미완료로 표시됨';
 
   @override
-  String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+  String get bookDetailAddToPlaylistOrCollection => '재생목록 / 컬렉션에 추가';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => '청취 통계';
 
   @override
-  String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+  String get statsOfflineNotice => '오프라인 상태에서 로컬 청취 활동을 표시합니다.';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => '총 시간';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => '오늘';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => '현재 연속 기록';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => '완료한 책';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count일';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return '최고: $count일';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => '청취 활동';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7일';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30일';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => '최근 세션';
+
+  @override
+  String get statsNoSessions => '최근 청취 세션이 아직 없습니다.';
 }

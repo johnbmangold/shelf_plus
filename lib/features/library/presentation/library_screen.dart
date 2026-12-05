@@ -363,45 +363,54 @@ class _LibraryScreenState extends State<LibraryScreen> {
     return null;
   }
 
+  Future<void> _confirmAndDelete({
+    required String name,
+    required Future<void> Function() onDelete,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.libraryDeleteAction),
+        content: Text(name),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.settingsCancel),
+          ),
+          FilledButton(
+            key: const Key('library_confirm_delete_button'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.libraryDeleteAction),
+          ),
+        ],
+      ),
+    );
+    if (!(confirmed ?? false) || !mounted) return;
+    try {
+      await onDelete();
+    } on Object catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err.toString())));
+    }
+  }
+
   Future<void> _showNameDialog({
     required String title,
     required String confirmLabel,
     required Future<void> Function(String name) onSubmit,
     String initialValue = '',
   }) async {
-    final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController(text: initialValue);
     final submitted = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          key: const Key('library_name_dialog_field'),
-          controller: controller,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: l10n.libraryNameLabel,
-            border: const OutlineInputBorder(),
-          ),
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.settingsCancel),
-          ),
-          FilledButton(
-            key: const Key('library_name_dialog_confirm'),
-            onPressed: () {
-              final trimmed = controller.text.trim();
-              if (trimmed.isEmpty) return;
-              Navigator.of(dialogContext).pop(trimmed);
-            },
-            child: Text(confirmLabel),
-          ),
-        ],
+      builder: (_) => _NameInputDialog(
+        title: title,
+        confirmLabel: confirmLabel,
+        initialValue: initialValue,
       ),
     );
-    controller.dispose();
     if (submitted == null || submitted.isEmpty || !mounted) return;
     try {
       await onSubmit(submitted);
@@ -567,7 +576,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                               ),
                             );
                           } else if (action == 'delete') {
-                            unawaited(vm.deleteCollection(col.id));
+                            unawaited(
+                              _confirmAndDelete(
+                                name: col.name,
+                                onDelete: () => vm.deleteCollection(col.id),
+                              ),
+                            );
                           }
                         },
                         itemBuilder: (context) => <PopupMenuEntry<String>>[
@@ -621,7 +635,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
                         ),
                       );
                     } else if (action == 'delete') {
-                      unawaited(vm.deletePlaylist(playlist.id));
+                      unawaited(
+                        _confirmAndDelete(
+                          name: playlist.name,
+                          onDelete: () => vm.deletePlaylist(playlist.id),
+                        ),
+                      );
                     }
                   },
                   itemBuilder: (context) => <PopupMenuEntry<String>>[
@@ -641,6 +660,65 @@ class _LibraryScreenState extends State<LibraryScreen> {
           },
         );
     }
+  }
+}
+
+class _NameInputDialog extends StatefulWidget {
+  const new({
+    required this.title,
+    required this.confirmLabel,
+    required this.initialValue,
+  });
+
+  final String title;
+  final String confirmLabel;
+  final String initialValue;
+
+  @override
+  State<_NameInputDialog> createState() => _NameInputDialogState();
+}
+
+class _NameInputDialogState extends State<_NameInputDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialValue,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: const Key('library_name_dialog_field'),
+        controller: _controller,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: l10n.libraryNameLabel,
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.settingsCancel),
+        ),
+        FilledButton(
+          key: const Key('library_name_dialog_confirm'),
+          onPressed: () {
+            final trimmed = _controller.text.trim();
+            if (trimmed.isEmpty) return;
+            Navigator.of(context).pop(trimmed);
+          },
+          child: Text(widget.confirmLabel),
+        ),
+      ],
+    );
   }
 }
 

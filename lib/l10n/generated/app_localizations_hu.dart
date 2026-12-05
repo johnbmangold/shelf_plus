@@ -755,136 +755,141 @@ class AppLocalizationsHu extends AppLocalizations {
   String get serverStatusRetry => 'Újra';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => 'Bejelentkezés SSO-val';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return 'Engedélyezett mobil átirányítási URI: $uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries =>
+      'Sorozat következő könyvének automatikus lejátszása';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      'Üres várólista esetén automatikusan elindítja a sorozat következő befejezetlen könyvét.';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => 'Következő';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => 'Törlés';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => 'A várólista üres';
 
   @override
-  String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+  String get queueEmptySubtitle => 'Adj hozzá könyveket a könyv adatlapjáról.';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => 'Következő a sorozatban';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => 'Eltávolítás a várólistáról';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => 'Lejátszás következőként';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => 'Hozzáadás a várólistához';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => 'Hozzáadva következőként';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => 'Hozzáadva a várólistához';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => 'Felolvasók';
 
   @override
-  String get libraryTabPlaylists => 'Playlists';
+  String get libraryTabPlaylists => 'Lejátszási listák';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => 'Új lista';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => 'Új gyűjtemény';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => 'Lejátszási lista létrehozása';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => 'Gyűjtemény létrehozása';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => 'Név';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => 'Létrehozás';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => 'Átnevezés';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => 'Mentés';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => 'Törlés';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => 'Megjelölés befejezettként';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => 'Megjelölés befejezetlenként';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => 'Befejezettként megjelölve';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => 'Befejezetlenként megjelölve';
 
   @override
   String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+      'Hozzáadás listához / gyűjteményhez';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => 'Hallgatási statisztikák';
 
   @override
   String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+      'Helyi hallgatási aktivitás megjelenítése offline módban.';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => 'Összes idő';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => 'Ma';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => 'Aktuális sorozat';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => 'Befejezett könyvek';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count nap';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return 'Legjobb: $count nap';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => 'Hallgatási aktivitás';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7 nap';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30 nap';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => 'Legutóbbi munkamenetek';
+
+  @override
+  String get statsNoSessions => 'Még nincsenek legutóbbi munkamenetek.';
 }

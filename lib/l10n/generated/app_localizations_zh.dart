@@ -724,136 +724,138 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverStatusRetry => '重试';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => '使用 SSO 登录';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return '允许的移动端重定向 URI：$uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries => '自动播放系列下一本';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      '当队列为空时，自动开始播放同系列中下一本未听完的书。';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => '接下来播放';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => '清空';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => '播放队列为空';
 
   @override
-  String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+  String get queueEmptySubtitle => '从书籍详情添加接下来要播放的书籍。';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => '系列下一本';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => '从队列移除';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => '下一首播放';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => '添加到队列';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => '已添加到接下来播放';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => '已添加到队列';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => '演播者';
 
   @override
-  String get libraryTabPlaylists => 'Playlists';
+  String get libraryTabPlaylists => '播放列表';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => '新建播放列表';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => '新建合集';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => '创建播放列表';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => '创建合集';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => '名称';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => '创建';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => '重命名';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => '保存';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => '删除';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => '标记为已完成';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => '标记为未完成';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => '已标记为已完成';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => '已标记为未完成';
 
   @override
-  String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+  String get bookDetailAddToPlaylistOrCollection => '添加到播放列表 / 合集';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => '收听统计';
 
   @override
-  String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+  String get statsOfflineNotice => '离线状态下显示本地收听活动。';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => '总时长';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => '今日';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => '当前连续';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => '已完成书籍';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count天';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return '最长：$count天';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => '收听活动';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7天';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30天';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => '最近收听';
+
+  @override
+  String get statsNoSessions => '暂无最近收听记录。';
 }

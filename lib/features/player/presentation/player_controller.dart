@@ -1261,6 +1261,24 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// Returns the next unfinished book in the active book's series when
+  /// auto-play next in series is enabled, or `null` otherwise.
+  Future<BookSummary?> peekNextInSeries() async {
+    final session = _authController.session;
+    final book = _activeBook;
+    if (_disposed ||
+        session == null ||
+        book == null ||
+        !(_playbackPreferences?.autoPlayNextInSeries ?? false) ||
+        _libraryRepository == null) {
+      return null;
+    }
+    final libraryBooks = await _libraryRepository
+        .watchBooks(session.serverId, libraryId: book.libraryId)
+        .first;
+    return LibraryCatalogHelpers.findNextInSeries(book, libraryBooks);
+  }
+
   Future<void> _handlePlaybackCompleted() async {
     if (_disposed || !hasActiveBook) return;
     final session = _authController.session;
@@ -1275,21 +1293,15 @@ class PlayerController extends ChangeNotifier {
     );
     await syncProgressNow(wasPlaying: true);
 
-    if (_disposed || _sleepTimer.isFadeOrGraceActive) {
+    if (_disposed ||
+        _sleepTimer.isFadeOrGraceActive ||
+        _sleepTimer.endOfChapterMode) {
       return;
     }
 
     var nextItemId = await _listeningQueueController?.popNext();
-    if (nextItemId == null &&
-        (_playbackPreferences?.autoPlayNextInSeries ?? false) &&
-        _libraryRepository != null) {
-      final libraryBooks = await _libraryRepository
-          .watchBooks(session.serverId, libraryId: book.libraryId)
-          .first;
-      final nextInSeries = LibraryCatalogHelpers.findNextInSeries(
-        book,
-        libraryBooks,
-      );
+    if (nextItemId == null) {
+      final nextInSeries = await peekNextInSeries();
       nextItemId = nextInSeries?.id;
     }
 

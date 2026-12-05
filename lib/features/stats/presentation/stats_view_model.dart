@@ -69,13 +69,8 @@ class StatsViewModel extends ChangeNotifier {
         final history = await _database.getPlaybackHistoryForServer(
           _session.serverId,
         );
-        final items = await _database
-            .watchItemsWithProgress(_session.serverId)
-            .first;
+        final titles = await _database.getLibraryItemTitles(_session.serverId);
         if (_disposed) return;
-        final titles = <String, String>{
-          for (final row in items) row.item.id: row.item.title,
-        };
         _stats = ListeningStatsCalculator.fromLocalFallback(
           history: history,
           titlesByItemId: titles,

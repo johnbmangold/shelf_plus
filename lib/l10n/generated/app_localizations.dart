@@ -1676,6 +1676,12 @@ abstract class AppLocalizations {
   /// **'{count}d'**
   String statsDaysCount(int count);
 
+  /// Subtitle showing longest consecutive-day listening streak.
+  ///
+  /// In en, this message translates to:
+  /// **'Best: {count}d'**
+  String statsLongestStreak(int count);
+
   /// Section title above the daily listening bar chart.
   ///
   /// In en, this message translates to:

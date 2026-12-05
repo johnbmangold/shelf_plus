@@ -751,136 +751,142 @@ class AppLocalizationsHi extends AppLocalizations {
   String get serverStatusRetry => 'पुनः प्रयास करें';
 
   @override
-  String get loginWithSso => 'Sign in with SSO';
+  String get loginWithSso => 'SSO से साइन इन करें';
 
   @override
   String loginOidcRedirectHint(String uri) {
-    return 'Allowed mobile redirect URI: $uri';
+    return 'अनुमत मोबाइल रीडायरेक्ट URI: $uri';
   }
 
   @override
-  String get settingsAutoPlayNextInSeries => 'Auto-play next book in series';
+  String get settingsAutoPlayNextInSeries =>
+      'श्रृंखला की अगली पुस्तक स्वतः चलाएं';
 
   @override
   String get settingsAutoPlayNextInSeriesSubtitle =>
-      'Automatically start the next unfinished book in the series when the queue is empty.';
+      'कतार खाली होने पर श्रृंखला की अगली अधूरी पुस्तक स्वतः शुरू करें।';
 
   @override
-  String get queueTitle => 'Up Next';
+  String get queueTitle => 'अगला';
 
   @override
-  String get queueClear => 'Clear';
+  String get queueClear => 'साफ़ करें';
 
   @override
-  String get queueEmptyTitle => 'Your queue is empty';
+  String get queueEmptyTitle => 'आपकी कतार खाली है';
 
   @override
   String get queueEmptySubtitle =>
-      'Add books from Book Details to play them next.';
+      'अगला चलाने के लिए पुस्तक विवरण से पुस्तकें जोड़ें।';
 
   @override
-  String get queueAutoPlayNextLabel => 'Auto-play next in series';
+  String get queueAutoPlayNextLabel => 'श्रृंखला में अगला';
 
   @override
-  String get queueRemoveTooltip => 'Remove from queue';
+  String get queueRemoveTooltip => 'कतार से हटाएं';
 
   @override
-  String get queuePlayNext => 'Play Next';
+  String get queuePlayNext => 'अगला चलाएं';
 
   @override
-  String get queueAddToQueue => 'Add to Queue';
+  String get queueAddToQueue => 'कतार में जोड़ें';
 
   @override
-  String get queueAddedNext => 'Added to play next';
+  String get queueAddedNext => 'अगला चलाने के लिए जोड़ा गया';
 
   @override
-  String get queueAddedLast => 'Added to queue';
+  String get queueAddedLast => 'कतार में जोड़ा गया';
 
   @override
-  String get libraryTabNarrators => 'Narrators';
+  String get libraryTabNarrators => 'वाचक';
 
   @override
-  String get libraryTabPlaylists => 'Playlists';
+  String get libraryTabPlaylists => 'प्लेलिस्ट';
 
   @override
-  String get libraryNewPlaylist => 'New Playlist';
+  String get libraryNewPlaylist => 'नई प्लेलिस्ट';
 
   @override
-  String get libraryNewCollection => 'New Collection';
+  String get libraryNewCollection => 'नया संग्रह';
 
   @override
-  String get libraryCreatePlaylistTitle => 'Create Playlist';
+  String get libraryCreatePlaylistTitle => 'प्लेलिस्ट बनाएं';
 
   @override
-  String get libraryCreateCollectionTitle => 'Create Collection';
+  String get libraryCreateCollectionTitle => 'संग्रह बनाएं';
 
   @override
-  String get libraryNameLabel => 'Name';
+  String get libraryNameLabel => 'नाम';
 
   @override
-  String get libraryCreateAction => 'Create';
+  String get libraryCreateAction => 'बनाएं';
 
   @override
-  String get libraryRenameAction => 'Rename';
+  String get libraryRenameAction => 'नाम बदलें';
 
   @override
-  String get librarySaveAction => 'Save';
+  String get librarySaveAction => 'सहेजें';
 
   @override
-  String get libraryDeleteAction => 'Delete';
+  String get libraryDeleteAction => 'हटाएं';
 
   @override
-  String get bookDetailMarkFinished => 'Mark as Finished';
+  String get bookDetailMarkFinished => 'पूर्ण चिह्नित करें';
 
   @override
-  String get bookDetailMarkUnfinished => 'Mark as Unfinished';
+  String get bookDetailMarkUnfinished => 'अपूर्ण चिह्नित करें';
 
   @override
-  String get bookDetailMarkedFinished => 'Marked as finished';
+  String get bookDetailMarkedFinished => 'पूर्ण चिह्नित किया गया';
 
   @override
-  String get bookDetailMarkedUnfinished => 'Marked as unfinished';
+  String get bookDetailMarkedUnfinished => 'अपूर्ण चिह्नित किया गया';
 
   @override
   String get bookDetailAddToPlaylistOrCollection =>
-      'Add to Playlist / Collection';
+      'प्लेलिस्ट / संग्रह में जोड़ें';
 
   @override
-  String get statsTitle => 'Listening Stats';
+  String get statsTitle => 'सुनने के आंकड़े';
 
   @override
   String get statsOfflineNotice =>
-      'Showing local listening activity while offline.';
+      'ऑफ़लाइन होने पर स्थानीय गतिविधि दिखाई जा रही है।';
 
   @override
-  String get statsTotalTime => 'Total Time';
+  String get statsTotalTime => 'कुल समय';
 
   @override
-  String get statsToday => 'Today';
+  String get statsToday => 'आज';
 
   @override
-  String get statsCurrentStreak => 'Current Streak';
+  String get statsCurrentStreak => 'वर्तमान क्रम';
 
   @override
-  String get statsBooksFinished => 'Books Finished';
+  String get statsBooksFinished => 'पूर्ण पुस्तकें';
 
   @override
   String statsDaysCount(int count) {
-    return '${count}d';
+    return '$count दिन';
   }
 
   @override
-  String get statsActivityTitle => 'Listening Activity';
+  String statsLongestStreak(int count) {
+    return 'सर्वश्रेष्ठ: $count दिन';
+  }
 
   @override
-  String get statsRange7Days => '7d';
+  String get statsActivityTitle => 'सुनने की गतिविधि';
 
   @override
-  String get statsRange30Days => '30d';
+  String get statsRange7Days => '7 दिन';
 
   @override
-  String get statsRecentSessions => 'Recent Sessions';
+  String get statsRange30Days => '30 दिन';
 
   @override
-  String get statsNoSessions => 'No recent listening sessions yet.';
+  String get statsRecentSessions => 'हाल के सत्र';
+
+  @override
+  String get statsNoSessions => 'अभी तक कोई हालिया सत्र नहीं।';
 }
