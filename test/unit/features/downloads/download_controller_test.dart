@@ -181,5 +181,48 @@ void main() {
         check(paused?.status).equals(DownloadStatus.completed.name);
       },
     );
+
+    test(
+      'rejects 0-byte local files and recovers interrupted downloading tasks',
+      () async {
+        await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        final tracks = await downloadController.resolveLocalTracks(
+          'srv-1',
+          'item-1',
+        );
+        check(tracks).isNotNull();
+
+        // Truncate first track to 0 bytes -> resolveLocalTracks returns null.
+        File(tracks!.first.localPath).writeAsBytesSync(const <int>[]);
+        check(await downloadController.resolveLocalTracks('srv-1', 'item-1'))
+            .isNull;
+
+        // Pre-seed a stuck 'downloading' row and verify a fresh controller
+        // recovers it automatically.
+        await db.upsertDownloadTask(
+          DownloadTasksCompanion.insert(
+            serverId: 'srv-1',
+            libraryItemId: 'item-1',
+            status: DownloadStatus.downloading.name,
+            createdAtMs: 1,
+            updatedAtMs: 1,
+          ),
+        );
+        final recovered = DownloadController(
+          apiClient: apiClient,
+          database: db,
+          authController: authController,
+          connectivityService: connectivity,
+          transport: DioDownloadTransport(apiClient.authenticatedDio),
+          logger: AppLogger(forwardToDeveloperLog: false),
+          getDownloadsRoot: () async => tempRoot,
+        );
+        addTearDown(recovered.dispose);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        final task = await db.getDownloadTask('srv-1', 'item-1');
+        check(task?.status).equals(DownloadStatus.completed.name);
+      },
+    );
   });
 }

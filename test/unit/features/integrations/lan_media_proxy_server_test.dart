@@ -98,5 +98,53 @@ void main() {
       check(capturedAuth).equals('Bearer secret-tok');
       check(capturedCf).equals('cf-id-123');
     });
+
+    test(
+      'handles concurrent start, 0-byte files, suffix ranges, and HEAD',
+      () async {
+        final results = await Future.wait<bool>(<Future<bool>>[
+          proxy.start(),
+          proxy.start(),
+        ]);
+        check(results).deepEquals(<bool>[true, true]);
+
+        final tempDir = Directory.systemTemp.createTempSync('proxy_edge_');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+
+        final emptyFile = File('${tempDir.path}/empty.m4b')..createSync();
+        final emptyUri = await proxy.registerLocalFile(
+          emptyFile.path,
+          contentType: 'audio/mp4',
+        );
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+
+        final emptyRes = await (await client.getUrl(emptyUri!)).close();
+        check(emptyRes.statusCode).equals(HttpStatus.ok);
+        check(emptyRes.contentLength).equals(0);
+        await emptyRes.drain<void>();
+
+        final dataFile = File('${tempDir.path}/sample.m4b')
+          ..writeAsStringSync('0123456789');
+        final dataUri = await proxy.registerLocalFile(
+          dataFile.path,
+          contentType: 'audio/mp4',
+        );
+
+        // Suffix byte range bytes=-4 returns last 4 bytes ("6789").
+        final suffixReq = await client.getUrl(dataUri!);
+        suffixReq.headers.set(HttpHeaders.rangeHeader, 'bytes=-4');
+        final suffixRes = await suffixReq.close();
+        check(suffixRes.statusCode).equals(HttpStatus.partialContent);
+        check(await utf8.decodeStream(suffixRes)).equals('6789');
+
+        // HEAD request returns headers with empty body.
+        final headReq = await client.openUrl('HEAD', dataUri);
+        final headRes = await headReq.close();
+        check(headRes.statusCode).equals(HttpStatus.ok);
+        check(headRes.contentLength).equals(10);
+        check(await utf8.decodeStream(headRes)).equals('');
+      },
+    );
   });
 }
