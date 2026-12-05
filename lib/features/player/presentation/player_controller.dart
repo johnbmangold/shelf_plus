@@ -148,6 +148,10 @@ class PlayerController extends ChangeNotifier {
   ColorScheme? _dynamicLightScheme;
   ColorScheme? _dynamicDarkScheme;
   Map<String, String> _activeHeaders = const <String, String>{};
+  int _playGeneration = 0;
+  bool _internalPlayPauseInFlight = false;
+  bool _wasEnginePlaying = false;
+  AudioPlaybackStatus _lastEngineStatus = AudioPlaybackStatus.idle;
   bool _disposed = false;
 
   /// Active sleep timer controller.
@@ -307,8 +311,17 @@ class PlayerController extends ChangeNotifier {
       return;
     }
 
+    final generation = ++_playGeneration;
+    _stopSyncTimer();
     await _closeActiveServerSession();
     await _sleepTimer.cancel();
+    _internalPlayPauseInFlight = true;
+    try {
+      await _engine.stop();
+    } finally {
+      _internalPlayPauseInFlight = false;
+    }
+    if (_disposed || generation != _playGeneration) return;
 
     _isStarting = true;
     _errorMessage = null;
@@ -316,6 +329,7 @@ class PlayerController extends ChangeNotifier {
     _pausedAt = null;
     _activeBook = book;
     _activeServerId = session.serverId;
+    _mapper = BookTimelineMapper(const <TrackSegment>[]);
     if (chapters.isNotEmpty) {
       _chapters = chapters;
     } else {
@@ -327,9 +341,14 @@ class PlayerController extends ChangeNotifier {
     notifyListeners();
 
     await _bindItemStreams(session.serverId, book.id);
+    if (_disposed || generation != _playGeneration) return;
+
+    AbsPlaybackSessionDto? openedRemoteSession;
+    var openedRemotePositionSec = _lastKnownPositionSec;
 
     try {
       final headers = await _credentialsStore.loadActiveRequestHeaders();
+      if (_disposed || generation != _playGeneration) return;
       _activeHeaders = headers;
       final deviceId = _deviceId ??= _deviceIdGenerator();
       final coverUrl = book.hasCover
@@ -339,13 +358,16 @@ class PlayerController extends ChangeNotifier {
             )
           : null;
       if (coverUrl != null) {
-        unawaited(_extractDynamicSchemes(coverUrl, headers));
+        unawaited(
+          _extractDynamicSchemes(coverUrl, headers, expectedBookId: book.id),
+        );
       }
 
       final localTracks = await _downloadController?.resolveLocalTracks(
         session.serverId,
         book.id,
       );
+      if (_disposed || generation != _playGeneration) return;
       if (localTracks != null && localTracks.isNotEmpty) {
         final orderedLocalTracks = List<DownloadedTrack>.from(localTracks)
           ..sort((a, b) {
@@ -413,13 +435,21 @@ class PlayerController extends ChangeNotifier {
           initialTrackIndex: target.trackIndex,
           initialTrackPosition: target.trackPosition,
         );
+        if (_disposed || generation != _playGeneration) return;
         _mapper = mapper;
         _activeSession = playbackSession;
         _lastKnownPositionSec = initialResumeSec;
         _localSessionStartSec = initialResumeSec;
         _localSessionStartedAtMs = _now().toUtc().millisecondsSinceEpoch;
         _lastSyncAt = _now();
-        await _engine.play();
+        await _applyBookSpeed(session.serverId, book.id);
+        if (_disposed || generation != _playGeneration) return;
+        _internalPlayPauseInFlight = true;
+        try {
+          await _engine.play();
+        } finally {
+          _internalPlayPauseInFlight = false;
+        }
         _startSyncTimer();
         await _recordHistory(
           serverId: session.serverId,
@@ -440,11 +470,23 @@ class PlayerController extends ChangeNotifier {
         itemId: book.id,
         deviceId: deviceId,
       );
+      openedRemoteSession = playbackSession;
 
       final initialResumeSec =
           startPositionSec ??
           book.progress?.positionSec ??
           playbackSession.currentTimeSec;
+      openedRemotePositionSec = initialResumeSec;
+
+      if (_disposed || generation != _playGeneration) {
+        await _safeCloseSession(
+          baseUrl: session.baseUrl,
+          playbackSession: playbackSession,
+          currentTimeSec: initialResumeSec,
+        );
+        openedRemoteSession = null;
+        return;
+      }
 
       try {
         await _loadSessionIntoEngine(
@@ -468,6 +510,8 @@ class PlayerController extends ChangeNotifier {
           playbackSession: playbackSession,
           currentTimeSec: initialResumeSec,
         );
+        openedRemoteSession = null;
+        if (_disposed || generation != _playGeneration) return;
         playbackSession = await _apiClient.startPlaybackSession(
           baseUrl: session.baseUrl,
           itemId: book.id,
@@ -475,6 +519,16 @@ class PlayerController extends ChangeNotifier {
           forceDirectPlay: false,
           forceTranscode: true,
         );
+        openedRemoteSession = playbackSession;
+        if (_disposed || generation != _playGeneration) {
+          await _safeCloseSession(
+            baseUrl: session.baseUrl,
+            playbackSession: playbackSession,
+            currentTimeSec: initialResumeSec,
+          );
+          openedRemoteSession = null;
+          return;
+        }
         await _loadSessionIntoEngine(
           playbackSession: playbackSession,
           book: book,
@@ -485,18 +539,29 @@ class PlayerController extends ChangeNotifier {
         );
       }
 
+      if (_disposed || generation != _playGeneration) {
+        await _safeCloseSession(
+          baseUrl: session.baseUrl,
+          playbackSession: playbackSession,
+          currentTimeSec: initialResumeSec,
+        );
+        openedRemoteSession = null;
+        return;
+      }
+
       _activeSession = playbackSession;
+      openedRemoteSession = null;
       _socketService.registerSelfSessionId(playbackSession.sessionId);
       _lastKnownPositionSec = initialResumeSec;
       _lastSyncAt = _now();
-      if (_playbackPreferences != null) {
-        final targetSpeed = await _playbackPreferences.resolveSpeedForBook(
-          session.serverId,
-          book.id,
-        );
-        await _engine.setSpeed(targetSpeed);
+      await _applyBookSpeed(session.serverId, book.id);
+      if (_disposed || generation != _playGeneration) return;
+      _internalPlayPauseInFlight = true;
+      try {
+        await _engine.play();
+      } finally {
+        _internalPlayPauseInFlight = false;
       }
-      await _engine.play();
       _startSyncTimer();
 
       await _recordHistory(
@@ -511,19 +576,30 @@ class PlayerController extends ChangeNotifier {
         positionSec: _lastKnownPositionSec,
       );
     } on Object catch (err, stackTrace) {
-      _logger.warning(
-        'Unable to start playback for ${book.id}',
-        scope: 'player',
-        error: err,
-        stackTrace: stackTrace,
-      );
-      _errorMessage = err is AbsApiException && err.message != null
-          ? err.message
-          : 'Could not start audio playback.';
+      if (openedRemoteSession != null) {
+        await _safeCloseSession(
+          baseUrl: session.baseUrl,
+          playbackSession: openedRemoteSession,
+          currentTimeSec: openedRemotePositionSec,
+        );
+      }
+      if (generation == _playGeneration) {
+        _logger.warning(
+          'Unable to start playback for ${book.id}',
+          scope: 'player',
+          error: err,
+          stackTrace: stackTrace,
+        );
+        _errorMessage = err is AbsApiException && err.message != null
+            ? err.message
+            : 'Could not start audio playback.';
+      }
     } finally {
-      _isStarting = false;
-      if (!_disposed) {
-        notifyListeners();
+      if (generation == _playGeneration) {
+        _isStarting = false;
+        if (!_disposed) {
+          notifyListeners();
+        }
       }
     }
   }
@@ -619,7 +695,12 @@ class PlayerController extends ChangeNotifier {
     }
 
     _lastSyncAt = _now();
-    await _engine.play();
+    _internalPlayPauseInFlight = true;
+    try {
+      await _engine.play();
+    } finally {
+      _internalPlayPauseInFlight = false;
+    }
     _startSyncTimer();
     _syncHomeWidget(force: true);
     notifyListeners();
@@ -630,7 +711,12 @@ class PlayerController extends ChangeNotifier {
     if (!hasActiveBook || isPlaying) return;
     _pausedAt = null;
     _lastSyncAt = _now();
-    await _engine.play();
+    _internalPlayPauseInFlight = true;
+    try {
+      await _engine.play();
+    } finally {
+      _internalPlayPauseInFlight = false;
+    }
     _startSyncTimer();
     _syncHomeWidget(force: true);
     notifyListeners();
@@ -639,9 +725,15 @@ class PlayerController extends ChangeNotifier {
   /// Pauses playback, updates local progress, and syncs immediately to server.
   Future<void> pause() async {
     if (!hasActiveBook) return;
+    final wasPlaying = isPlaying;
     _pausedAt ??= _now();
     _stopSyncTimer();
-    await _engine.pause();
+    _internalPlayPauseInFlight = true;
+    try {
+      await _engine.pause();
+    } finally {
+      _internalPlayPauseInFlight = false;
+    }
     final pos = positionSec;
     _lastKnownPositionSec = pos;
     final session = _authController.session;
@@ -658,7 +750,7 @@ class PlayerController extends ChangeNotifier {
         positionSec: pos,
         reason: 'pause',
       );
-      await syncProgressNow();
+      await syncProgressNow(wasPlaying: wasPlaying);
     }
     notifyListeners();
   }
@@ -897,8 +989,27 @@ class PlayerController extends ChangeNotifier {
   Future<void> jumpToHistory(PlaybackHistoryEntry entry) =>
       seekToBookPosition(entry.positionSec);
 
+  /// Persists the active book's current listening position immediately when the
+  /// app moves into the background or becomes inactive.
+  Future<void> persistProgressOnBackground() async {
+    if (_disposed || !hasActiveBook) return;
+    final session = _authController.session;
+    final book = _activeBook;
+    if (session == null || book == null) return;
+    final pos = positionSec;
+    _lastKnownPositionSec = pos;
+    await _persistLocalProgress(
+      serverId: session.serverId,
+      itemId: book.id,
+      positionSec: pos,
+    );
+    if (_activeSession != null && isPlaying) {
+      await syncProgressNow();
+    }
+  }
+
   /// Syncs the active session's current position to the ABS server.
-  Future<void> syncProgressNow() async {
+  Future<void> syncProgressNow({bool? wasPlaying}) async {
     final session = _authController.session;
     final playbackSession = _activeSession;
     final book = _activeBook;
@@ -907,7 +1018,8 @@ class PlayerController extends ChangeNotifier {
     final now = _now();
     final last = _lastSyncAt ?? now;
     _lastSyncAt = now;
-    final elapsedSec = isPlaying
+    final effectivelyPlaying = wasPlaying ?? isPlaying;
+    final elapsedSec = effectivelyPlaying
         ? (now.difference(last).inMilliseconds / 1000.0)
         : 0.0;
     final pos = positionSec;
@@ -915,6 +1027,11 @@ class PlayerController extends ChangeNotifier {
     final finished = dur > 0 && pos >= dur - 1;
 
     if (playbackSession.playMethod == AbsPlayMethod.local) {
+      await _persistLocalProgress(
+        serverId: session.serverId,
+        itemId: book.id,
+        positionSec: pos,
+      );
       await _offlineSyncController?.enqueueLocalSession(
         itemId: book.id,
         startTimeSec: _localSessionStartSec,
@@ -953,6 +1070,11 @@ class PlayerController extends ChangeNotifier {
         error: err,
         stackTrace: stackTrace,
       );
+      await _persistLocalProgress(
+        serverId: session.serverId,
+        itemId: book.id,
+        positionSec: pos,
+      );
       await _offlineSyncController?.enqueueProgressSync(
         itemId: book.id,
         currentTimeSec: pos,
@@ -964,13 +1086,19 @@ class PlayerController extends ChangeNotifier {
 
   /// Stops playback, closes the server session, and clears active book state.
   Future<void> stopAndClose() async {
+    _playGeneration++;
     _stopSyncTimer();
     await _sleepTimer.cancel();
     if (_activeBook != null && _activeSession != null) {
       await syncProgressNow();
     }
     await _closeActiveServerSession();
-    await _engine.stop();
+    _internalPlayPauseInFlight = true;
+    try {
+      await _engine.stop();
+    } finally {
+      _internalPlayPauseInFlight = false;
+    }
     await _cancelItemStreams();
     _activeBook = null;
     _activeServerId = null;
@@ -988,6 +1116,11 @@ class PlayerController extends ChangeNotifier {
 
   void _onEngineState(AudioEngineState state) {
     if (_disposed) return;
+    final previousPlaying = _wasEnginePlaying;
+    final previousStatus = _lastEngineStatus;
+    _wasEnginePlaying = state.playing;
+    _lastEngineStatus = state.status;
+
     if (_mapper.segments.isNotEmpty &&
         state.status != AudioPlaybackStatus.idle &&
         state.status != AudioPlaybackStatus.loading) {
@@ -996,12 +1129,113 @@ class PlayerController extends ChangeNotifier {
         trackPosition: state.trackPosition,
       );
     }
+
+    if (hasActiveBook &&
+        state.status == AudioPlaybackStatus.completed &&
+        previousStatus != AudioPlaybackStatus.completed) {
+      _stopSyncTimer();
+      final total = durationSec;
+      if (total > 0) {
+        _lastKnownPositionSec = total;
+      }
+      unawaited(_handlePlaybackCompleted());
+    } else if (!_internalPlayPauseInFlight && !_isStarting && hasActiveBook) {
+      if (previousPlaying &&
+          !state.playing &&
+          state.status != AudioPlaybackStatus.completed) {
+        _pausedAt ??= _now();
+        _stopSyncTimer();
+        unawaited(_handleExternalPause());
+      } else if (!previousPlaying && state.playing) {
+        _lastSyncAt = _now();
+        _startSyncTimer();
+        if (_pausedAt != null && smartRewindEnabled) {
+          unawaited(_applyExternalSmartRewind());
+        } else {
+          _pausedAt = null;
+        }
+      }
+    }
+
     _sleepTimer.onBookPositionChanged(
       positionSec: positionSec,
       activeChapterEndSec: currentChapter?.endSec,
     );
     _syncHomeWidget();
     notifyListeners();
+  }
+
+  Future<void> _applyBookSpeed(String serverId, String itemId) async {
+    if (_playbackPreferences == null) return;
+    final targetSpeed = await _playbackPreferences.resolveSpeedForBook(
+      serverId,
+      itemId,
+    );
+    await _engine.setSpeed(targetSpeed);
+  }
+
+  Future<void> _handleExternalPause() async {
+    if (_disposed || !hasActiveBook) return;
+    final session = _authController.session;
+    final book = _activeBook;
+    if (session == null || book == null) return;
+    final pos = positionSec;
+    _lastKnownPositionSec = pos;
+    await _persistLocalProgress(
+      serverId: session.serverId,
+      itemId: book.id,
+      positionSec: pos,
+    );
+    await _recordHistory(
+      serverId: session.serverId,
+      itemId: book.id,
+      positionSec: pos,
+      reason: 'pause',
+    );
+    await syncProgressNow(wasPlaying: true);
+  }
+
+  Future<void> _applyExternalSmartRewind() async {
+    final pausedAt = _pausedAt;
+    _pausedAt = null;
+    if (_disposed ||
+        pausedAt == null ||
+        !hasActiveBook ||
+        !smartRewindEnabled) {
+      return;
+    }
+    final pauseDuration = _now().difference(pausedAt);
+    final sensitivity = smartRewindSensitivity;
+    final rewind = _smartRewindPolicy.rewindDurationForPause(
+      pauseDuration,
+      sensitivity: sensitivity,
+    );
+    if (rewind > Duration.zero) {
+      final targetSec = _smartRewindPolicy.computeResumePositionSec(
+        currentPositionSec: positionSec,
+        pauseDuration: pauseDuration,
+        sensitivity: sensitivity,
+      );
+      _lastSmartRewindSeconds = rewind.inSeconds;
+      await seekToBookPosition(targetSec, historyReason: 'rewind');
+    } else {
+      _lastSmartRewindSeconds = null;
+    }
+  }
+
+  Future<void> _handlePlaybackCompleted() async {
+    if (_disposed || !hasActiveBook) return;
+    final session = _authController.session;
+    final book = _activeBook;
+    if (session == null || book == null) return;
+    final pos = durationSec > 0 ? durationSec : positionSec;
+    _lastKnownPositionSec = pos;
+    await _persistLocalProgress(
+      serverId: session.serverId,
+      itemId: book.id,
+      positionSec: pos,
+    );
+    await syncProgressNow(wasPlaying: true);
   }
 
   void _syncHomeWidget({bool force = false}) {
@@ -1180,8 +1414,9 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> _extractDynamicSchemes(
     String coverUrl,
-    Map<String, String> headers,
-  ) async {
+    Map<String, String> headers, {
+    required String expectedBookId,
+  }) async {
     final light = await _coverThemeExtractor.extractScheme(
       coverUrl: coverUrl,
       brightness: Brightness.light,
@@ -1192,7 +1427,7 @@ class PlayerController extends ChangeNotifier {
       brightness: Brightness.dark,
       headers: headers,
     );
-    if (_disposed || _activeBook == null) return;
+    if (_disposed || _activeBook?.id != expectedBookId) return;
     _dynamicLightScheme = light;
     _dynamicDarkScheme = dark;
     notifyListeners();

@@ -8,6 +8,7 @@ import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/player/data/shelf_audio_handler.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
+import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// [AudioPlayerEngine] implementation backed by `just_audio`, `audio_service`,
@@ -32,6 +33,8 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   bool _disposed = false;
   bool _needsPlayerReset = false;
   bool _resumeAfterInterruption = false;
+  bool _isDucking = false;
+  double _preDuckVolume = 1;
   Duration _rewindInterval = const Duration(seconds: 15);
   Duration _fastForwardInterval = const Duration(seconds: 30);
   HeadsetSkipAction _headsetSkipAction = HeadsetSkipAction.skipChapter;
@@ -125,7 +128,13 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         if (event.begin) {
           switch (event.type) {
             case AudioInterruptionType.duck:
-              unawaited(activePlayer.setVolume(0.3));
+              if (!_isDucking) {
+                _preDuckVolume = _state.volume;
+                _isDucking = true;
+              }
+              unawaited(
+                activePlayer.setVolume((_preDuckVolume * 0.3).clamp(0.0, 1.0)),
+              );
             case AudioInterruptionType.pause:
             case AudioInterruptionType.unknown:
               _resumeAfterInterruption = activePlayer.playing;
@@ -134,7 +143,8 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         } else {
           switch (event.type) {
             case AudioInterruptionType.duck:
-              unawaited(activePlayer.setVolume(_state.volume));
+              _isDucking = false;
+              unawaited(activePlayer.setVolume(_preDuckVolume));
             case AudioInterruptionType.pause:
               if (_resumeAfterInterruption) {
                 _resumeAfterInterruption = false;
@@ -206,6 +216,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         _emitState(_state.copyWith(skipSilence: enabled));
       }),
       player.volumeStream.listen((vol) {
+        if (_isDucking) return;
         _emitState(_state.copyWith(volume: vol));
       }),
     ]);
@@ -253,18 +264,32 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     final handler = _handler;
     if (player == null || handler == null) return;
 
-    handler.setNowPlaying(
-      MediaItem(
-        id: metadata.itemId,
-        title: metadata.title,
-        artist: metadata.author.isEmpty ? null : metadata.author,
-        duration: Duration(milliseconds: (metadata.durationSec * 1000).round()),
-        artUri: metadata.coverUri,
-        artHeaders: metadata.coverHeaders.isEmpty
-            ? null
-            : metadata.coverHeaders,
-      ),
-    );
+    handler
+      ..setBookTimeline(
+        BookTimelineMapper(<TrackSegment>[
+          for (var i = 0; i < tracks.length; i++)
+            TrackSegment(
+              index: i,
+              startOffsetSec: tracks[i].startOffsetSec,
+              durationSec: tracks[i].durationSec,
+            ),
+        ]),
+        totalDurationSec: metadata.durationSec,
+      )
+      ..setNowPlaying(
+        MediaItem(
+          id: metadata.itemId,
+          title: metadata.title,
+          artist: metadata.author.isEmpty ? null : metadata.author,
+          duration: Duration(
+            milliseconds: (metadata.durationSec * 1000).round(),
+          ),
+          artUri: metadata.coverUri,
+          artHeaders: metadata.coverHeaders.isEmpty
+              ? null
+              : metadata.coverHeaders,
+        ),
+      );
 
     final sources = tracks
         .map(
@@ -359,9 +384,16 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> setVolume(double volume) async {
+    final clamped = volume.clamp(0.0, 1.0);
+    _preDuckVolume = clamped;
     final player = _player;
     if (player == null) return;
-    await player.setVolume(volume.clamp(0.0, 1.0));
+    if (_isDucking) {
+      _emitState(_state.copyWith(volume: clamped));
+      await player.setVolume((clamped * 0.3).clamp(0.0, 1.0));
+      return;
+    }
+    await player.setVolume(clamped);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
+import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// Minimal audio player backend interface for [ShelfAudioHandler], allowing
@@ -19,6 +20,9 @@ abstract interface class ShelfAudioBackend {
 
   /// Current `just_audio` processing state.
   ProcessingState get processingState;
+
+  /// Active track index, if known.
+  int? get currentIndex;
 
   /// Active playback position within the current track.
   Duration get position;
@@ -41,8 +45,8 @@ abstract interface class ShelfAudioBackend {
   /// Stops playback.
   Future<void> stop();
 
-  /// Seeks to [position].
-  Future<void> seek(Duration position);
+  /// Seeks to [position], optionally switching to track [index].
+  Future<void> seek(Duration position, {int? index});
 
   /// Updates playback [speed].
   Future<void> setSpeed(double speed);
@@ -67,6 +71,9 @@ class JustAudioShelfBackend implements ShelfAudioBackend {
 
   @override
   ProcessingState get processingState => _player.processingState;
+
+  @override
+  int? get currentIndex => _player.currentIndex;
 
   @override
   Duration get position => _player.position;
@@ -95,7 +102,8 @@ class JustAudioShelfBackend implements ShelfAudioBackend {
   Future<void> stop() => _player.stop();
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position, {int? index}) =>
+      _player.seek(position, index: index);
 
   @override
   Future<void> setSpeed(double speed) => _player.setSpeed(speed);
@@ -153,6 +161,17 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   StreamSubscription<PlaybackEvent>? _eventSub;
   StreamSubscription<bool>? _playingSub;
   int? _lastQueueIndex;
+  BookTimelineMapper? _timelineMapper;
+  double? _bookDurationSec;
+
+  /// Configures the multi-track [mapper] and optional [totalDurationSec] so
+  /// OS lock-screen/notification/CarPlay positions and seeks operate on the
+  /// unified book timeline rather than a single track.
+  void setBookTimeline(BookTimelineMapper mapper, {double? totalDurationSec}) {
+    _timelineMapper = mapper;
+    _bookDurationSec = totalDurationSec;
+    _broadcastCurrentState();
+  }
 
   /// Stream emitted when system media controls invoke skip-to-next.
   Stream<void> get onSkipNextRequest => _skipNextController.stream;
@@ -199,26 +218,60 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     await super.stop();
   }
 
+  Duration _toBookDuration(Duration trackPosition, {int? queueIndex}) {
+    final mapper = _timelineMapper;
+    if (mapper == null || mapper.segments.isEmpty) {
+      return trackPosition;
+    }
+    final idx = queueIndex ?? _backend.currentIndex ?? _lastQueueIndex ?? 0;
+    final bookSec = mapper.toBookPosition(
+      trackIndex: idx,
+      trackPosition: trackPosition,
+    );
+    return Duration(milliseconds: (bookSec * 1000).round());
+  }
+
+  Duration? _totalBookDuration() {
+    final bookDur = _bookDurationSec;
+    if (bookDur != null && bookDur > 0) {
+      return Duration(milliseconds: (bookDur * 1000).round());
+    }
+    final mapper = _timelineMapper;
+    if (mapper != null && mapper.totalDurationSec > 0) {
+      return Duration(milliseconds: (mapper.totalDurationSec * 1000).round());
+    }
+    return _backend.duration;
+  }
+
   @override
-  Future<void> seek(Duration position) => _backend.seek(position);
+  Future<void> seek(Duration position) async {
+    final clamped = position.isNegative ? Duration.zero : position;
+    final mapper = _timelineMapper;
+    if (mapper != null && mapper.segments.isNotEmpty) {
+      final target = mapper.toTrackPosition(clamped.inMilliseconds / 1000.0);
+      await _backend.seek(target.trackPosition, index: target.trackIndex);
+      return;
+    }
+    await _backend.seek(clamped);
+  }
 
   @override
   Future<void> setSpeed(double speed) => _backend.setSpeed(speed);
 
   @override
   Future<void> rewind() async {
-    final target = _backend.position - rewindInterval;
-    await _backend.seek(target.isNegative ? Duration.zero : target);
+    final target = _toBookDuration(_backend.position) - rewindInterval;
+    await seek(target.isNegative ? Duration.zero : target);
   }
 
   @override
   Future<void> fastForward() async {
-    final duration = _backend.duration;
-    var target = _backend.position + fastForwardInterval;
+    final duration = _totalBookDuration();
+    var target = _toBookDuration(_backend.position) + fastForwardInterval;
     if (duration != null && target > duration) {
       target = duration;
     }
-    await _backend.seek(target);
+    await seek(target);
   }
 
   @override
@@ -356,8 +409,14 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
           ProcessingState.completed => AudioProcessingState.completed,
         },
         playing: isPlaying,
-        updatePosition: _backend.position,
-        bufferedPosition: _backend.bufferedPosition,
+        updatePosition: _toBookDuration(
+          _backend.position,
+          queueIndex: queueIndex,
+        ),
+        bufferedPosition: _toBookDuration(
+          _backend.bufferedPosition,
+          queueIndex: queueIndex,
+        ),
         speed: _backend.speed,
         queueIndex: queueIndex ?? _lastQueueIndex,
       ),

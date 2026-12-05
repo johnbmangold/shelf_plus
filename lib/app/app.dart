@@ -57,12 +57,13 @@ class _ShelfPlusAppState extends State<ShelfPlusApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _isForeground = state == AppLifecycleState.resumed;
-    _connectivitySub = widget.dependencies.connectivityService.onStatusChanged
-        .listen((status) {
-          if (_isForeground && status != NetworkConnectionType.offline) {
-            _syncSocketLifecycle();
-          }
-        });
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(
+        widget.dependencies.playerController.persistProgressOnBackground(),
+      );
+    }
     _syncSocketLifecycle();
   }
 
@@ -75,7 +76,9 @@ class _ShelfPlusAppState extends State<ShelfPlusApp>
     }
     unawaited(_connectSocket(session.baseUrl, session.customHeaders));
     unawaited(
-      widget.dependencies.offlineSyncController.flushPendingMutations(),
+      widget.dependencies.offlineSyncController.flushPendingMutations(
+        respectBackoff: true,
+      ),
     );
   }
 

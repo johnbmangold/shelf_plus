@@ -603,6 +603,62 @@ void main() {
         widgetPlayer.dispose();
       },
     );
+
+    test(
+      'pause reports non-zero timeListenedSec and persistProgressOnBackground '
+      'writes local progress to Drift',
+      () async {
+        await controller.playBook(
+          AbsLibraryFixtures.bookOne,
+          startPositionSec: 60,
+        );
+        clock = clock.add(const Duration(seconds: 12));
+        engine.emitTrackPosition(0, const Duration(seconds: 72));
+        await Future<void>.delayed(Duration.zero);
+
+        await controller.persistProgressOnBackground();
+        final bgProgress = await db.getMediaProgress(
+          'srv-1',
+          AbsLibraryFixtures.bookOne.id,
+        );
+        check(bgProgress?.localPositionSec).equals(72);
+
+        clock = clock.add(const Duration(seconds: 8));
+        engine.emitTrackPosition(0, const Duration(seconds: 80));
+        await Future<void>.delayed(Duration.zero);
+
+        await controller.pause();
+        check(server.syncRequests.length).isGreaterThan(0);
+        final lastSync = server.syncRequests.last;
+        check((lastSync['timeListened'] as num).toDouble()).isGreaterThan(0);
+      },
+    );
+
+    test('external engine pause/resume triggers smart rewind and persists '
+        'progress', () async {
+      await controller.playBook(
+        AbsLibraryFixtures.bookOne,
+        startPositionSec: 120,
+      );
+      clock = clock.add(const Duration(seconds: 10));
+      engine.emitTrackPosition(0, const Duration(seconds: 130));
+      await Future<void>.delayed(Duration.zero);
+
+      // Simulate OS/headset pause directly on engine (bypassing controller).
+      await engine.pause();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      final pausedProgress = await db.getMediaProgress(
+        'srv-1',
+        AbsLibraryFixtures.bookOne.id,
+      );
+      check(pausedProgress?.localPositionSec).equals(130);
+
+      // Wait 2 minutes then resume externally; Smart Rewind should seek back.
+      clock = clock.add(const Duration(minutes: 2));
+      await engine.play();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      check(controller.positionSec).isLessThan(130);
+    });
   });
 }
 

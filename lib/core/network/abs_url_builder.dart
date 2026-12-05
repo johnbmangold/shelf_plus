@@ -36,21 +36,39 @@ abstract final class AbsUrlBuilder {
   }
 
   /// Resolves an [endpointPath] (for example `/login` or `api/authorize`)
-  /// against a normalized [baseUrl], preserving any base subpath prefix.
+  /// against a normalized [baseUrl], preserving any base subpath prefix,
+  /// percent-encoding, query parameters, and fragments.
+  ///
+  /// If [endpointPath] is already an absolute `http`, `https`, or `file` URI,
+  /// it is returned unchanged.
   static String resolve(String baseUrl, String endpointPath) {
+    final endpointUri = Uri.tryParse(endpointPath);
+    if (endpointUri != null &&
+        endpointUri.hasScheme &&
+        (endpointUri.scheme == 'http' ||
+            endpointUri.scheme == 'https' ||
+            endpointUri.scheme == 'file')) {
+      return endpointPath;
+    }
+
     final normalizedBase = normalizeBaseUrl(baseUrl);
     final baseUri = Uri.parse(normalizedBase);
-    final cleanEndpoint = endpointPath.startsWith('/')
-        ? endpointPath.substring(1)
-        : endpointPath;
-
     final baseSegments = baseUri.pathSegments.where((s) => s.isNotEmpty);
-    final endpointSegments = cleanEndpoint
-        .split('/')
-        .where((s) => s.isNotEmpty);
+    final endpointSegments =
+        (endpointUri?.pathSegments ?? endpointPath.split('/')).where(
+          (s) => s.isNotEmpty,
+        );
 
     return baseUri
-        .replace(pathSegments: <String>[...baseSegments, ...endpointSegments])
+        .replace(
+          pathSegments: <String>[...baseSegments, ...endpointSegments],
+          query: endpointUri != null && endpointUri.hasQuery
+              ? endpointUri.query
+              : null,
+          fragment: endpointUri != null && endpointUri.hasFragment
+              ? endpointUri.fragment
+              : null,
+        )
         .toString();
   }
 

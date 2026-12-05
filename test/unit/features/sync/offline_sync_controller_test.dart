@@ -301,5 +301,134 @@ void main() {
       check(server.patchedProgress.first['currentTime']).equals(600);
       check(syncController.pendingCount).equals(0);
     });
+
+    test('detects remote divergence before pushing and preserves conflicted '
+        'mutations until resolved', () async {
+      // Seed baseline at 100s, local offline advance to 500s, remote advance
+      // to 1500s on server.
+      await db.upsertMediaProgressEntries(<MediaProgressEntriesCompanion>[
+        MediaProgressEntriesCompanion.insert(
+          serverId: 'srv-1',
+          libraryItemId: 'item-1',
+          durationSec: const Value<double>(3600),
+          localPositionSec: const Value<double>(500),
+          serverPositionSec: const Value<double>(100),
+          lastSyncedPositionSec: const Value<double>(100),
+          progress: const Value<double>(500 / 3600),
+          localUpdatedAtMs: Value<int>(clock.millisecondsSinceEpoch),
+          serverUpdatedAtMs: Value<int>(clock.millisecondsSinceEpoch - 60000),
+          syncState: const Value<String>('pendingPush'),
+        ),
+      ]);
+      server.serverProgressOverrides['item-1'] = <String, Object?>{
+        'libraryItemId': 'item-1',
+        'currentTime': 1500,
+        'duration': 3600,
+        'progress': 1500 / 3600,
+        'isFinished': false,
+        'lastUpdate': clock.millisecondsSinceEpoch,
+      };
+
+      await syncController.enqueueLocalSession(
+        itemId: 'item-1',
+        startTimeSec: 100,
+        currentTimeSec: 500,
+        durationSec: 3600,
+        timeListeningSec: 400,
+        isFinished: false,
+      );
+      await waitUntil(() => syncController.pendingCount == 1);
+
+      connectivity.setStatus(NetworkConnectionType.wifi);
+      await waitUntil(() => syncController.hasConflicts);
+
+      // Server progress was NOT overwritten and mutation remains queued.
+      check(server.syncedLocalSessions.length).equals(0);
+      check(server.patchedProgress.length).equals(0);
+      check(syncController.pendingCount).equals(1);
+
+      // Resolving conflict clears the queued progress mutation.
+      await syncController.resolveConflict(
+        itemId: 'item-1',
+        choice: ConflictResolutionChoice.keepDevice,
+      );
+      await waitUntil(
+        () => !syncController.hasConflicts && syncController.pendingCount == 0,
+      );
+      check(server.patchedProgress.last['currentTime']).equals(500);
+    });
+
+    test(
+      'does not head-of-line block other items, enforces backoff when '
+      'respectBackoff is true, and avoids rewinding newer local progress',
+      () async {
+        await db.upsertLibraryItems('srv-1', <LibraryItemsCompanion>[
+          LibraryItemsCompanion.insert(
+            serverId: 'srv-1',
+            id: 'item-2',
+            libraryId: 'lib-main',
+            title: 'Dune',
+          ),
+        ]);
+
+        // Keep remote server at baseline 0 so conflict resolution allows push.
+        server.serverProgressOverrides['item-1'] = <String, Object?>{
+          'libraryItemId': 'item-1',
+          'currentTime': 0,
+          'duration': 3600,
+          'progress': 0,
+          'isFinished': false,
+          'lastUpdate': clock.millisecondsSinceEpoch - 60000,
+        };
+
+        // Enqueue an older localSession for item-1 when SQLite already has a
+        // newer local position (900s).
+        await syncController.enqueueLocalSession(
+          itemId: 'item-1',
+          startTimeSec: 100,
+          currentTimeSec: 300,
+          durationSec: 3600,
+          timeListeningSec: 200,
+          isFinished: false,
+        );
+        clock = clock.add(const Duration(seconds: 60));
+        await db.updateLocalProgress(
+          serverId: 'srv-1',
+          libraryItemId: 'item-1',
+          positionSec: 900,
+          durationSec: 3600,
+          updatedAtMs: clock.millisecondsSinceEpoch,
+        );
+
+        // Enqueue a mutation for item-2 as well.
+        await syncController.enqueueBookmarkCreate(
+          itemId: 'item-2',
+          timeSec: 42,
+          title: 'Chapter 1',
+        );
+
+        // First mutation (item-1) fails with 503; item-2 should still flush.
+        server.failNextSyncCount = 1;
+        connectivity.setStatus(NetworkConnectionType.wifi);
+        await waitUntil(
+          () =>
+              server.createdBookmarks.length == 1 && !syncController.isFlushing,
+        );
+        check(server.createdBookmarks.length).equals(1);
+        check(syncController.pendingCount).equals(1);
+
+        // Immediate automatic flush respects backoff and skips item-1.
+        await syncController.flushPendingMutations(respectBackoff: true);
+        check(server.syncedLocalSessions.length).equals(0);
+
+        // Advancing clock past 2s backoff allows item-1 to flush without
+        // rewinding localPositionSec (900s) back to 300s.
+        clock = clock.add(const Duration(seconds: 5));
+        await syncController.flushPendingMutations(respectBackoff: true);
+        check(server.syncedLocalSessions.length).equals(1);
+        final progress = await db.getMediaProgress('srv-1', 'item-1');
+        check(progress?.localPositionSec).equals(900);
+      },
+    );
   });
 }

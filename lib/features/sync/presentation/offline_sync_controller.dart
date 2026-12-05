@@ -7,6 +7,7 @@ import 'package:shelf_plus/core/database/app_database.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/core/network/abs_api_models.dart';
+import 'package:shelf_plus/core/network/abs_library_models.dart';
 import 'package:shelf_plus/core/network/connectivity_service.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/sync/domain/local_playback_session.dart';
@@ -72,6 +73,7 @@ class OfflineSyncController extends ChangeNotifier {
   List<ConflictedProgressRow> _conflicts = const <ConflictedProgressRow>[];
   bool _isFlushing = false;
   bool _disposed = false;
+  final Map<int, DateTime> _nextRetryAt = <int, DateTime>{};
 
   /// Number of queued mutations awaiting delivery for the active server.
   int get pendingCount => _pendingCount;
@@ -179,7 +181,12 @@ class OfflineSyncController extends ChangeNotifier {
   }
 
   /// Flushes pending offline mutations in FIFO order when online.
-  Future<void> flushPendingMutations() async {
+  ///
+  /// When [respectBackoff] is `true` (used by automatic connectivity/lifecycle
+  /// triggers), mutations still inside their exponential backoff window or at
+  /// [maxRetryCount] are skipped. Explicit manual flushes pass
+  /// `respectBackoff: false` to retry immediately.
+  Future<void> flushPendingMutations({bool respectBackoff = false}) async {
     final session = _authController.session;
     if (_disposed ||
         _isFlushing ||
@@ -195,22 +202,72 @@ class OfflineSyncController extends ChangeNotifier {
       final mutations = await _database.getPendingSyncMutations(
         session.serverId,
       );
-      for (final mutation in mutations) {
+      if (mutations.isEmpty) return;
+
+      final progressItemIds = mutations
+          .where(
+            (m) =>
+                m.mutationType == 'localSession' ||
+                m.mutationType == 'progress',
+          )
+          .map((m) => m.libraryItemId)
+          .toSet();
+
+      if (progressItemIds.isNotEmpty) {
+        final ok = await _reconcileRemoteConflicts(
+          serverId: session.serverId,
+          baseUrl: session.baseUrl,
+          itemIds: progressItemIds,
+        );
+        if (!ok || _disposed) return;
+      }
+
+      final failedItems = <String>{};
+      for (var i = 0; i < mutations.length; i++) {
+        final mutation = mutations[i];
         if (_disposed ||
+            _authController.session?.serverId != session.serverId ||
             _connectivityService.currentStatus ==
                 NetworkConnectionType.offline) {
           break;
         }
-        if (mutation.retryCount >= maxRetryCount) {
+        if (failedItems.contains(mutation.libraryItemId)) {
           continue;
         }
+        if (respectBackoff && mutation.retryCount >= maxRetryCount) {
+          continue;
+        }
+        if (respectBackoff) {
+          final retryAfter = _nextRetryAt[mutation.id];
+          if (retryAfter != null && _now().isBefore(retryAfter)) {
+            continue;
+          }
+        }
+        final hasNewerProgressMutation = mutations
+            .skip(i + 1)
+            .any(
+              (later) =>
+                  later.libraryItemId == mutation.libraryItemId &&
+                  (later.mutationType == 'localSession' ||
+                      later.mutationType == 'progress'),
+            );
         try {
-          await _processMutation(session.serverId, session.baseUrl, mutation);
+          final delivered = await _processMutation(
+            session.serverId,
+            session.baseUrl,
+            mutation,
+            hasNewerProgressMutation: hasNewerProgressMutation,
+          );
           if (_disposed) break;
-          await _database.deleteSyncMutation(mutation.id);
+          if (delivered) {
+            _nextRetryAt.remove(mutation.id);
+            await _database.deleteSyncMutation(mutation.id);
+          }
         } on Object catch (err, stackTrace) {
           if (_disposed) break;
           final backoff = retryBackoffForAttempt(mutation.retryCount);
+          _nextRetryAt[mutation.id] = _now().add(backoff);
+          failedItems.add(mutation.libraryItemId);
           _logger.warning(
             'Failed flushing ${mutation.mutationType} mutation '
             'for ${mutation.libraryItemId} '
@@ -221,7 +278,6 @@ class OfflineSyncController extends ChangeNotifier {
             stackTrace: stackTrace,
           );
           await _database.markSyncMutationFailed(mutation.id, err.toString());
-          break;
         }
       }
     } finally {
@@ -232,11 +288,61 @@ class OfflineSyncController extends ChangeNotifier {
     }
   }
 
-  Future<void> _processMutation(
+  Future<bool> _reconcileRemoteConflicts({
+    required String serverId,
+    required String baseUrl,
+    required Set<String> itemIds,
+  }) async {
+    try {
+      final me = await _apiClient.fetchMe(baseUrl: baseUrl);
+      if (_disposed || _authController.session?.serverId != serverId) {
+        return false;
+      }
+      final remoteByItem = <String, AbsMediaProgressDto>{
+        for (final entry in me.mediaProgress) entry.libraryItemId: entry,
+      };
+      final conflictCompanions = <MediaProgressEntriesCompanion>[];
+      for (final itemId in itemIds) {
+        final remote = remoteByItem[itemId];
+        if (remote == null) continue;
+        final local = await _database.getMediaProgress(serverId, itemId);
+        if (local == null) continue;
+        final outcome = ProgressConflictResolver.resolve(
+          local: local,
+          remotePositionSec: remote.currentTimeSec,
+          remoteIsFinished: remote.isFinished,
+        );
+        if (outcome == ProgressMergeOutcome.conflict) {
+          conflictCompanions.add(
+            ProgressConflictResolver.mergeToCompanion(
+              serverId: serverId,
+              remote: remote,
+              local: local,
+            ),
+          );
+        }
+      }
+      if (conflictCompanions.isNotEmpty) {
+        await _database.upsertMediaProgressEntries(conflictCompanions);
+      }
+      return true;
+    } on Object catch (err, stackTrace) {
+      _logger.warning(
+        'Deferring offline sync flush; unable to check remote progress',
+        scope: 'sync',
+        error: err,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
+  }
+
+  Future<bool> _processMutation(
     String serverId,
     String baseUrl,
-    PendingSyncMutation mutation,
-  ) async {
+    PendingSyncMutation mutation, {
+    required bool hasNewerProgressMutation,
+  }) async {
     final decoded = jsonDecode(mutation.payloadJson) as Map<String, dynamic>;
     switch (mutation.mutationType) {
       case 'localSession':
@@ -245,7 +351,7 @@ class OfflineSyncController extends ChangeNotifier {
           mutation.libraryItemId,
         );
         if (existing != null && existing.syncState == 'conflict') {
-          return;
+          return false;
         }
         final localSession = LocalPlaybackSession.fromJson(decoded);
         try {
@@ -263,21 +369,25 @@ class OfflineSyncController extends ChangeNotifier {
             isFinished: localSession.isFinished,
           );
         }
-        await _database.updateLocalProgress(
-          serverId: serverId,
-          libraryItemId: mutation.libraryItemId,
-          positionSec: localSession.currentTimeSec,
-          durationSec: localSession.durationSec,
-          updatedAtMs: localSession.updatedAtMs,
-          markSynced: true,
-        );
+        if (existing == null ||
+            localSession.updatedAtMs >= existing.localUpdatedAtMs) {
+          await _database.updateLocalProgress(
+            serverId: serverId,
+            libraryItemId: mutation.libraryItemId,
+            positionSec: localSession.currentTimeSec,
+            durationSec: localSession.durationSec,
+            updatedAtMs: localSession.updatedAtMs,
+            markSynced: !hasNewerProgressMutation,
+          );
+        }
+        return true;
       case 'progress':
         final existing = await _database.getMediaProgress(
           serverId,
           mutation.libraryItemId,
         );
         if (existing != null && existing.syncState == 'conflict') {
-          return;
+          return false;
         }
         final currentTimeSec =
             (decoded['currentTimeSec'] as num?)?.toDouble() ?? 0;
@@ -290,14 +400,18 @@ class OfflineSyncController extends ChangeNotifier {
           durationSec: durationSec,
           isFinished: isFinished,
         );
-        await _database.updateLocalProgress(
-          serverId: serverId,
-          libraryItemId: mutation.libraryItemId,
-          positionSec: currentTimeSec,
-          durationSec: durationSec,
-          updatedAtMs: mutation.createdAtMs,
-          markSynced: true,
-        );
+        if (existing == null ||
+            mutation.createdAtMs >= existing.localUpdatedAtMs) {
+          await _database.updateLocalProgress(
+            serverId: serverId,
+            libraryItemId: mutation.libraryItemId,
+            positionSec: currentTimeSec,
+            durationSec: durationSec,
+            updatedAtMs: mutation.createdAtMs,
+            markSynced: !hasNewerProgressMutation,
+          );
+        }
+        return true;
       case 'bookmarkCreate':
         final timeSec = (decoded['timeSec'] as num?)?.toDouble() ?? 0;
         final title = decoded['title'] as String? ?? 'Bookmark';
@@ -307,6 +421,7 @@ class OfflineSyncController extends ChangeNotifier {
           timeSec: timeSec,
           title: title,
         );
+        return true;
       case 'bookmarkDelete':
         final timeSec = (decoded['timeSec'] as num?)?.toDouble() ?? 0;
         await _apiClient.deleteBookmark(
@@ -314,6 +429,9 @@ class OfflineSyncController extends ChangeNotifier {
           itemId: mutation.libraryItemId,
           timeSec: timeSec,
         );
+        return true;
+      default:
+        return true;
     }
   }
 
@@ -443,7 +561,7 @@ class OfflineSyncController extends ChangeNotifier {
     final wasOffline = _lastConnection == NetworkConnectionType.offline;
     _lastConnection = next;
     if (wasOffline && next != NetworkConnectionType.offline) {
-      unawaited(flushPendingMutations());
+      unawaited(flushPendingMutations(respectBackoff: true));
     }
   }
 

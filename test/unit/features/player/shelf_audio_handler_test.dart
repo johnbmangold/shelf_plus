@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/player/data/shelf_audio_handler.dart';
+import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 class _FakeMediaBrowseCatalog implements MediaBrowseCatalog {
@@ -67,6 +68,9 @@ class _FakeShelfAudioBackend implements ShelfAudioBackend {
   ProcessingState processingState = ProcessingState.idle;
 
   @override
+  int? currentIndex = 0;
+
+  @override
   Duration position = Duration.zero;
 
   @override
@@ -112,10 +116,16 @@ class _FakeShelfAudioBackend implements ShelfAudioBackend {
     emitEvent();
   }
 
+  int? lastSeekIndex;
+
   @override
-  Future<void> seek(Duration position) async {
+  Future<void> seek(Duration position, {int? index}) async {
+    if (index != null) {
+      currentIndex = index;
+    }
     this.position = position;
     lastSeek = position;
+    lastSeekIndex = index;
     emitEvent();
   }
 
@@ -381,6 +391,48 @@ void main() {
         check(handler.playbackState.value.playing).isTrue;
         check(handler.playbackState.value.controls)
             .contains(MediaControl.pause);
+      },
+    );
+
+    test(
+      'maps multi-track positions and seeks across track boundaries',
+      () async {
+        handler.setBookTimeline(
+          BookTimelineMapper(const <TrackSegment>[
+            TrackSegment(index: 0, startOffsetSec: 0, durationSec: 300),
+            TrackSegment(index: 1, startOffsetSec: 300, durationSec: 300),
+          ]),
+          totalDurationSec: 600,
+        );
+
+        backend
+          ..processingState = ProcessingState.ready
+          ..currentIndex = 1
+          ..position = const Duration(seconds: 10)
+          ..bufferedPosition = const Duration(seconds: 25)
+          ..emitEvent(currentIndex: 1);
+        await Future<void>.delayed(Duration.zero);
+
+        // Book-level position = 300s + 10s = 310s.
+        check(handler.playbackState.value.updatePosition)
+            .equals(const Duration(seconds: 310));
+        check(handler.playbackState.value.bufferedPosition)
+            .equals(const Duration(seconds: 325));
+
+        // Rewind 15s from 310s crosses back into Track 0 at 295s.
+        await handler.rewind();
+        check(backend.lastSeekIndex).equals(0);
+        check(backend.lastSeek).equals(const Duration(seconds: 295));
+
+        // Fast-forward 30s from 295s crosses into Track 1 at 25s.
+        await handler.fastForward();
+        check(backend.lastSeekIndex).equals(1);
+        check(backend.lastSeek).equals(const Duration(seconds: 25));
+
+        // Explicit book-level seek to 450s jumps to Track 1 at 150s.
+        await handler.seek(const Duration(seconds: 450));
+        check(backend.lastSeekIndex).equals(1);
+        check(backend.lastSeek).equals(const Duration(seconds: 150));
       },
     );
   });

@@ -36,6 +36,56 @@ void main() {
       ).equals('http://127.0.0.1:8080/media/abs/api/authorize');
     });
 
+    test('preserves percent-encoding, query strings, and absolute URLs', () {
+      check(
+        AbsUrlBuilder.resolve(
+          'https://example.com/abs',
+          '/s/item/item-1/Chapter%2001.mp3',
+        ),
+      ).equals('https://example.com/abs/s/item/item-1/Chapter%2001.mp3');
+
+      check(
+        AbsUrlBuilder.resolve(
+          'https://example.com/abs',
+          '/public/session/s1/output.m3u8?token=abc&foo=bar',
+        ),
+      ).equals(
+        'https://example.com/abs/public/session/s1/output.m3u8?token=abc&foo=bar',
+      );
+
+      check(
+        AbsUrlBuilder.resolve(
+          'https://example.com/abs',
+          'https://cdn.example.com/audio/track1.m4b?sig=xyz',
+        ),
+      ).equals('https://cdn.example.com/audio/track1.m4b?sig=xyz');
+    });
+
+    test('preserves percent-encoding, query strings, and absolute URLs', () {
+      check(
+        AbsUrlBuilder.resolve(
+          'https://example.com/abs',
+          '/s/item/item-1/Chapter%2001.mp3',
+        ),
+      ).equals('https://example.com/abs/s/item/item-1/Chapter%2001.mp3');
+
+      check(
+        AbsUrlBuilder.resolve(
+          'https://example.com/abs',
+          '/public/session/s1/output.m3u8?token=abc&foo=bar',
+        ),
+      ).equals(
+        'https://example.com/abs/public/session/s1/output.m3u8?token=abc&foo=bar',
+      );
+
+      check(
+        AbsUrlBuilder.resolve(
+          'https://example.com/abs',
+          'https://cdn.example.com/audio/track1.m4b?sig=xyz',
+        ),
+      ).equals('https://cdn.example.com/audio/track1.m4b?sig=xyz');
+    });
+
     test('displayHost formats host with optional port', () {
       check(AbsUrlBuilder.displayHost('https://books.example.com/abs'))
           .equals('books.example.com');
