@@ -71,10 +71,16 @@ class AuthTokenRefreshInterceptor extends QueuedInterceptor {
 
     final storedTokens = await _loadTokens();
     final baseUrl = await _loadBaseUrl();
-    if (storedTokens == null ||
-        !storedTokens.hasRefreshToken ||
-        baseUrl == null ||
-        baseUrl.isEmpty) {
+    if (storedTokens == null || baseUrl == null || baseUrl.isEmpty) {
+      handler.next(err);
+      return;
+    }
+    if (!storedTokens.hasRefreshToken) {
+      _logger.warning(
+        'Legacy access token rejected with 401; expiring session',
+        scope: 'auth',
+      );
+      await _onSessionExpired();
       handler.next(err);
       return;
     }

@@ -26,6 +26,7 @@ class FakeDownloadTransport implements DownloadTransport {
     required String destinationPath,
     required int existingBytes,
     required CancelToken cancelToken,
+    bool wifiOnly = false,
     DownloadProgressCallback? onProgress,
   }) async {
     callCount++;

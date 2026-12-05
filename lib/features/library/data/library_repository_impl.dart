@@ -227,6 +227,10 @@ class LibraryRepositoryImpl implements LibraryRepository {
           )
           .toList(growable: false),
     );
+    await _database.pruneOrphanedLibrariesData(
+      serverId,
+      bookLibraries.map((lib) => lib.id).toSet(),
+    );
 
     for (final library in bookLibraries) {
       await _syncLibraryPages(
@@ -292,6 +296,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
     var page = 0;
     var fetchedCount = 0;
     var total = 1;
+    final syncedItemIds = <String>{};
 
     while (fetchedCount < total) {
       final result = await _apiClient.fetchLibraryItems(
@@ -308,6 +313,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
       await _database.upsertLibraryItems(serverId, companions);
 
       for (final dto in result.items) {
+        syncedItemIds.add(dto.id);
         if (dto.chapters.isNotEmpty) {
           await _replaceChaptersFromDto(serverId, dto);
         }
@@ -316,6 +322,8 @@ class LibraryRepositoryImpl implements LibraryRepository {
       fetchedCount += result.items.length;
       page++;
     }
+
+    await _database.pruneLibraryItemsNotIn(serverId, libraryId, syncedItemIds);
   }
 
   Future<void> _syncLibraryCollections({

@@ -35,6 +35,7 @@ class DownloadController extends ChangeNotifier {
     _authController.addListener(_handleAuthChanged);
     scheduleMicrotask(() {
       if (!_disposed) {
+        unawaited(_ensurePreferencesLoaded());
         _bindServer(_authController.session?.serverId);
       }
     });
@@ -72,6 +73,7 @@ class DownloadController extends ChangeNotifier {
   bool _autoDeleteFinished = false;
   bool _isWorkerRunning = false;
   String? _activeItemId;
+  Future<void>? _activeDownloadFuture;
   CancelToken? _activeCancelToken;
   String? _activeCancelReason;
   final Set<String> _deletingItemIds = <String>{};
@@ -106,7 +108,8 @@ class DownloadController extends ChangeNotifier {
     final tracks = await _database.getDownloadedTracks(serverId, itemId);
     if (tracks.isEmpty) return null;
     for (final track in tracks) {
-      if (!track.isComplete || !File(track.localPath).existsSync()) {
+      final file = File(track.localPath);
+      if (!track.isComplete || !file.existsSync() || file.lengthSync() <= 0) {
         return null;
       }
     }
@@ -221,6 +224,10 @@ class DownloadController extends ChangeNotifier {
     if (_activeItemId == itemId && _activeCancelToken != null) {
       _activeCancelReason = 'delete';
       _activeCancelToken!.cancel('delete');
+      final activeFuture = _activeDownloadFuture;
+      if (activeFuture != null) {
+        await activeFuture.catchError((_) {});
+      }
     }
 
     try {
@@ -287,7 +294,9 @@ class DownloadController extends ChangeNotifier {
   Future<void> handleBookFinished(String itemId) async {
     await _ensurePreferencesLoaded();
     if (!_autoDeleteFinished) return;
-    final task = taskForBook(itemId);
+    final session = _authController.session;
+    if (session == null) return;
+    final task = await _database.getDownloadTask(session.serverId, itemId);
     if (task != null && task.status == DownloadStatus.completed.name) {
       await cancelAndDeleteDownload(itemId);
     }
@@ -336,11 +345,19 @@ class DownloadController extends ChangeNotifier {
               ..sort((a, b) => a.createdAtMs.compareTo(b.createdAtMs));
         if (next.isEmpty) break;
 
-        await _downloadBook(
+        final downloadFuture = _downloadBook(
           serverId: session.serverId,
           baseUrl: session.baseUrl,
           task: next.first,
         );
+        _activeDownloadFuture = downloadFuture;
+        try {
+          await downloadFuture;
+        } finally {
+          if (_activeDownloadFuture == downloadFuture) {
+            _activeDownloadFuture = null;
+          }
+        }
       }
     } finally {
       _isWorkerRunning = false;
@@ -419,9 +436,12 @@ class DownloadController extends ChangeNotifier {
         tracks = await _database.getDownloadedTracks(serverId, itemId);
       }
 
-      var totalExpected = tracks.fold<int>(
+      final knownExpectedByIndex = <int, int>{
+        for (final t in tracks) t.trackIndex: t.expectedBytes,
+      };
+      var totalExpected = knownExpectedByIndex.values.fold<int>(
         0,
-        (sum, t) => sum + t.expectedBytes,
+        (sum, v) => sum + v,
       );
       var totalReceived = tracks.fold<int>(
         0,
@@ -463,6 +483,7 @@ class DownloadController extends ChangeNotifier {
           destinationPath: track.localPath,
           existingBytes: previousTrackBytes,
           cancelToken: cancelToken,
+          wifiOnly: _wifiOnly,
           onProgress: (received, trackTotal) {
             final expected = track.expectedBytes > 0
                 ? track.expectedBytes
@@ -472,9 +493,11 @@ class DownloadController extends ChangeNotifier {
             lastPersistedTrackBytes = received;
             totalReceived += delta;
             if (track.expectedBytes == 0 && expected > 0) {
-              totalExpected =
-                  tracks.fold<int>(0, (sum, t) => sum + t.expectedBytes) +
-                  expected;
+              knownExpectedByIndex[track.trackIndex] = expected;
+              totalExpected = knownExpectedByIndex.values.fold<int>(
+                0,
+                (sum, v) => sum + v,
+              );
             }
             unawaited(
               _persistProgressSnapshot(
@@ -666,6 +689,14 @@ class DownloadController extends ChangeNotifier {
       if (_activeItemId != null) {
         unawaited(pauseDownload(_activeItemId!, reason: waitingForWifiMarker));
       }
+      final queued = _downloads
+          .where((row) => row.task.status == DownloadStatus.queued.name)
+          .toList(growable: false);
+      for (final row in queued) {
+        unawaited(
+          pauseDownload(row.task.libraryItemId, reason: waitingForWifiMarker),
+        );
+      }
       return;
     }
     if (next == NetworkConnectionType.wifi ||
@@ -709,6 +740,44 @@ class DownloadController extends ChangeNotifier {
       };
       notifyListeners();
     });
+    unawaited(_recoverInterruptedDownloads(serverId));
+  }
+
+  Future<void> _recoverInterruptedDownloads(String serverId) async {
+    await _ensurePreferencesLoaded();
+    if (_disposed || _boundServerId != serverId) return;
+    final tasks = await _database.getDownloadTasks(serverId);
+    if (_disposed || _boundServerId != serverId) return;
+
+    final blockedByWifi =
+        _wifiOnly &&
+        _connectivityService.currentStatus != NetworkConnectionType.wifi;
+    var hasQueued = false;
+    for (final task in tasks) {
+      if (task.status == DownloadStatus.downloading.name) {
+        await _database.updateDownloadTask(
+          serverId,
+          task.libraryItemId,
+          DownloadTasksCompanion(
+            status: Value<String>(
+              blockedByWifi
+                  ? DownloadStatus.paused.name
+                  : DownloadStatus.queued.name,
+            ),
+            errorMessage: Value<String?>(
+              blockedByWifi ? waitingForWifiMarker : null,
+            ),
+            updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
+          ),
+        );
+        if (!blockedByWifi) hasQueued = true;
+      } else if (task.status == DownloadStatus.queued.name) {
+        hasQueued = true;
+      }
+    }
+    if (hasQueued && !blockedByWifi) {
+      unawaited(_processQueue());
+    }
   }
 
   static String _extensionForFilename(String filename) {

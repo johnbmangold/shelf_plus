@@ -109,7 +109,7 @@ void main() {
           check(err.kind).equals(AbsApiErrorKind.invalidCredentials);
         }
         check(server.refreshCount).equals(0);
-        check(expiredCount).equals(0);
+        check(expiredCount).equals(1);
       },
     );
 

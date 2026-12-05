@@ -55,6 +55,7 @@ class ConnectivityPlusService implements ConnectivityService {
     _sub = _connectivity.onConnectivityChanged.listen((results) {
       _updateStatus(mapConnectivityResults(results));
     });
+    unawaited(checkStatus().catchError((_) => _currentStatus));
   }
 
   final Connectivity _connectivity;

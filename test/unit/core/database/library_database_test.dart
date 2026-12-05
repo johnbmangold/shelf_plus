@@ -240,5 +240,91 @@ void main() {
       check(await db.getDownloadedTracks('s1', 'b1')).isEmpty;
       check(await db.getPendingSyncMutations('s1')).isEmpty;
     });
+
+    test('updateLocalProgress preserves ratio when durationSec is 0, '
+        'replaceBookmarksForServer honors pending mutations, and deleteServer '
+        'cascades all tables', () async {
+      await db.saveActiveServer(
+        ServerProfilesCompanion.insert(
+          id: 's1',
+          baseUrl: 'https://abs.example',
+          displayName: 'ABS',
+          username: 'reader',
+          userId: 'u1',
+          lastConnectedAt: DateTime.utc(2026),
+        ),
+      );
+      await db.upsertLibraryItems('s1', <LibraryItemsCompanion>[
+        LibraryItemsCompanion.insert(
+          serverId: 's1',
+          id: 'b1',
+          libraryId: 'lib1',
+          title: 'Foundation',
+          durationSec: const Value<double>(1000),
+        ),
+      ]);
+      await db.updateLocalProgress(
+        serverId: 's1',
+        libraryItemId: 'b1',
+        positionSec: 500,
+        durationSec: 1000,
+        updatedAtMs: 100,
+      );
+      await db.updateLocalProgress(
+        serverId: 's1',
+        libraryItemId: 'b1',
+        positionSec: 750,
+        durationSec: 0,
+        updatedAtMs: 200,
+      );
+      final progress = await db.getMediaProgress('s1', 'b1');
+      check(progress?.durationSec).equals(1000);
+      check(progress?.progress).equals(0.75);
+
+      // Pending offline bookmarkCreate & bookmarkDelete are preserved.
+      await db.upsertBookmark(
+        BookmarksCompanion.insert(
+          serverId: 's1',
+          libraryItemId: 'b1',
+          timeSec: 42,
+          title: 'Offline Note',
+          note: const Value<String?>('Keep me'),
+        ),
+      );
+      await db.enqueueSyncMutation(
+        serverId: 's1',
+        libraryItemId: 'b1',
+        mutationType: 'bookmarkCreate',
+        payloadJson: '{"timeSec":42,"title":"Offline Note"}',
+        createdAtMs: 201,
+      );
+      await db.enqueueSyncMutation(
+        serverId: 's1',
+        libraryItemId: 'b1',
+        mutationType: 'bookmarkDelete',
+        payloadJson: '{"timeSec":99}',
+        createdAtMs: 202,
+      );
+      await db.replaceBookmarksForServer('s1', <BookmarksCompanion>[
+        BookmarksCompanion.insert(
+          serverId: 's1',
+          libraryItemId: 'b1',
+          timeSec: 99,
+          title: 'Deleted Offline',
+        ),
+      ]);
+      final bms = await db.watchBookmarks('s1', 'b1').first;
+      check(bms.length).equals(1);
+      check(bms.first.timeSec).equals(42);
+      check(bms.first.note).equals('Keep me');
+
+      // deleteServer removes all server-scoped rows including FTS5.
+      await db.deleteServer('s1');
+      check(await db.getActiveServer()).isNull;
+      check(await db.getMediaProgress('s1', 'b1')).isNull;
+      check(await db.searchLibraryItemsFts(serverId: 's1', query: 'Foundation'))
+          .isEmpty;
+      check(await db.getPendingSyncMutations('s1')).isEmpty;
+    });
   });
 }

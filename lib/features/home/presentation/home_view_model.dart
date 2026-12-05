@@ -116,6 +116,7 @@ class HomeViewModel extends ChangeNotifier {
     try {
       await _refreshImageHeaders();
       await _libraryRepository.syncAll(_session);
+      await _refreshImageHeaders();
     } on Exception catch (err) {
       _hasSyncError = true;
       _logger.warning(

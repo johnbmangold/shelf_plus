@@ -19,6 +19,7 @@ class DioDownloadTransport implements DownloadTransport {
     required String destinationPath,
     required int existingBytes,
     required CancelToken cancelToken,
+    bool wifiOnly = false,
     DownloadProgressCallback? onProgress,
   }) async {
     final destFile = File(destinationPath);
@@ -26,9 +27,7 @@ class DioDownloadTransport implements DownloadTransport {
 
     final partFile = File('$destinationPath.part');
     final actualExisting = partFile.existsSync() ? partFile.lengthSync() : 0;
-    final resumeOffset = existingBytes > 0 && actualExisting >= existingBytes
-        ? existingBytes
-        : actualExisting;
+    final resumeOffset = actualExisting;
 
     final headers = <String, String>{
       if (resumeOffset > 0) 'range': 'bytes=$resumeOffset-',
@@ -60,6 +59,16 @@ class DioDownloadTransport implements DownloadTransport {
     var lastReportedBytes = received;
 
     final completer = Completer<void>();
+    var isFinished = false;
+    Future<void>? closeFuture;
+
+    Future<void> closeSinkOnce() {
+      return closeFuture ??= () async {
+        await sink.flush();
+        await sink.close();
+      }();
+    }
+
     late final StreamSubscription<List<int>> sub;
 
     sub = response.data!.stream.listen(
@@ -74,15 +83,15 @@ class DioDownloadTransport implements DownloadTransport {
         }
       },
       onError: (Object err, StackTrace st) async {
-        await sink.flush();
-        await sink.close();
+        isFinished = true;
+        await closeSinkOnce();
         if (!completer.isCompleted) {
           completer.completeError(err, st);
         }
       },
       onDone: () async {
-        await sink.flush();
-        await sink.close();
+        isFinished = true;
+        await closeSinkOnce();
         if (!completer.isCompleted) {
           completer.complete();
         }
@@ -92,9 +101,10 @@ class DioDownloadTransport implements DownloadTransport {
 
     unawaited(
       cancelToken.whenCancel.then((err) async {
+        if (isFinished || completer.isCompleted) return;
+        isFinished = true;
         await sub.cancel();
-        await sink.flush();
-        await sink.close();
+        await closeSinkOnce();
         if (!completer.isCompleted) {
           completer.completeError(err);
         }

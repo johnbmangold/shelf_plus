@@ -19,6 +19,7 @@ class _FakeBackgroundDownloaderClient implements BackgroundDownloaderClient {
   String? lastDirectory;
   String? lastFilename;
   Map<String, String>? lastHeaders;
+  bool? lastRequiresWiFi;
 
   @override
   Future<BackgroundDownloadOutcome> download({
@@ -27,12 +28,14 @@ class _FakeBackgroundDownloaderClient implements BackgroundDownloaderClient {
     required String filename,
     required Map<String, String> headers,
     required CancelToken cancelToken,
+    bool requiresWiFi = false,
     BackgroundProgressCallback? onProgress,
   }) async {
     lastUrl = url;
     lastDirectory = directory;
     lastFilename = filename;
     lastHeaders = headers;
+    lastRequiresWiFi = requiresWiFi;
 
     for (final progress in progressUpdates) {
       onProgress?.call(progress, expectedFileSize);

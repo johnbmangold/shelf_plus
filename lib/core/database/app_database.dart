@@ -241,9 +241,150 @@ class AppDatabase extends _$AppDatabase {
         .write(const ServerProfilesCompanion(isActive: Value(false)));
   }
 
-  /// Deletes the server profile identified by [id].
+  /// Deletes the server profile identified by [id] and all cached metadata,
+  /// FTS5 entries, downloads, and sync mutations scoped to that server.
   Future<void> deleteServer(String id) {
-    return (delete(serverProfiles)..where((tbl) => tbl.id.equals(id))).go();
+    return transaction(() async {
+      await customStatement(
+        'DELETE FROM library_items_fts WHERE server_id = ?',
+        <Object>[id],
+      );
+      await (delete(libraries)..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        libraryItems,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(chapters)..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        mediaProgressEntries,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(bookmarks)..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(collections)..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        playbackHistoryEntries,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        downloadTasks,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        downloadedTracks,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        pendingSyncMutations,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(serverProfiles)..where((tbl) => tbl.id.equals(id))).go();
+    });
+  }
+
+  /// Removes cached items in [libraryId] whose IDs are not in [keepIds], along
+  /// with their FTS5 rows, chapters, progress, and bookmarks.
+  Future<void> pruneLibraryItemsNotIn(
+    String serverId,
+    String libraryId,
+    Set<String> keepIds,
+  ) {
+    return transaction(() async {
+      final existing =
+          await (select(libraryItems)..where(
+                (tbl) =>
+                    tbl.serverId.equals(serverId) &
+                    tbl.libraryId.equals(libraryId),
+              ))
+              .get();
+      final staleIds = existing
+          .map((item) => item.id)
+          .where((id) => !keepIds.contains(id))
+          .toList(growable: false);
+      if (staleIds.isEmpty) return;
+      for (final itemId in staleIds) {
+        await customStatement(
+          'DELETE FROM library_items_fts WHERE server_id = ? AND item_id = ?',
+          <Object>[serverId, itemId],
+        );
+      }
+      await (delete(libraryItems)..where(
+            (tbl) => tbl.serverId.equals(serverId) & tbl.id.isIn(staleIds),
+          ))
+          .go();
+      await (delete(chapters)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(mediaProgressEntries)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(bookmarks)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+    });
+  }
+
+  /// Removes cached items, FTS5 rows, and collections belonging to libraries
+  /// no longer present in [activeLibraryIds].
+  Future<void> pruneOrphanedLibrariesData(
+    String serverId,
+    Set<String> activeLibraryIds,
+  ) {
+    return transaction(() async {
+      final allItems = await (select(
+        libraryItems,
+      )..where((tbl) => tbl.serverId.equals(serverId))).get();
+      final orphanedItems = allItems
+          .where((item) => !activeLibraryIds.contains(item.libraryId))
+          .toList(growable: false);
+      if (orphanedItems.isNotEmpty) {
+        final orphanedIds = orphanedItems
+            .map((item) => item.id)
+            .toList(growable: false);
+        for (final itemId in orphanedIds) {
+          await customStatement(
+            'DELETE FROM library_items_fts WHERE server_id = ? AND item_id = ?',
+            <Object>[serverId, itemId],
+          );
+        }
+        await (delete(libraryItems)..where(
+              (tbl) => tbl.serverId.equals(serverId) & tbl.id.isIn(orphanedIds),
+            ))
+            .go();
+        await (delete(chapters)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryItemId.isIn(orphanedIds),
+            ))
+            .go();
+        await (delete(mediaProgressEntries)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryItemId.isIn(orphanedIds),
+            ))
+            .go();
+        await (delete(bookmarks)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryItemId.isIn(orphanedIds),
+            ))
+            .go();
+      }
+      if (activeLibraryIds.isEmpty) {
+        await (delete(
+          collections,
+        )..where((tbl) => tbl.serverId.equals(serverId))).go();
+      } else {
+        await (delete(collections)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryId.isNotIn(activeLibraryIds),
+            ))
+            .go();
+      }
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -609,7 +750,8 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Replaces synced bookmarks for [serverId], preserving local notes for
-  /// matching `(libraryItemId, timeSec)` entries.
+  /// matching `(libraryItemId, timeSec)` entries as well as unsynced offline
+  /// bookmark creates/deletes queued in [pendingSyncMutations].
   Future<void> replaceBookmarksForServer(
     String serverId,
     List<BookmarksCompanion> entries,
@@ -618,26 +760,82 @@ class AppDatabase extends _$AppDatabase {
       final existing = await (select(
         bookmarks,
       )..where((tbl) => tbl.serverId.equals(serverId))).get();
+      final pendingMutations =
+          await (select(pendingSyncMutations)..where(
+                (tbl) =>
+                    tbl.serverId.equals(serverId) &
+                    tbl.mutationType.isIn(const <String>[
+                      'bookmarkCreate',
+                      'bookmarkDelete',
+                    ]),
+              ))
+              .get();
+
+      final pendingCreates = <(String, double)>{};
+      final pendingDeletes = <(String, double)>{};
+      for (final m in pendingMutations) {
+        try {
+          final decoded = jsonDecode(m.payloadJson) as Map<String, dynamic>;
+          final timeSec = (decoded['timeSec'] as num?)?.toDouble();
+          if (timeSec == null) continue;
+          final key = (m.libraryItemId, timeSec);
+          if (m.mutationType == 'bookmarkCreate') {
+            pendingCreates.add(key);
+          } else {
+            pendingDeletes.add(key);
+          }
+        } on Object {
+          // Ignore malformed payload JSON.
+        }
+      }
+
       final notesByKey = <(String, double), String?>{
         for (final row in existing)
           if (row.note != null && row.note!.isNotEmpty)
             (row.libraryItemId, row.timeSec): row.note,
       };
+      final existingByKey = <(String, double), Bookmark>{
+        for (final row in existing) (row.libraryItemId, row.timeSec): row,
+      };
+
       await (delete(
         bookmarks,
       )..where((tbl) => tbl.serverId.equals(serverId))).go();
-      if (entries.isNotEmpty) {
-        final merged = entries
-            .map((entry) {
-              final existingNote =
-                  notesByKey[(entry.libraryItemId.value, entry.timeSec.value)];
-              if (existingNote == null ||
-                  (entry.note.present && entry.note.value != null)) {
-                return entry;
-              }
-              return entry.copyWith(note: Value<String?>(existingNote));
-            })
-            .toList(growable: false);
+
+      final insertedKeys = <(String, double)>{};
+      final merged = <BookmarksCompanion>[];
+      for (final entry in entries) {
+        final key = (entry.libraryItemId.value, entry.timeSec.value);
+        if (pendingDeletes.contains(key)) continue;
+        insertedKeys.add(key);
+        final existingNote = notesByKey[key];
+        if (existingNote == null ||
+            (entry.note.present && entry.note.value != null)) {
+          merged.add(entry);
+        } else {
+          merged.add(entry.copyWith(note: Value<String?>(existingNote)));
+        }
+      }
+
+      for (final key in pendingCreates) {
+        if (insertedKeys.contains(key) || pendingDeletes.contains(key)) {
+          continue;
+        }
+        final localRow = existingByKey[key];
+        if (localRow == null) continue;
+        merged.add(
+          BookmarksCompanion.insert(
+            serverId: localRow.serverId,
+            libraryItemId: localRow.libraryItemId,
+            timeSec: localRow.timeSec,
+            title: localRow.title,
+            note: Value<String?>(localRow.note),
+            createdAtMs: Value<int>(localRow.createdAtMs),
+          ),
+        );
+      }
+
+      if (merged.isNotEmpty) {
         await batch((b) => b.insertAll(bookmarks, merged));
       }
     });
@@ -692,10 +890,6 @@ class AppDatabase extends _$AppDatabase {
     bool markSynced = false,
   }) {
     final safePos = positionSec < 0 ? 0.0 : positionSec;
-    final ratio = durationSec > 0
-        ? (safePos / durationSec).clamp(0.0, 1.0)
-        : 0.0;
-    final finished = durationSec > 0 && safePos >= durationSec - 1;
     return transaction(() async {
       final existing =
           await (select(mediaProgressEntries)..where(
@@ -707,6 +901,10 @@ class AppDatabase extends _$AppDatabase {
       final resolvedDuration = durationSec > 0
           ? durationSec
           : (existing?.durationSec ?? 0.0);
+      final ratio = resolvedDuration > 0
+          ? (safePos / resolvedDuration).clamp(0.0, 1.0)
+          : 0.0;
+      final finished = resolvedDuration > 0 && safePos >= resolvedDuration - 1;
       await into(mediaProgressEntries).insertOnConflictUpdate(
         MediaProgressEntriesCompanion.insert(
           serverId: serverId,

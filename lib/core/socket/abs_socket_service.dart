@@ -158,7 +158,7 @@ class SocketIoAbsService implements AbsSocketService {
     if (_socket != null &&
         _activeUrl == normalized &&
         _activeToken == accessToken &&
-        isConnected) {
+        (isConnected || _connectionState == SocketConnectionState.connecting)) {
       return;
     }
 
@@ -185,41 +185,49 @@ class SocketIoAbsService implements AbsSocketService {
 
     socket
       ..onConnect((_) {
+        if (_socket != socket) return;
         _setConnectionState(SocketConnectionState.connected);
         _logger.fine('Socket.IO connected', scope: 'socket');
         authenticate();
       })
       ..onReconnect((_) {
-        _setConnectionState(SocketConnectionState.connected);
+        if (_socket != socket) return;
         _logger.fine('Socket.IO reconnected', scope: 'socket');
-        authenticate();
       })
       ..onDisconnect((_) {
+        if (_socket != socket) return;
         _setConnectionState(SocketConnectionState.disconnected);
         _logger.fine('Socket.IO disconnected', scope: 'socket');
       })
       ..onConnectError((error) {
+        if (_socket != socket) return;
         _setConnectionState(SocketConnectionState.disconnected);
         _logger.warning('Socket.IO connect error: $error', scope: 'socket');
       })
       ..onReconnectFailed((_) {
+        if (_socket != socket) return;
         _setConnectionState(SocketConnectionState.disconnected);
         _logger.warning('Socket.IO reconnect failed', scope: 'socket');
       })
       ..on('invalid_token', (_) {
-        _setConnectionState(SocketConnectionState.disconnected);
+        if (_socket != socket) return;
         _logger.warning('Socket.IO reported invalid_token', scope: 'socket');
+        unawaited(disconnect());
       })
       ..on('library_item_updated', (data) {
+        if (_socket != socket) return;
         _emitIfParsed('library_item_updated', data);
       })
       ..on('library_item_added', (data) {
+        if (_socket != socket) return;
         _emitIfParsed('library_item_added', data);
       })
       ..on('library_item_removed', (data) {
+        if (_socket != socket) return;
         _emitIfParsed('library_item_removed', data);
       })
       ..on('user_item_progress_updated', (data) {
+        if (_socket != socket) return;
         _emitIfParsed('user_item_progress_updated', data);
       });
 

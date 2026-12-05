@@ -52,6 +52,7 @@ abstract interface class BackgroundDownloaderClient {
     required String filename,
     required Map<String, String> headers,
     required CancelToken cancelToken,
+    bool requiresWiFi = false,
     BackgroundProgressCallback? onProgress,
   });
 }
@@ -72,20 +73,28 @@ class FileDownloaderClient implements BackgroundDownloaderClient {
     required String filename,
     required Map<String, String> headers,
     required CancelToken cancelToken,
+    bool requiresWiFi = false,
     BackgroundProgressCallback? onProgress,
   }) async {
+    if (cancelToken.isCancelled) {
+      return const BackgroundDownloadOutcome(
+        status: BackgroundDownloadStatus.canceled,
+      );
+    }
     final task = bg.DownloadTask(
       url: url,
       filename: filename,
       directory: directory,
       baseDirectory: bg.BaseDirectory.root,
       headers: headers,
+      requiresWiFi: requiresWiFi,
       allowPause: true,
       updates: bg.Updates.statusAndProgress,
       retries: 3,
     );
 
     var latestExpectedBytes = -1;
+    var isDone = false;
     final updateSub = _downloader.updates.listen((update) {
       if (update.task.taskId != task.taskId) return;
       if (update is bg.TaskProgressUpdate && update.expectedFileSize > 0) {
@@ -95,6 +104,7 @@ class FileDownloaderClient implements BackgroundDownloaderClient {
 
     unawaited(
       cancelToken.whenCancel.then((_) async {
+        if (isDone) return;
         await _downloader.cancelTaskWithId(task.taskId);
       }),
     );
@@ -124,6 +134,7 @@ class FileDownloaderClient implements BackgroundDownloaderClient {
         ),
       };
     } finally {
+      isDone = true;
       await updateSub.cancel();
     }
   }
@@ -150,6 +161,7 @@ class BackgroundDownloadTransport implements DownloadTransport {
     required String destinationPath,
     required int existingBytes,
     required CancelToken cancelToken,
+    bool wifiOnly = false,
     DownloadProgressCallback? onProgress,
   }) async {
     final destFile = File(destinationPath);
@@ -173,6 +185,7 @@ class BackgroundDownloadTransport implements DownloadTransport {
       filename: filename,
       headers: headers,
       cancelToken: cancelToken,
+      requiresWiFi: wifiOnly,
       onProgress: (progress, expectedFileSize) {
         if (onProgress == null) return;
         if (expectedFileSize > 0) {
@@ -181,9 +194,6 @@ class BackgroundDownloadTransport implements DownloadTransport {
             expectedFileSize,
           );
           onProgress(received, expectedFileSize);
-        } else {
-          final scaled = (progress * 1000).round().clamp(0, 1000);
-          onProgress(scaled, 1000);
         }
       },
     );
