@@ -243,6 +243,18 @@ class LibraryRepositoryImpl implements LibraryRepository {
         baseUrl: baseUrl,
         libraryId: library.id,
       );
+      try {
+        await _syncLibraryPlaylists(
+          serverId: serverId,
+          baseUrl: baseUrl,
+          libraryId: library.id,
+        );
+      } on Object catch (err) {
+        _logger.fine(
+          'Ignoring playlist sync error for ${library.id}: $err',
+          scope: 'sync',
+        );
+      }
     }
 
     final me = await _apiClient.fetchMe(baseUrl: baseUrl);
@@ -354,6 +366,366 @@ class LibraryRepositoryImpl implements LibraryRepository {
     );
   }
 
+  Future<void> _syncLibraryPlaylists({
+    required String serverId,
+    required String baseUrl,
+    required String libraryId,
+  }) async {
+    final playlists = await _apiClient.fetchPlaylists(
+      baseUrl: baseUrl,
+      libraryId: libraryId,
+    );
+    await _database.replacePlaylistsForLibrary(
+      serverId,
+      libraryId,
+      playlists
+          .map(
+            (p) => PlaylistsCompanion.insert(
+              serverId: serverId,
+              id: p.id,
+              libraryId: p.libraryId.isNotEmpty ? p.libraryId : libraryId,
+              name: p.name,
+              description: Value(p.description),
+              itemsJson: Value(jsonEncode(p.itemIds)),
+              updatedAtMs: Value(p.updatedAtMs),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Stream<List<BookPlaylist>> watchPlaylists(String serverId, String libraryId) {
+    return Stream<List<BookPlaylist>>.multi((controller) {
+      var latestPlaylists = const <Playlist>[];
+      var latestBooks = const <BookSummary>[];
+      var hasPlaylists = false;
+      var hasBooks = false;
+
+      void emit() {
+        if (controller.isClosed || !hasPlaylists || !hasBooks) return;
+        final byId = <String, BookSummary>{
+          for (final book in latestBooks) book.id: book,
+        };
+        final mapped = latestPlaylists
+            .map((p) {
+              final ids = _decodeStringList(p.itemsJson);
+              final books = <BookSummary>[for (final id in ids) ?byId[id]];
+              return BookPlaylist(
+                id: p.id,
+                libraryId: p.libraryId,
+                name: p.name,
+                description: p.description,
+                books: List<BookSummary>.unmodifiable(books),
+              );
+            })
+            .toList(growable: false);
+        controller.add(mapped);
+      }
+
+      final playlistsSub = _database.watchPlaylists(serverId, libraryId).listen(
+        (rows) {
+          latestPlaylists = rows;
+          hasPlaylists = true;
+          emit();
+        },
+        onError: controller.addError,
+      );
+
+      final booksSub = watchBooks(serverId, libraryId: libraryId).listen((
+        rows,
+      ) {
+        latestBooks = rows;
+        hasBooks = true;
+        emit();
+      }, onError: controller.addError);
+
+      controller.onCancel = () async {
+        await playlistsSub.cancel();
+        await booksSub.cancel();
+      };
+    });
+  }
+
+  @override
+  Future<void> setBookFinished(
+    ServerSession session,
+    String itemId, {
+    required bool isFinished,
+    double? durationSec,
+  }) async {
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final existing = await _database.getMediaProgress(session.serverId, itemId);
+    final resolvedDuration = durationSec ?? existing?.durationSec ?? 0;
+    final nextPos = isFinished ? resolvedDuration : 0.0;
+    final nextProgress = isFinished ? 1.0 : 0.0;
+
+    await _database.upsertMediaProgressEntries(<MediaProgressEntriesCompanion>[
+      MediaProgressEntriesCompanion.insert(
+        serverId: session.serverId,
+        libraryItemId: itemId,
+        localPositionSec: Value(nextPos),
+        serverPositionSec: Value(nextPos),
+        durationSec: Value(resolvedDuration),
+        progress: Value(nextProgress),
+        isFinished: Value(isFinished),
+        localUpdatedAtMs: Value(nowMs),
+        serverUpdatedAtMs: Value(nowMs),
+        syncState: const Value('synced'),
+      ),
+    ]);
+
+    try {
+      await _apiClient.patchMediaProgress(
+        baseUrl: session.baseUrl,
+        itemId: itemId,
+        currentTimeSec: nextPos,
+        durationSec: resolvedDuration,
+        isFinished: isFinished,
+      );
+    } on Object catch (err) {
+      _logger.warning(
+        'Offline or failed marking $itemId finished=$isFinished; '
+        'queueing: $err',
+        scope: 'sync',
+      );
+      await _database.upsertMediaProgressEntries(
+        <MediaProgressEntriesCompanion>[
+          MediaProgressEntriesCompanion.insert(
+            serverId: session.serverId,
+            libraryItemId: itemId,
+            localPositionSec: Value(nextPos),
+            serverPositionSec: Value(existing?.serverPositionSec ?? 0),
+            durationSec: Value(resolvedDuration),
+            progress: Value(nextProgress),
+            isFinished: Value(isFinished),
+            localUpdatedAtMs: Value(nowMs),
+            serverUpdatedAtMs: Value(existing?.serverUpdatedAtMs ?? 0),
+            syncState: const Value('pending'),
+          ),
+        ],
+      );
+      await _database.enqueueSyncMutation(
+        serverId: session.serverId,
+        libraryItemId: itemId,
+        mutationType: 'progress',
+        payloadJson: jsonEncode(<String, Object?>{
+          'currentTimeSec': nextPos,
+          'durationSec': resolvedDuration,
+          'isFinished': isFinished,
+        }),
+        createdAtMs: nowMs,
+      );
+    }
+  }
+
+  @override
+  Future<BookPlaylist> createPlaylist(
+    ServerSession session, {
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> itemIds = const <String>[],
+  }) async {
+    final dto = await _apiClient.createPlaylist(
+      baseUrl: session.baseUrl,
+      libraryId: libraryId,
+      name: name,
+      description: description,
+      itemIds: itemIds,
+    );
+    await _upsertPlaylistDto(
+      session.serverId,
+      dto,
+      fallbackLibraryId: libraryId,
+    );
+    return BookPlaylist(
+      id: dto.id,
+      libraryId: dto.libraryId.isNotEmpty ? dto.libraryId : libraryId,
+      name: dto.name,
+      description: dto.description,
+      books: const <BookSummary>[],
+    );
+  }
+
+  @override
+  Future<void> updatePlaylist(
+    ServerSession session, {
+    required String playlistId,
+    String? name,
+    String? description,
+    List<String>? itemIds,
+  }) async {
+    final dto = await _apiClient.updatePlaylist(
+      baseUrl: session.baseUrl,
+      playlistId: playlistId,
+      name: name,
+      description: description,
+      itemIds: itemIds,
+    );
+    await _upsertPlaylistDto(session.serverId, dto);
+  }
+
+  @override
+  Future<void> deletePlaylist(ServerSession session, String playlistId) async {
+    await _apiClient.deletePlaylist(
+      baseUrl: session.baseUrl,
+      playlistId: playlistId,
+    );
+    await _database.deletePlaylist(session.serverId, playlistId);
+  }
+
+  @override
+  Future<void> addPlaylistItem(
+    ServerSession session, {
+    required String playlistId,
+    required String itemId,
+  }) async {
+    final dto = await _apiClient.addPlaylistItem(
+      baseUrl: session.baseUrl,
+      playlistId: playlistId,
+      libraryItemId: itemId,
+    );
+    await _upsertPlaylistDto(session.serverId, dto);
+  }
+
+  @override
+  Future<void> removePlaylistItem(
+    ServerSession session, {
+    required String playlistId,
+    required String itemId,
+  }) async {
+    final dto = await _apiClient.removePlaylistItem(
+      baseUrl: session.baseUrl,
+      playlistId: playlistId,
+      libraryItemId: itemId,
+    );
+    await _upsertPlaylistDto(session.serverId, dto);
+  }
+
+  @override
+  Future<BookCollection> createCollection(
+    ServerSession session, {
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> bookIds = const <String>[],
+  }) async {
+    final dto = await _apiClient.createCollection(
+      baseUrl: session.baseUrl,
+      libraryId: libraryId,
+      name: name,
+      description: description,
+      bookIds: bookIds,
+    );
+    await _upsertCollectionDto(
+      session.serverId,
+      dto,
+      fallbackLibraryId: libraryId,
+    );
+    return BookCollection(
+      id: dto.id,
+      libraryId: dto.libraryId.isNotEmpty ? dto.libraryId : libraryId,
+      name: dto.name,
+      description: dto.description,
+      books: const <BookSummary>[],
+    );
+  }
+
+  @override
+  Future<void> updateCollection(
+    ServerSession session, {
+    required String collectionId,
+    String? name,
+    String? description,
+    List<String>? bookIds,
+  }) async {
+    final dto = await _apiClient.updateCollection(
+      baseUrl: session.baseUrl,
+      collectionId: collectionId,
+      name: name,
+      description: description,
+      bookIds: bookIds,
+    );
+    await _upsertCollectionDto(session.serverId, dto);
+  }
+
+  @override
+  Future<void> deleteCollection(
+    ServerSession session,
+    String collectionId,
+  ) async {
+    await _apiClient.deleteCollection(
+      baseUrl: session.baseUrl,
+      collectionId: collectionId,
+    );
+    await _database.deleteCollection(session.serverId, collectionId);
+  }
+
+  @override
+  Future<void> addBookToCollection(
+    ServerSession session, {
+    required String collectionId,
+    required String bookId,
+  }) async {
+    final dto = await _apiClient.addBookToCollection(
+      baseUrl: session.baseUrl,
+      collectionId: collectionId,
+      bookId: bookId,
+    );
+    await _upsertCollectionDto(session.serverId, dto);
+  }
+
+  @override
+  Future<void> removeBookFromCollection(
+    ServerSession session, {
+    required String collectionId,
+    required String bookId,
+  }) async {
+    final dto = await _apiClient.removeBookFromCollection(
+      baseUrl: session.baseUrl,
+      collectionId: collectionId,
+      bookId: bookId,
+    );
+    await _upsertCollectionDto(session.serverId, dto);
+  }
+
+  Future<void> _upsertPlaylistDto(
+    String serverId,
+    AbsPlaylistDto dto, {
+    String fallbackLibraryId = '',
+  }) {
+    return _database.upsertPlaylist(
+      PlaylistsCompanion.insert(
+        serverId: serverId,
+        id: dto.id,
+        libraryId: dto.libraryId.isNotEmpty ? dto.libraryId : fallbackLibraryId,
+        name: dto.name,
+        description: Value(dto.description),
+        itemsJson: Value(jsonEncode(dto.itemIds)),
+        updatedAtMs: Value(dto.updatedAtMs),
+      ),
+    );
+  }
+
+  Future<void> _upsertCollectionDto(
+    String serverId,
+    AbsCollectionDto dto, {
+    String fallbackLibraryId = '',
+  }) {
+    return _database.upsertCollection(
+      CollectionsCompanion.insert(
+        serverId: serverId,
+        id: dto.id,
+        libraryId: dto.libraryId.isNotEmpty ? dto.libraryId : fallbackLibraryId,
+        name: dto.name,
+        description: Value(dto.description),
+        bookIdsJson: Value(jsonEncode(dto.bookIds)),
+        updatedAtMs: Value(dto.updatedAtMs),
+      ),
+    );
+  }
+
   @override
   Future<void> syncBookDetail(ServerSession session, String itemId) async {
     final dto = await _apiClient.fetchItemExpanded(
@@ -381,6 +753,14 @@ class LibraryRepositoryImpl implements LibraryRepository {
         }
       case LibraryItemRemovedEvent(:final itemId):
         await _database.deleteLibraryItem(serverId, itemId);
+      case PlaylistUpdatedEvent(:final playlist):
+        await _upsertPlaylistDto(serverId, playlist);
+      case PlaylistRemovedEvent(:final playlistId):
+        await _database.deletePlaylist(serverId, playlistId);
+      case CollectionUpdatedEvent(:final collection):
+        await _upsertCollectionDto(serverId, collection);
+      case CollectionRemovedEvent(:final collectionId):
+        await _database.deleteCollection(serverId, collectionId);
       case UserProgressUpdatedEvent(:final progress):
         final local = await _database.getMediaProgress(
           serverId,

@@ -32,6 +32,7 @@ import 'package:shelf_plus/features/integrations/presentation/cast_controller.da
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
+import 'package:shelf_plus/features/player/presentation/listening_queue_controller.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
@@ -209,6 +210,11 @@ AppDependencies createTestDependencies({
     playerController: resolvedPlayerController,
     logger: resolvedLogger,
   );
+  final listeningQueueController = ListeningQueueController(
+    database: resolvedDb,
+    authController: authController,
+    libraryRepository: resolvedLibraryRepo,
+  );
   final carPlayBridge = PigeonCarPlayBridge(
     browseCatalog: mediaBrowseCatalog,
     playerController: resolvedPlayerController,
@@ -241,6 +247,7 @@ AppDependencies createTestDependencies({
     castService: resolvedCastService,
     castController: castController,
     carPlayBridge: carPlayBridge,
+    listeningQueueController: listeningQueueController,
     playerController: resolvedPlayerController,
     useGoogleFonts: false,
     enableNetworkImages: false,

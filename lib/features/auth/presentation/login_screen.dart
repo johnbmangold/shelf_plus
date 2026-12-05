@@ -79,6 +79,18 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _handleOidcSignIn() async {
+    final url = _urlController.text.trim();
+    if (!_viewModel.isValidUrl(url)) {
+      _formKey.currentState?.validate();
+      return;
+    }
+    final ok = await _viewModel.signInWithOidc();
+    if (ok && mounted) {
+      widget.onSuccess?.call();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -305,6 +317,39 @@ class _LoginScreenState extends State<LoginScreen> {
                                     )
                                   : Text(l10n.loginSignIn),
                             ),
+                            if (_viewModel.supportsOidc) ...<Widget>[
+                              const SizedBox(height: 12),
+                              FilledButton.tonalIcon(
+                                key: const Key('login_oidc_button'),
+                                onPressed: _viewModel.isBusy
+                                    ? null
+                                    : _handleOidcSignIn,
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                icon: _viewModel.isOidcSigningIn
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : const Icon(Icons.login_rounded),
+                                label: Text(
+                                  _viewModel.oidcButtonText ??
+                                      l10n.loginWithSso,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                l10n.loginOidcRedirectHint('shelfplus://oauth'),
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: tokens.subtleMetaText,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
                             const SizedBox(height: 12),
                             TextButton.icon(
                               key: const Key('login_view_diagnostics_button'),

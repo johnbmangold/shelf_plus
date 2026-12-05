@@ -44,3 +44,39 @@ class UserProgressUpdatedEvent extends AbsSocketEvent {
   /// Updated progress DTO.
   final AbsMediaProgressDto progress;
 }
+
+/// Emitted when a user playlist is added or updated on the server.
+class PlaylistUpdatedEvent extends AbsSocketEvent {
+  /// Creates a [PlaylistUpdatedEvent].
+  const new(this.playlist);
+
+  /// Added or updated playlist DTO.
+  final AbsPlaylistDto playlist;
+}
+
+/// Emitted when a user playlist is removed on the server.
+class PlaylistRemovedEvent extends AbsSocketEvent {
+  /// Creates a [PlaylistRemovedEvent].
+  const new(this.playlistId);
+
+  /// Removed playlist ID.
+  final String playlistId;
+}
+
+/// Emitted when a library collection is added or updated on the server.
+class CollectionUpdatedEvent extends AbsSocketEvent {
+  /// Creates a [CollectionUpdatedEvent].
+  const new(this.collection);
+
+  /// Added or updated collection DTO.
+  final AbsCollectionDto collection;
+}
+
+/// Emitted when a library collection is removed on the server.
+class CollectionRemovedEvent extends AbsSocketEvent {
+  /// Creates a [CollectionRemovedEvent].
+  const new(this.collectionId);
+
+  /// Removed collection ID.
+  final String collectionId;
+}

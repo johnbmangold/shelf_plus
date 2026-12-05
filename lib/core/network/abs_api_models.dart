@@ -60,6 +60,8 @@ class ServerProbeResult {
     required this.isInitialized,
     this.serverVersion,
     this.authMethods = const <String>[],
+    this.oidcButtonText,
+    this.oidcAutoLaunch = false,
   });
 
   /// Canonical normalized server URL (including subpath prefix, if any).
@@ -73,6 +75,29 @@ class ServerProbeResult {
 
   /// Supported auth methods reported by `/status` (e.g. `local`, `openid`).
   final List<String> authMethods;
+
+  /// Custom OpenID Connect button label configured on the server, if any.
+  final String? oidcButtonText;
+
+  /// Whether the server requests automatic OIDC redirect on login.
+  final bool oidcAutoLaunch;
+
+  /// Whether OpenID Connect / SSO login is enabled on the server.
+  bool get supportsOidc => authMethods.contains('openid');
+}
+
+/// Redirect details returned by `GET /auth/openid` when starting PKCE login.
+@immutable
+class AbsOidcStartResult {
+  /// Creates an [AbsOidcStartResult].
+  const new({required this.authorizationUrl, this.sessionCookie});
+
+  /// Identity provider authorization URL returned in the `Location` header.
+  final Uri authorizationUrl;
+
+  /// Optional session cookie header (`name=value; ...`) that must be forwarded
+  /// to `/auth/openid/callback`.
+  final String? sessionCookie;
 }
 
 /// Parsed response returned by `POST /login`.

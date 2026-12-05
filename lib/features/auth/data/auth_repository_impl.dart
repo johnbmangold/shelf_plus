@@ -8,7 +8,10 @@ import 'package:shelf_plus/core/network/abs_api_models.dart';
 import 'package:shelf_plus/core/network/abs_url_builder.dart';
 import 'package:shelf_plus/core/network/auth_tokens.dart';
 import 'package:shelf_plus/core/storage/secure_storage_service.dart';
+import 'package:shelf_plus/features/auth/data/web_auth_oidc_launcher.dart';
 import 'package:shelf_plus/features/auth/domain/auth_repository.dart';
+import 'package:shelf_plus/features/auth/domain/oidc_auth_launcher.dart';
+import 'package:shelf_plus/features/auth/domain/oidc_pkce.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:uuid/uuid.dart';
 
@@ -138,13 +141,21 @@ class AuthRepositoryImpl implements AuthRepository {
     required this._database,
     required this._credentialsStore,
     required this._logger,
+    OidcAuthLauncher? oidcLauncher,
     this._uuid = const Uuid(),
-  });
+  }) : _oidcLauncher = oidcLauncher ?? const WebAuthOidcLauncher();
+
+  /// Default OIDC mobile callback URI registered in AndroidManifest/Info.plist.
+  static const String oidcRedirectUri = 'shelfplus://oauth';
+
+  /// Custom URL scheme for OIDC mobile callback.
+  static const String oidcCallbackScheme = 'shelfplus';
 
   final AbsApiClient _apiClient;
   final AppDatabase _database;
   final AuthCredentialsStore _credentialsStore;
   final AppLogger _logger;
+  final OidcAuthLauncher _oidcLauncher;
   final Uuid _uuid;
 
   @override
@@ -177,6 +188,81 @@ class AuthRepositoryImpl implements AuthRepository {
       customHeaders: sanitizedHeaders,
     );
 
+    return await _persistLoginResponse(
+      normalizedUrl: normalizedUrl,
+      sanitizedHeaders: sanitizedHeaders,
+      response: response,
+    );
+  }
+
+  @override
+  Future<ServerSession> loginWithOidc({
+    required String serverUrl,
+    Map<String, String> customHeaders = const <String, String>{},
+  }) async {
+    final normalizedUrl = AbsUrlBuilder.normalizeBaseUrl(serverUrl);
+    final sanitizedHeaders = _sanitizeHeaders(customHeaders);
+    final pkce = OidcPkcePair.generate();
+
+    _logger.info('Starting OIDC login for $normalizedUrl', scope: 'auth');
+    final startResult = await _apiClient.startOidcAuthorization(
+      baseUrl: normalizedUrl,
+      codeChallenge: pkce.codeChallenge,
+      state: pkce.state,
+      redirectUri: oidcRedirectUri,
+      customHeaders: sanitizedHeaders,
+    );
+
+    final callbackUri = await _oidcLauncher.authenticate(
+      authorizationUrl: startResult.authorizationUrl,
+      callbackUrlScheme: oidcCallbackScheme,
+    );
+
+    final error = callbackUri.queryParameters['error'];
+    if (error != null && error.isNotEmpty) {
+      throw AbsApiException(
+        kind: AbsApiErrorKind.invalidCredentials,
+        message: callbackUri.queryParameters['error_description'] ?? error,
+      );
+    }
+
+    final returnedState = callbackUri.queryParameters['state'];
+    if (returnedState != pkce.state) {
+      throw const AbsApiException(
+        kind: AbsApiErrorKind.invalidServerResponse,
+        message: 'OIDC state mismatch; please try signing in again.',
+      );
+    }
+
+    final code = callbackUri.queryParameters['code'];
+    if (code == null || code.isEmpty) {
+      throw const AbsApiException(
+        kind: AbsApiErrorKind.invalidServerResponse,
+        message: 'OIDC callback did not include an authorization code.',
+      );
+    }
+
+    final response = await _apiClient.exchangeOidcCallback(
+      baseUrl: normalizedUrl,
+      code: code,
+      state: pkce.state,
+      codeVerifier: pkce.codeVerifier,
+      sessionCookie: startResult.sessionCookie,
+      customHeaders: sanitizedHeaders,
+    );
+
+    return await _persistLoginResponse(
+      normalizedUrl: normalizedUrl,
+      sanitizedHeaders: sanitizedHeaders,
+      response: response,
+    );
+  }
+
+  Future<ServerSession> _persistLoginResponse({
+    required String normalizedUrl,
+    required Map<String, String> sanitizedHeaders,
+    required AbsLoginResponse response,
+  }) async {
     final existing = await _database.findServerByUrlAndUser(
       normalizedUrl,
       response.userId,

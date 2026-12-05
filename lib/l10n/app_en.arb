@@ -994,5 +994,183 @@
   "serverStatusRetry": "Retry",
   "@serverStatusRetry": {
     "description": "Action button label to retry connecting to the Audiobookshelf server."
+  },
+  "loginWithSso": "Sign in with SSO",
+  "@loginWithSso": {
+    "description": "Fallback button label for OpenID Connect SSO sign-in."
+  },
+  "loginOidcRedirectHint": "Allowed mobile redirect URI: {uri}",
+  "@loginOidcRedirectHint": {
+    "description": "Helper hint showing the mobile redirect URI to configure in Audiobookshelf OIDC settings.",
+    "placeholders": {
+      "uri": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoPlayNextInSeries": "Auto-play next book in series",
+  "@settingsAutoPlayNextInSeries": {
+    "description": "Toggle in Settings to automatically play the next unfinished book in the series when a book finishes."
+  },
+  "settingsAutoPlayNextInSeriesSubtitle": "Automatically start the next unfinished book in the series when the queue is empty.",
+  "@settingsAutoPlayNextInSeriesSubtitle": {
+    "description": "Subtitle explaining auto-play next book in series."
+  },
+  "queueTitle": "Up Next",
+  "@queueTitle": {
+    "description": "Title for the listening queue sheet."
+  },
+  "queueClear": "Clear",
+  "@queueClear": {
+    "description": "Button label to clear all items from the Up Next queue."
+  },
+  "queueEmptyTitle": "Your queue is empty",
+  "@queueEmptyTitle": {
+    "description": "Empty state title when no books are queued."
+  },
+  "queueEmptySubtitle": "Add books from Book Details to play them next.",
+  "@queueEmptySubtitle": {
+    "description": "Empty state subtitle for the listening queue."
+  },
+  "queueAutoPlayNextLabel": "Auto-play next in series",
+  "@queueAutoPlayNextLabel": {
+    "description": "Label for the next-in-series preview card in the queue sheet."
+  },
+  "queueRemoveTooltip": "Remove from queue",
+  "@queueRemoveTooltip": {
+    "description": "Tooltip for removing an item from the Up Next queue."
+  },
+  "queuePlayNext": "Play Next",
+  "@queuePlayNext": {
+    "description": "Action to insert a book at the front of the Up Next queue."
+  },
+  "queueAddToQueue": "Add to Queue",
+  "@queueAddToQueue": {
+    "description": "Action to append a book to the end of the Up Next queue."
+  },
+  "queueAddedNext": "Added to play next",
+  "@queueAddedNext": {
+    "description": "Snackbar confirming a book was queued to play next."
+  },
+  "queueAddedLast": "Added to queue",
+  "@queueAddedLast": {
+    "description": "Snackbar confirming a book was appended to the queue."
+  },
+  "libraryTabNarrators": "Narrators",
+  "@libraryTabNarrators": {
+    "description": "Browse mode tab label for narrators."
+  },
+  "libraryTabPlaylists": "Playlists",
+  "@libraryTabPlaylists": {
+    "description": "Browse mode tab label for user playlists."
+  },
+  "libraryNewPlaylist": "New Playlist",
+  "@libraryNewPlaylist": {
+    "description": "FAB label to create a new playlist."
+  },
+  "libraryNewCollection": "New Collection",
+  "@libraryNewCollection": {
+    "description": "FAB label to create a new collection."
+  },
+  "libraryCreatePlaylistTitle": "Create Playlist",
+  "@libraryCreatePlaylistTitle": {
+    "description": "Dialog title for creating a playlist."
+  },
+  "libraryCreateCollectionTitle": "Create Collection",
+  "@libraryCreateCollectionTitle": {
+    "description": "Dialog title for creating a collection."
+  },
+  "libraryNameLabel": "Name",
+  "@libraryNameLabel": {
+    "description": "Text field label for playlist or collection name."
+  },
+  "libraryCreateAction": "Create",
+  "@libraryCreateAction": {
+    "description": "Confirm button label for creating a playlist or collection."
+  },
+  "libraryRenameAction": "Rename",
+  "@libraryRenameAction": {
+    "description": "Action label to rename a playlist or collection."
+  },
+  "librarySaveAction": "Save",
+  "@librarySaveAction": {
+    "description": "Confirm button label for saving edits."
+  },
+  "libraryDeleteAction": "Delete",
+  "@libraryDeleteAction": {
+    "description": "Action label to delete a playlist or collection."
+  },
+  "bookDetailMarkFinished": "Mark as Finished",
+  "@bookDetailMarkFinished": {
+    "description": "Overflow action to mark an audiobook as finished."
+  },
+  "bookDetailMarkUnfinished": "Mark as Unfinished",
+  "@bookDetailMarkUnfinished": {
+    "description": "Overflow action to mark an audiobook as unfinished."
+  },
+  "bookDetailMarkedFinished": "Marked as finished",
+  "@bookDetailMarkedFinished": {
+    "description": "Snackbar shown after marking a book finished."
+  },
+  "bookDetailMarkedUnfinished": "Marked as unfinished",
+  "@bookDetailMarkedUnfinished": {
+    "description": "Snackbar shown after marking a book unfinished."
+  },
+  "bookDetailAddToPlaylistOrCollection": "Add to Playlist / Collection",
+  "@bookDetailAddToPlaylistOrCollection": {
+    "description": "Overflow action to add or remove a book from playlists or collections."
+  },
+  "statsTitle": "Listening Stats",
+  "@statsTitle": {
+    "description": "AppBar title for the listening statistics dashboard."
+  },
+  "statsOfflineNotice": "Showing local listening activity while offline.",
+  "@statsOfflineNotice": {
+    "description": "Banner shown on the stats screen when using local offline fallback data."
+  },
+  "statsTotalTime": "Total Time",
+  "@statsTotalTime": {
+    "description": "KPI card label for total listening duration."
+  },
+  "statsToday": "Today",
+  "@statsToday": {
+    "description": "KPI card label for today's listening duration."
+  },
+  "statsCurrentStreak": "Current Streak",
+  "@statsCurrentStreak": {
+    "description": "KPI card label for consecutive-day listening streak."
+  },
+  "statsBooksFinished": "Books Finished",
+  "@statsBooksFinished": {
+    "description": "KPI card label for number of finished audiobooks."
+  },
+  "statsDaysCount": "{count}d",
+  "@statsDaysCount": {
+    "description": "Compact day count for streak display.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statsActivityTitle": "Listening Activity",
+  "@statsActivityTitle": {
+    "description": "Section title above the daily listening bar chart."
+  },
+  "statsRange7Days": "7d",
+  "@statsRange7Days": {
+    "description": "7-day chart range segment label."
+  },
+  "statsRange30Days": "30d",
+  "@statsRange30Days": {
+    "description": "30-day chart range segment label."
+  },
+  "statsRecentSessions": "Recent Sessions",
+  "@statsRecentSessions": {
+    "description": "Section title for recent listening sessions."
+  },
+  "statsNoSessions": "No recent listening sessions yet.",
+  "@statsNoSessions": {
+    "description": "Empty state message when there are no recent listening sessions."
   }
 }

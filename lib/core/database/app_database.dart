@@ -11,9 +11,11 @@ import 'package:shelf_plus/core/database/tables/download_tasks_table.dart';
 import 'package:shelf_plus/core/database/tables/downloaded_tracks_table.dart';
 import 'package:shelf_plus/core/database/tables/libraries_table.dart';
 import 'package:shelf_plus/core/database/tables/library_items_table.dart';
+import 'package:shelf_plus/core/database/tables/listening_queue_entries_table.dart';
 import 'package:shelf_plus/core/database/tables/media_progress_table.dart';
 import 'package:shelf_plus/core/database/tables/pending_sync_mutations_table.dart';
 import 'package:shelf_plus/core/database/tables/playback_history_table.dart';
+import 'package:shelf_plus/core/database/tables/playlists_table.dart';
 import 'package:shelf_plus/core/database/tables/server_profiles_table.dart';
 
 part 'app_database.g.dart';
@@ -74,6 +76,8 @@ class ConflictedProgressRow {
     DownloadedTracks,
     PendingSyncMutations,
     AppPreferences,
+    ListeningQueueEntries,
+    Playlists,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -90,7 +94,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -119,6 +123,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) {
         await m.alterTable(TableMigration(serverProfiles));
+      }
+      if (from < 6) {
+        await m.createTable(listeningQueueEntries);
+        await m.createTable(playlists);
       }
     },
   );
@@ -271,6 +279,10 @@ class AppDatabase extends _$AppDatabase {
       await (delete(
         pendingSyncMutations,
       )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        listeningQueueEntries,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(playlists)..where((tbl) => tbl.serverId.equals(id))).go();
       await (delete(serverProfiles)..where((tbl) => tbl.id.equals(id))).go();
     });
   }
@@ -376,8 +388,17 @@ class AppDatabase extends _$AppDatabase {
         await (delete(
           collections,
         )..where((tbl) => tbl.serverId.equals(serverId))).go();
+        await (delete(
+          playlists,
+        )..where((tbl) => tbl.serverId.equals(serverId))).go();
       } else {
         await (delete(collections)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryId.isNotIn(activeLibraryIds),
+            ))
+            .go();
+        await (delete(playlists)..where(
               (tbl) =>
                   tbl.serverId.equals(serverId) &
                   tbl.libraryId.isNotIn(activeLibraryIds),
@@ -518,6 +539,12 @@ class AppDatabase extends _$AppDatabase {
           ))
           .go();
       await (delete(pendingSyncMutations)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(itemId),
+          ))
+          .go();
+      await (delete(listeningQueueEntries)..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
                 tbl.libraryItemId.equals(itemId),
@@ -1336,5 +1363,144 @@ class AppDatabase extends _$AppDatabase {
       'WHERE id = ?',
       <Object>[error, id],
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  // ListeningQueueEntries
+  // ---------------------------------------------------------------------------
+
+  /// Watches the ordered Up Next queue entries for [serverId].
+  Stream<List<ListeningQueueEntry>> watchListeningQueue(String serverId) {
+    return (select(listeningQueueEntries)
+          ..where((tbl) => tbl.serverId.equals(serverId))
+          ..orderBy(<OrderingTerm Function(ListeningQueueEntries)>[
+            (tbl) => OrderingTerm.asc(tbl.sortOrder),
+            (tbl) => OrderingTerm.asc(tbl.id),
+          ]))
+        .watch();
+  }
+
+  /// Returns the ordered Up Next queue entries for [serverId].
+  Future<List<ListeningQueueEntry>> getListeningQueue(String serverId) {
+    return (select(listeningQueueEntries)
+          ..where((tbl) => tbl.serverId.equals(serverId))
+          ..orderBy(<OrderingTerm Function(ListeningQueueEntries)>[
+            (tbl) => OrderingTerm.asc(tbl.sortOrder),
+            (tbl) => OrderingTerm.asc(tbl.id),
+          ]))
+        .get();
+  }
+
+  /// Replaces the Up Next queue for [serverId] with [entries] in one
+  /// transaction.
+  Future<void> replaceListeningQueue(
+    String serverId,
+    List<ListeningQueueEntriesCompanion> entries,
+  ) {
+    return transaction(() async {
+      await (delete(
+        listeningQueueEntries,
+      )..where((tbl) => tbl.serverId.equals(serverId))).go();
+      if (entries.isNotEmpty) {
+        await batch((b) => b.insertAll(listeningQueueEntries, entries));
+      }
+    });
+  }
+
+  /// Clears all Up Next queue entries for [serverId].
+  Future<void> clearListeningQueue(String serverId) {
+    return (delete(
+      listeningQueueEntries,
+    )..where((tbl) => tbl.serverId.equals(serverId))).go();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Playlists & Collection Write Helpers
+  // ---------------------------------------------------------------------------
+
+  /// Watches cached playlists for [serverId] and [libraryId].
+  Stream<List<Playlist>> watchPlaylists(String serverId, String libraryId) {
+    return (select(playlists)
+          ..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) & tbl.libraryId.equals(libraryId),
+          )
+          ..orderBy(<OrderingTerm Function(Playlists)>[
+            (tbl) => OrderingTerm.asc(tbl.name),
+          ]))
+        .watch();
+  }
+
+  /// Replaces cached playlists for [serverId] and [libraryId].
+  Future<void> replacePlaylistsForLibrary(
+    String serverId,
+    String libraryId,
+    List<PlaylistsCompanion> entries,
+  ) {
+    return transaction(() async {
+      await (delete(playlists)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) & tbl.libraryId.equals(libraryId),
+          ))
+          .go();
+      if (entries.isNotEmpty) {
+        await batch((b) => b.insertAll(playlists, entries));
+      }
+    });
+  }
+
+  /// Upserts a single [Playlist] row.
+  Future<void> upsertPlaylist(PlaylistsCompanion entry) {
+    return into(playlists).insertOnConflictUpdate(entry);
+  }
+
+  /// Deletes a single cached playlist for [serverId] and [playlistId].
+  Future<void> deletePlaylist(String serverId, String playlistId) {
+    return (delete(playlists)..where(
+          (tbl) => tbl.serverId.equals(serverId) & tbl.id.equals(playlistId),
+        ))
+        .go();
+  }
+
+  /// Upserts a single [Collection] row.
+  Future<void> upsertCollection(CollectionsCompanion entry) {
+    return into(collections).insertOnConflictUpdate(entry);
+  }
+
+  /// Deletes a single cached collection for [serverId] and [collectionId].
+  Future<void> deleteCollection(String serverId, String collectionId) {
+    return (delete(collections)..where(
+          (tbl) => tbl.serverId.equals(serverId) & tbl.id.equals(collectionId),
+        ))
+        .go();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Listening Stats Offline Fallback Queries
+  // ---------------------------------------------------------------------------
+
+  /// Returns recent playback history entries for [serverId], newest first.
+  Future<List<PlaybackHistoryEntry>> getPlaybackHistoryForServer(
+    String serverId, {
+    int limit = 200,
+  }) {
+    return (select(playbackHistoryEntries)
+          ..where((tbl) => tbl.serverId.equals(serverId))
+          ..orderBy(<OrderingTerm Function(PlaybackHistoryEntries)>[
+            (tbl) => OrderingTerm.desc(tbl.createdAtMs),
+          ])
+          ..limit(limit))
+        .get();
+  }
+
+  /// Returns the count of finished books for [serverId].
+  Future<int> getFinishedBookCount(String serverId) async {
+    final rows =
+        await (select(mediaProgressEntries)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) & tbl.isFinished.equals(true),
+            ))
+            .get();
+    return rows.length;
   }
 }

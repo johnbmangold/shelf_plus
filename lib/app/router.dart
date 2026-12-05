@@ -10,6 +10,7 @@ import 'package:shelf_plus/features/home/presentation/home_screen.dart';
 import 'package:shelf_plus/features/library/presentation/library_screen.dart';
 import 'package:shelf_plus/features/player/presentation/full_player_screen.dart';
 import 'package:shelf_plus/features/settings/presentation/settings_screen.dart';
+import 'package:shelf_plus/features/stats/presentation/stats_screen.dart';
 
 /// Top-level route paths for the Shelf Plus application.
 abstract final class AppRoutes {
@@ -42,6 +43,9 @@ abstract final class AppRoutes {
 
   /// Full-screen audio player route path.
   static const String player = '/player';
+
+  /// Listening statistics dashboard route path.
+  static const String stats = '/stats';
 
   /// Builds a concrete route path for opening [itemId] in [BookDetailScreen].
   static String bookDetailPath(String itemId) =>
@@ -105,6 +109,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
             logger: dependencies.logger,
             playerController: dependencies.playerController,
             downloadController: dependencies.downloadController,
+            listeningQueueController: dependencies.listeningQueueController,
             onOpenPlayer: () => context.push(AppRoutes.player),
             enableNetworkImages: dependencies.enableNetworkImages,
             autoFetchDetail: dependencies.autoSyncOnStart,
@@ -118,6 +123,15 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
           themeController: dependencies.themeController,
           castController: dependencies.castController,
           enableNetworkImages: dependencies.enableNetworkImages,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.stats,
+        builder: (context, state) => StatsScreen(
+          apiClient: dependencies.apiClient,
+          database: dependencies.database,
+          authController: authController,
+          bookDetailRouteBuilder: AppRoutes.bookDetailPath,
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -142,6 +156,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                       dependencies.credentialsStore.loadActiveRequestHeaders,
                   logger: dependencies.logger,
                   bookDetailRouteBuilder: AppRoutes.bookDetailPath,
+                  statsRoute: AppRoutes.stats,
                   enableNetworkImages: dependencies.enableNetworkImages,
                   autoSync: dependencies.autoSyncOnStart,
                 ),

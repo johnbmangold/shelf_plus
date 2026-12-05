@@ -280,32 +280,40 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   if (!vm.isSearching)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: SegmentedButton<LibraryBrowseMode>(
-                          showSelectedIcon: false,
-                          segments: <ButtonSegment<LibraryBrowseMode>>[
-                            ButtonSegment<LibraryBrowseMode>(
-                              value: LibraryBrowseMode.books,
-                              label: Text(l10n.libraryTabBooks),
-                            ),
-                            ButtonSegment<LibraryBrowseMode>(
-                              value: LibraryBrowseMode.series,
-                              label: Text(l10n.libraryTabSeries),
-                            ),
-                            ButtonSegment<LibraryBrowseMode>(
-                              value: LibraryBrowseMode.authors,
-                              label: Text(l10n.libraryTabAuthors),
-                            ),
-                            ButtonSegment<LibraryBrowseMode>(
-                              value: LibraryBrowseMode.collections,
-                              label: Text(l10n.libraryTabCollections),
-                            ),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: <Widget>[
+                            for (final entry in <(LibraryBrowseMode, String)>[
+                              (LibraryBrowseMode.books, l10n.libraryTabBooks),
+                              (LibraryBrowseMode.series, l10n.libraryTabSeries),
+                              (
+                                LibraryBrowseMode.authors,
+                                l10n.libraryTabAuthors,
+                              ),
+                              (
+                                LibraryBrowseMode.narrators,
+                                l10n.libraryTabNarrators,
+                              ),
+                              (
+                                LibraryBrowseMode.collections,
+                                l10n.libraryTabCollections,
+                              ),
+                              (
+                                LibraryBrowseMode.playlists,
+                                l10n.libraryTabPlaylists,
+                              ),
+                            ])
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text(entry.$2),
+                                  selected: vm.browseMode == entry.$1,
+                                  showCheckmark: false,
+                                  onSelected: (_) => vm.setBrowseMode(entry.$1),
+                                ),
+                              ),
                           ],
-                          selected: <LibraryBrowseMode>{vm.browseMode},
-                          onSelectionChanged: (selected) {
-                            vm.setBrowseMode(selected.first);
-                          },
                         ),
                       ),
                     ),
@@ -313,10 +321,96 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 Expanded(child: _buildBody(context, vm)),
               ],
             ),
+            floatingActionButton: _buildFab(context, vm),
           ),
         );
       },
     );
+  }
+
+  Widget? _buildFab(BuildContext context, LibraryViewModel vm) {
+    if (vm.selectedGroupTitle != null || vm.isSearching) return null;
+    final l10n = AppLocalizations.of(context);
+    if (vm.browseMode == LibraryBrowseMode.playlists) {
+      return FloatingActionButton.extended(
+        key: const Key('library_create_playlist_fab'),
+        onPressed: () => unawaited(
+          _showNameDialog(
+            title: l10n.libraryCreatePlaylistTitle,
+            confirmLabel: l10n.libraryCreateAction,
+            onSubmit: (name) => vm.createPlaylist(name: name),
+          ),
+        ),
+        icon: const Icon(Icons.playlist_add_rounded),
+        label: Text(l10n.libraryNewPlaylist),
+      );
+    }
+    if (vm.browseMode == LibraryBrowseMode.collections &&
+        vm.canEditCollections) {
+      return FloatingActionButton.extended(
+        key: const Key('library_create_collection_fab'),
+        onPressed: () => unawaited(
+          _showNameDialog(
+            title: l10n.libraryCreateCollectionTitle,
+            confirmLabel: l10n.libraryCreateAction,
+            onSubmit: (name) => vm.createCollection(name: name),
+          ),
+        ),
+        icon: const Icon(Icons.create_new_folder_outlined),
+        label: Text(l10n.libraryNewCollection),
+      );
+    }
+    return null;
+  }
+
+  Future<void> _showNameDialog({
+    required String title,
+    required String confirmLabel,
+    required Future<void> Function(String name) onSubmit,
+    String initialValue = '',
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(text: initialValue);
+    final submitted = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: TextField(
+          key: const Key('library_name_dialog_field'),
+          controller: controller,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: l10n.libraryNameLabel,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.settingsCancel),
+          ),
+          FilledButton(
+            key: const Key('library_name_dialog_confirm'),
+            onPressed: () {
+              final trimmed = controller.text.trim();
+              if (trimmed.isEmpty) return;
+              Navigator.of(dialogContext).pop(trimmed);
+            },
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (submitted == null || submitted.isEmpty || !mounted) return;
+    try {
+      await onSubmit(submitted);
+    } on Object catch (err) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(err.toString())));
+    }
   }
 
   Widget _buildBody(BuildContext context, LibraryViewModel vm) {
@@ -411,6 +505,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
             );
           },
         );
+      case LibraryBrowseMode.narrators:
+        final narrators = vm.narratorGroups;
+        if (narrators.isEmpty) {
+          return _EmptyMessageCard(
+            icon: Icons.record_voice_over_outlined,
+            title: l10n.libraryNoGroups,
+            subtitle: l10n.libraryEmptySubtitle,
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          itemCount: narrators.length,
+          separatorBuilder: (context, index) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final narrator = narrators[index];
+            return Card(
+              child: ListTile(
+                key: Key('narrator_group_${narrator.name}'),
+                leading: const Icon(Icons.record_voice_over_outlined),
+                title: Text(narrator.name),
+                subtitle: Text(l10n.libraryBookCount(narrator.books.length)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => vm.openGroup(narrator.name, narrator.books),
+              ),
+            );
+          },
+        );
       case LibraryBrowseMode.collections:
         final cols = vm.collections;
         if (cols.isEmpty) {
@@ -421,7 +542,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           );
         }
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
           itemCount: cols.length,
           separatorBuilder: (context, index) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
@@ -432,8 +553,89 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 leading: const Icon(Icons.folder_copy_outlined),
                 title: Text(col.name),
                 subtitle: Text(l10n.libraryBookCount(col.books.length)),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: vm.canEditCollections
+                    ? PopupMenuButton<String>(
+                        onSelected: (action) {
+                          if (action == 'rename') {
+                            unawaited(
+                              _showNameDialog(
+                                title: l10n.libraryRenameAction,
+                                confirmLabel: l10n.librarySaveAction,
+                                initialValue: col.name,
+                                onSubmit: (name) =>
+                                    vm.renameCollection(col.id, name),
+                              ),
+                            );
+                          } else if (action == 'delete') {
+                            unawaited(vm.deleteCollection(col.id));
+                          }
+                        },
+                        itemBuilder: (context) => <PopupMenuEntry<String>>[
+                          PopupMenuItem<String>(
+                            value: 'rename',
+                            child: Text(l10n.libraryRenameAction),
+                          ),
+                          PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Text(l10n.libraryDeleteAction),
+                          ),
+                        ],
+                      )
+                    : const Icon(Icons.chevron_right),
                 onTap: () => vm.openGroup(col.name, col.books),
+              ),
+            );
+          },
+        );
+      case LibraryBrowseMode.playlists:
+        final playlists = vm.playlists;
+        if (playlists.isEmpty) {
+          return _EmptyMessageCard(
+            icon: Icons.queue_music_outlined,
+            title: l10n.libraryNoGroups,
+            subtitle: l10n.libraryEmptySubtitle,
+          );
+        }
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 80),
+          itemCount: playlists.length,
+          separatorBuilder: (context, index) => const SizedBox(height: 8),
+          itemBuilder: (context, index) {
+            final playlist = playlists[index];
+            return Card(
+              child: ListTile(
+                key: Key('playlist_group_${playlist.id}'),
+                leading: const Icon(Icons.queue_music_outlined),
+                title: Text(playlist.name),
+                subtitle: Text(l10n.libraryBookCount(playlist.books.length)),
+                trailing: PopupMenuButton<String>(
+                  onSelected: (action) {
+                    if (action == 'rename') {
+                      unawaited(
+                        _showNameDialog(
+                          title: l10n.libraryRenameAction,
+                          confirmLabel: l10n.librarySaveAction,
+                          initialValue: playlist.name,
+                          onSubmit: (name) =>
+                              vm.renamePlaylist(playlist.id, name),
+                        ),
+                      );
+                    } else if (action == 'delete') {
+                      unawaited(vm.deletePlaylist(playlist.id));
+                    }
+                  },
+                  itemBuilder: (context) => <PopupMenuEntry<String>>[
+                    PopupMenuItem<String>(
+                      value: 'rename',
+                      child: Text(l10n.libraryRenameAction),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'delete',
+                      child: Text(l10n.libraryDeleteAction),
+                    ),
+                  ],
+                ),
+                onTap: () => vm.openGroup(playlist.name, playlist.books),
               ),
             );
           },

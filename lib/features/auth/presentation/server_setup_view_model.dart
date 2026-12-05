@@ -32,6 +32,7 @@ class ServerSetupViewModel extends ChangeNotifier {
 
   bool _isProbing = false;
   bool _isSigningIn = false;
+  bool _isOidcSigningIn = false;
   bool _disposed = false;
   ServerProbeResult? _probeResult;
   AbsApiException? _error;
@@ -55,6 +56,15 @@ class ServerSetupViewModel extends ChangeNotifier {
   /// Whether a sign-in request is currently running.
   bool get isSigningIn => _isSigningIn;
 
+  /// Whether an OpenID Connect / SSO sign-in flow is currently running.
+  bool get isOidcSigningIn => _isOidcSigningIn;
+
+  /// Whether the probed server advertises OpenID Connect (`openid`) support.
+  bool get supportsOidc => _probeResult?.supportsOidc ?? false;
+
+  /// Optional custom SSO button text configured on the server.
+  String? get oidcButtonText => _probeResult?.oidcButtonText;
+
   /// Result from the most recent successful [testConnection], if still valid.
   ServerProbeResult? get probeResult => _probeResult;
 
@@ -62,7 +72,7 @@ class ServerSetupViewModel extends ChangeNotifier {
   AbsApiException? get error => _error;
 
   /// Whether any network request is currently in flight.
-  bool get isBusy => _isProbing || _isSigningIn;
+  bool get isBusy => _isProbing || _isSigningIn || _isOidcSigningIn;
 
   /// Updates the server URL input and clears stale probe/error state.
   void updateServerUrl(String value) {
@@ -160,7 +170,7 @@ class ServerSetupViewModel extends ChangeNotifier {
 
   /// Signs in to the configured server and updates [AuthController].
   Future<bool> signIn() async {
-    if (_disposed || _isSigningIn || _isProbing) return false;
+    if (_disposed || isBusy) return false;
     _isSigningIn = true;
     _error = null;
     notifyListeners();
@@ -186,6 +196,44 @@ class ServerSetupViewModel extends ChangeNotifier {
       return false;
     } finally {
       _isSigningIn = false;
+      if (!_disposed) {
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Signs in to the configured server using browser-based PKCE OIDC / SSO.
+  Future<bool> signInWithOidc() async {
+    if (_disposed || isBusy) return false;
+    _isOidcSigningIn = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final session = await _authRepository.loginWithOidc(
+        serverUrl: _serverUrl,
+        customHeaders: _buildHeaderMap(),
+      );
+      if (_disposed) return false;
+      _authController.setAuthenticated(session);
+      return true;
+    } on AbsApiException catch (err) {
+      _error = err;
+      return false;
+    } on FormatException catch (err) {
+      _error = AbsApiException(
+        kind: AbsApiErrorKind.invalidUrl,
+        message: err.message,
+      );
+      return false;
+    } on Object catch (err) {
+      _error = AbsApiException(
+        kind: AbsApiErrorKind.unknown,
+        message: err.toString(),
+      );
+      return false;
+    } finally {
+      _isOidcSigningIn = false;
       if (!_disposed) {
         notifyListeners();
       }

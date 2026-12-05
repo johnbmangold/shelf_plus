@@ -104,6 +104,24 @@ abstract final class AbsSocketEventParser {
           return null;
         }
         return UserProgressUpdatedEvent(progress);
+      case 'playlist_added':
+      case 'playlist_updated':
+        final playlist = AbsPlaylistDto.fromJson(payload);
+        return playlist.id.isEmpty ? null : PlaylistUpdatedEvent(playlist);
+      case 'playlist_removed':
+        final playlistId = payload['id'] as String?;
+        if (playlistId == null || playlistId.isEmpty) return null;
+        return PlaylistRemovedEvent(playlistId);
+      case 'collection_added':
+      case 'collection_updated':
+        final collection = AbsCollectionDto.fromJson(payload);
+        return collection.id.isEmpty
+            ? null
+            : CollectionUpdatedEvent(collection);
+      case 'collection_removed':
+        final collectionId = payload['id'] as String?;
+        if (collectionId == null || collectionId.isEmpty) return null;
+        return CollectionRemovedEvent(collectionId);
       default:
         return null;
     }
@@ -229,6 +247,30 @@ class SocketIoAbsService implements AbsSocketService {
       ..on('user_item_progress_updated', (data) {
         if (_socket != socket) return;
         _emitIfParsed('user_item_progress_updated', data);
+      })
+      ..on('playlist_added', (data) {
+        if (_socket != socket) return;
+        _emitIfParsed('playlist_added', data);
+      })
+      ..on('playlist_updated', (data) {
+        if (_socket != socket) return;
+        _emitIfParsed('playlist_updated', data);
+      })
+      ..on('playlist_removed', (data) {
+        if (_socket != socket) return;
+        _emitIfParsed('playlist_removed', data);
+      })
+      ..on('collection_added', (data) {
+        if (_socket != socket) return;
+        _emitIfParsed('collection_added', data);
+      })
+      ..on('collection_updated', (data) {
+        if (_socket != socket) return;
+        _emitIfParsed('collection_updated', data);
+      })
+      ..on('collection_removed', (data) {
+        if (_socket != socket) return;
+        _emitIfParsed('collection_removed', data);
       });
 
     _socket = socket;

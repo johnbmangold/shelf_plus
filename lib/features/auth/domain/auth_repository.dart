@@ -20,6 +20,14 @@ abstract interface class AuthRepository {
     Map<String, String> customHeaders = const <String, String>{},
   });
 
+  /// Signs in to [serverUrl] using browser-based PKCE OpenID Connect (SSO),
+  /// persists the server profile and encrypted credentials, and returns the
+  /// active [ServerSession].
+  Future<ServerSession> loginWithOidc({
+    required String serverUrl,
+    Map<String, String> customHeaders = const <String, String>{},
+  });
+
   /// Loads the currently active [ServerSession] from local storage, or `null`
   /// if signed out or credentials are missing.
   Future<ServerSession?> loadActiveSession();

@@ -630,3 +630,61 @@ class AbsCollectionDto {
   /// Updated timestamp (ms).
   final int updatedAtMs;
 }
+
+/// DTO for a user playlist returned by `/api/libraries/:id/playlists` or
+/// `/api/playlists`.
+@immutable
+class AbsPlaylistDto {
+  /// Creates an [AbsPlaylistDto].
+  const new({
+    required this.id,
+    required this.libraryId,
+    required this.name,
+    required this.itemIds,
+    required this.updatedAtMs,
+    this.description,
+  });
+
+  /// Parses an [AbsPlaylistDto] from JSON.
+  factory fromJson(Map<String, dynamic> json) {
+    final rawItems = json['items'];
+    final itemIds = <String>[];
+    if (rawItems is List) {
+      for (final entry in rawItems) {
+        if (entry is String && entry.isNotEmpty) {
+          itemIds.add(entry);
+        } else if (entry is Map<String, dynamic>) {
+          final id = entry['libraryItemId'] ?? entry['id'];
+          if (id is String && id.isNotEmpty) itemIds.add(id);
+        }
+      }
+    }
+
+    return AbsPlaylistDto(
+      id: json['id'] as String? ?? '',
+      libraryId: json['libraryId'] as String? ?? '',
+      name: json['name'] as String? ?? 'Playlist',
+      description: json['description'] as String?,
+      itemIds: itemIds,
+      updatedAtMs: (json['lastUpdate'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Playlist ID.
+  final String id;
+
+  /// Owning library ID.
+  final String libraryId;
+
+  /// Playlist name.
+  final String name;
+
+  /// Optional description.
+  final String? description;
+
+  /// Ordered list of library item IDs.
+  final List<String> itemIds;
+
+  /// Updated timestamp (ms).
+  final int updatedAtMs;
+}

@@ -21,6 +21,7 @@ import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
 import 'package:shelf_plus/features/player/domain/sleep_timer_controller.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
+import 'package:shelf_plus/features/player/presentation/listening_queue_controller.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/features/sync/presentation/offline_sync_controller.dart';
 import 'package:uuid/uuid.dart';
@@ -43,6 +44,7 @@ class PlayerController extends ChangeNotifier {
     this._offlineSyncController,
     this._playbackPreferences,
     this._libraryRepository,
+    this._listeningQueueController,
     HomeWidgetBridge? homeWidgetBridge,
     ShakeDetector? shakeDetector,
     this._smartRewindPolicy = const SmartRewindPolicy(),
@@ -104,7 +106,12 @@ class PlayerController extends ChangeNotifier {
   final OfflineSyncController? _offlineSyncController;
   final PlaybackPreferencesController? _playbackPreferences;
   final LibraryRepository? _libraryRepository;
+  final ListeningQueueController? _listeningQueueController;
   final HomeWidgetBridge _homeWidgetBridge;
+
+  /// Optional persisted Up Next listening queue controller.
+  ListeningQueueController? get listeningQueueController =>
+      _listeningQueueController;
   final ShakeDetector _shakeDetector;
   final SmartRewindPolicy _smartRewindPolicy;
   final DateTime Function() _now;
@@ -1267,6 +1274,29 @@ class PlayerController extends ChangeNotifier {
       positionSec: pos,
     );
     await syncProgressNow(wasPlaying: true);
+
+    if (_disposed || _sleepTimer.isFadeOrGraceActive) {
+      return;
+    }
+
+    var nextItemId = await _listeningQueueController?.popNext();
+    if (nextItemId == null &&
+        (_playbackPreferences?.autoPlayNextInSeries ?? false) &&
+        _libraryRepository != null) {
+      final libraryBooks = await _libraryRepository
+          .watchBooks(session.serverId, libraryId: book.libraryId)
+          .first;
+      final nextInSeries = LibraryCatalogHelpers.findNextInSeries(
+        book,
+        libraryBooks,
+      );
+      nextItemId = nextInSeries?.id;
+    }
+
+    if (nextItemId != null && !_disposed) {
+      _logger.info('Auto-playing next book: $nextItemId', scope: 'player');
+      await playBookById(nextItemId);
+    }
   }
 
   void _syncHomeWidget({bool force = false}) {

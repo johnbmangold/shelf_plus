@@ -735,6 +735,16 @@ class _PlaybackSection extends StatelessWidget {
                         ],
                       ),
                     ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    key: const Key('settings_auto_play_next_in_series_switch'),
+                    title: Text(l10n.settingsAutoPlayNextInSeries),
+                    subtitle: Text(l10n.settingsAutoPlayNextInSeriesSubtitle),
+                    value: preferences.autoPlayNextInSeries,
+                    onChanged: (value) {
+                      unawaited(preferences.setAutoPlayNextInSeries(value));
+                    },
+                  ),
                 ],
               ),
             ),

@@ -17,8 +17,14 @@ enum LibraryBrowseMode {
   /// Grouped by author.
   authors,
 
+  /// Grouped by narrator.
+  narrators,
+
   /// Server-defined collections.
   collections,
+
+  /// User-defined playlists.
+  playlists,
 }
 
 /// ViewModel managing Library tab browsing, FTS5 instant search, sorting,
@@ -38,11 +44,13 @@ class LibraryViewModel extends ChangeNotifier {
   StreamSubscription<List<LibrarySummary>>? _librariesSub;
   StreamSubscription<List<BookSummary>>? _booksSub;
   StreamSubscription<List<BookCollection>>? _collectionsSub;
+  StreamSubscription<List<BookPlaylist>>? _playlistsSub;
 
   List<LibrarySummary> _libraries = const <LibrarySummary>[];
   String? _selectedLibraryId;
   List<BookSummary> _books = const <BookSummary>[];
   List<BookCollection> _collections = const <BookCollection>[];
+  List<BookPlaylist> _playlists = const <BookPlaylist>[];
   List<BookSummary> _searchResults = const <BookSummary>[];
   Map<String, String> _imageHeaders = const <String, String>{};
 
@@ -115,8 +123,20 @@ class LibraryViewModel extends ChangeNotifier {
   List<AuthorGroup> get authorGroups =>
       LibraryCatalogHelpers.groupByAuthor(_books);
 
+  /// Narrator groups derived from the active library's books.
+  List<NarratorGroup> get narratorGroups =>
+      LibraryCatalogHelpers.groupByNarrator(_books);
+
   /// Collections for the active library.
   List<BookCollection> get collections => _collections;
+
+  /// User playlists for the active library.
+  List<BookPlaylist> get playlists => _playlists;
+
+  /// Whether the signed-in user has permission to create/edit/delete
+  /// server collections (`admin` or `root`).
+  bool get canEditCollections =>
+      _session.userType == 'admin' || _session.userType == 'root';
 
   /// Builds a subpath-safe cover URL for [book], or `null` if absent.
   String? coverUrlFor(BookSummary book) {
@@ -163,6 +183,7 @@ class LibraryViewModel extends ChangeNotifier {
     _selectedGroupBookIds = null;
     unawaited(_booksSub?.cancel());
     unawaited(_collectionsSub?.cancel());
+    unawaited(_playlistsSub?.cancel());
 
     _booksSub = _libraryRepository
         .watchBooks(_session.serverId, libraryId: libraryId)
@@ -183,8 +204,16 @@ class LibraryViewModel extends ChangeNotifier {
             _collections = cols;
             notifyListeners();
           });
+      _playlistsSub = _libraryRepository
+          .watchPlaylists(_session.serverId, libraryId)
+          .listen((lists) {
+            if (_disposed) return;
+            _playlists = lists;
+            notifyListeners();
+          });
     } else {
       _collections = const <BookCollection>[];
+      _playlists = const <BookPlaylist>[];
     }
     notifyListeners();
   }
@@ -265,12 +294,71 @@ class LibraryViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Creates a new user playlist in the active library.
+  Future<void> createPlaylist({
+    required String name,
+    String? description,
+  }) async {
+    final libraryId = _selectedLibraryId;
+    if (libraryId == null) return;
+    await _libraryRepository.createPlaylist(
+      _session,
+      libraryId: libraryId,
+      name: name.trim(),
+      description: description?.trim(),
+    );
+  }
+
+  /// Renames an existing playlist.
+  Future<void> renamePlaylist(String playlistId, String name) {
+    return _libraryRepository.updatePlaylist(
+      _session,
+      playlistId: playlistId,
+      name: name.trim(),
+    );
+  }
+
+  /// Deletes a playlist.
+  Future<void> deletePlaylist(String playlistId) {
+    return _libraryRepository.deletePlaylist(_session, playlistId);
+  }
+
+  /// Creates a new collection in the active library.
+  Future<void> createCollection({
+    required String name,
+    String? description,
+  }) async {
+    final libraryId = _selectedLibraryId;
+    if (libraryId == null) return;
+    await _libraryRepository.createCollection(
+      _session,
+      libraryId: libraryId,
+      name: name.trim(),
+      description: description?.trim(),
+    );
+  }
+
+  /// Renames an existing collection.
+  Future<void> renameCollection(String collectionId, String name) {
+    return _libraryRepository.updateCollection(
+      _session,
+      collectionId: collectionId,
+      name: name.trim(),
+    );
+  }
+
+  /// Deletes a collection.
+  Future<void> deleteCollection(String collectionId) {
+    return _libraryRepository.deleteCollection(_session, collectionId);
+  }
+
   @override
   void dispose() {
     _disposed = true;
     unawaited(_librariesSub?.cancel());
     unawaited(_booksSub?.cancel());
     unawaited(_collectionsSub?.cancel());
+    unawaited(_playlistsSub?.cancel());
     super.dispose();
   }
 }

@@ -11,6 +11,7 @@ import 'package:shelf_plus/features/integrations/presentation/cast_controller.da
 import 'package:shelf_plus/features/integrations/presentation/output_route_button.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/player/domain/sleep_timer_controller.dart';
+import 'package:shelf_plus/features/player/presentation/listening_queue_sheet.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
 
@@ -92,6 +93,25 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
               title: Text(l10n.playerTitle),
               centerTitle: true,
               actions: <Widget>[
+                if (widget.playerController.listeningQueueController != null)
+                  IconButton(
+                    key: const Key('player_queue_button'),
+                    tooltip: l10n.queueTitle,
+                    onPressed: () {
+                      final queue =
+                          widget.playerController.listeningQueueController!;
+                      showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        showDragHandle: true,
+                        builder: (_) => ListeningQueueSheet(
+                          queueController: queue,
+                          onPlayItem: widget.playerController.playBookById,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.queue_music_rounded),
+                  ),
                 if (widget.castController != null)
                   OutputRouteButton(castController: widget.castController!),
                 if (widget.playerController.playMethod != null)

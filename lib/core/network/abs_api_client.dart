@@ -5,6 +5,7 @@ import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/network/abs_api_models.dart';
 import 'package:shelf_plus/core/network/abs_library_models.dart';
 import 'package:shelf_plus/core/network/abs_playback_models.dart';
+import 'package:shelf_plus/core/network/abs_stats_models.dart';
 import 'package:shelf_plus/core/network/abs_url_builder.dart';
 import 'package:shelf_plus/core/network/auth_token_refresh_interceptor.dart';
 import 'package:shelf_plus/core/network/auth_tokens.dart';
@@ -112,12 +113,21 @@ class AbsApiClient {
       final authMethods = rawMethods is List
           ? rawMethods.whereType<String>().toList(growable: false)
           : const <String>[];
+      final authFormData = statusData['authFormData'];
+      String? oidcButtonText;
+      var oidcAutoLaunch = false;
+      if (authFormData is Map<String, dynamic>) {
+        oidcButtonText = _nonEmptyString(authFormData['authOpenIDButtonText']);
+        oidcAutoLaunch = authFormData['authOpenIDAutoLaunch'] == true;
+      }
 
       return ServerProbeResult(
         normalizedBaseUrl: normalized,
         isInitialized: isInit,
         serverVersion: serverVersion,
         authMethods: authMethods,
+        oidcButtonText: oidcButtonText,
+        oidcAutoLaunch: oidcAutoLaunch,
       );
     } on AbsApiException {
       rethrow;
@@ -151,58 +161,164 @@ class AbsApiClient {
         ),
       );
 
-      final data = response.data;
-      final user = data?['user'];
-      if (data == null || user is! Map<String, dynamic>) {
-        throw const AbsApiException(
-          kind: AbsApiErrorKind.invalidServerResponse,
-          message: 'Login response did not include a user object.',
-        );
-      }
-
-      final userId = user['id'];
-      final resolvedUsername = user['username'];
-      final accessToken =
-          _nonEmptyString(user['accessToken']) ??
-          _nonEmptyString(data['accessToken']) ??
-          _nonEmptyString(user['token']) ??
-          _nonEmptyString(data['token']);
-
-      if (userId is! String ||
-          resolvedUsername is! String ||
-          accessToken == null) {
-        throw const AbsApiException(
-          kind: AbsApiErrorKind.invalidServerResponse,
-          message: 'Login response missed required user or token fields.',
-        );
-      }
-
-      final refreshToken =
-          _nonEmptyString(user['refreshToken']) ??
-          _nonEmptyString(data['refreshToken']);
-
-      final serverSettings = data['serverSettings'];
-      final serverVersion = serverSettings is Map<String, dynamic>
-          ? _nonEmptyString(serverSettings['version'])
-          : null;
-
-      return AbsLoginResponse(
-        userId: userId,
-        username: resolvedUsername,
-        tokens: AuthTokens(
-          accessToken: accessToken,
-          refreshToken: refreshToken,
-        ),
-        supportsRefreshTokens: refreshToken != null,
-        userType: _nonEmptyString(user['type']),
-        defaultLibraryId: _nonEmptyString(data['userDefaultLibraryId']),
-        serverVersion: serverVersion,
-      );
+      return _parseLoginResponse(response.data);
     } on AbsApiException {
       rethrow;
     } on DioException catch (err) {
       throw _mapDioException(err);
     }
+  }
+
+  /// Initiates an OpenID Connect PKCE login via `GET /auth/openid` without
+  /// following the IdP redirect, returning the `Location` URI and any session
+  /// cookies required for `/auth/openid/callback`.
+  Future<AbsOidcStartResult> startOidcAuthorization({
+    required String baseUrl,
+    required String codeChallenge,
+    required String state,
+    required String redirectUri,
+    Map<String, String> customHeaders = const <String, String>{},
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final openIdUrl = AbsUrlBuilder.resolve(normalized, '/auth/openid');
+
+    try {
+      final response = await _unauthenticatedDio.get<Object?>(
+        openIdUrl,
+        queryParameters: <String, Object?>{
+          'code_challenge': codeChallenge,
+          'code_challenge_method': 'S256',
+          'response_type': 'code',
+          'redirect_uri': redirectUri,
+          'state': state,
+        },
+        options: Options(
+          headers: customHeaders,
+          followRedirects: false,
+          validateStatus: (status) =>
+              status != null && status >= 200 && status < 400,
+        ),
+      );
+
+      final location = response.headers.value(HttpHeaders.locationHeader);
+      if (location == null || location.trim().isEmpty) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'OIDC authorization endpoint did not return a redirect URL.',
+        );
+      }
+
+      final authorizationUrl = Uri.parse(openIdUrl).resolve(location.trim());
+      final setCookies = response.headers[HttpHeaders.setCookieHeader];
+      final cookiePairs = <String>[
+        if (setCookies != null)
+          for (final raw in setCookies)
+            if (raw.split(';').first.trim().isNotEmpty)
+              raw.split(';').first.trim(),
+      ];
+
+      return AbsOidcStartResult(
+        authorizationUrl: authorizationUrl,
+        sessionCookie: cookiePairs.isEmpty ? null : cookiePairs.join('; '),
+      );
+    } on AbsApiException {
+      rethrow;
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    } on FormatException catch (err) {
+      throw AbsApiException(
+        kind: AbsApiErrorKind.invalidServerResponse,
+        message: 'Invalid OIDC redirect URL: ${err.message}',
+      );
+    }
+  }
+
+  /// Exchanges an OpenID Connect authorization [code] and PKCE [codeVerifier]
+  /// at `GET /auth/openid/callback` with `x-return-tokens: true`.
+  Future<AbsLoginResponse> exchangeOidcCallback({
+    required String baseUrl,
+    required String code,
+    required String state,
+    required String codeVerifier,
+    String? sessionCookie,
+    Map<String, String> customHeaders = const <String, String>{},
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final callbackUrl = AbsUrlBuilder.resolve(
+      normalized,
+      '/auth/openid/callback',
+    );
+
+    try {
+      final response = await _unauthenticatedDio.get<Map<String, dynamic>>(
+        callbackUrl,
+        queryParameters: <String, Object?>{
+          'code': code,
+          'state': state,
+          'code_verifier': codeVerifier,
+        },
+        options: Options(
+          headers: <String, Object?>{
+            ...customHeaders,
+            'x-return-tokens': 'true',
+            if (sessionCookie != null && sessionCookie.isNotEmpty)
+              HttpHeaders.cookieHeader: sessionCookie,
+          },
+        ),
+      );
+
+      return _parseLoginResponse(response.data);
+    } on AbsApiException {
+      rethrow;
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  AbsLoginResponse _parseLoginResponse(Map<String, dynamic>? data) {
+    final user = data?['user'];
+    if (data == null || user is! Map<String, dynamic>) {
+      throw const AbsApiException(
+        kind: AbsApiErrorKind.invalidServerResponse,
+        message: 'Login response did not include a user object.',
+      );
+    }
+
+    final userId = user['id'];
+    final resolvedUsername = user['username'];
+    final accessToken =
+        _nonEmptyString(user['accessToken']) ??
+        _nonEmptyString(data['accessToken']) ??
+        _nonEmptyString(user['token']) ??
+        _nonEmptyString(data['token']);
+
+    if (userId is! String ||
+        resolvedUsername is! String ||
+        accessToken == null) {
+      throw const AbsApiException(
+        kind: AbsApiErrorKind.invalidServerResponse,
+        message: 'Login response missed required user or token fields.',
+      );
+    }
+
+    final refreshToken =
+        _nonEmptyString(user['refreshToken']) ??
+        _nonEmptyString(data['refreshToken']);
+
+    final serverSettings = data['serverSettings'];
+    final serverVersion = serverSettings is Map<String, dynamic>
+        ? _nonEmptyString(serverSettings['version'])
+        : null;
+
+    return AbsLoginResponse(
+      userId: userId,
+      username: resolvedUsername,
+      tokens: AuthTokens(accessToken: accessToken, refreshToken: refreshToken),
+      supportsRefreshTokens: refreshToken != null,
+      userType: _nonEmptyString(user['type']),
+      defaultLibraryId: _nonEmptyString(data['userDefaultLibraryId']),
+      serverVersion: serverVersion,
+    );
   }
 
   /// Validates the active session via `POST /api/authorize`.
@@ -617,6 +733,337 @@ class AbsApiClient {
           'isFinished': isFinished,
         },
       );
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Fetches playlists for [libraryId] (`GET /api/libraries/:id/playlists`).
+  Future<List<AbsPlaylistDto>> fetchPlaylists({
+    required String baseUrl,
+    required String libraryId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/libraries/$libraryId/playlists',
+    );
+    try {
+      final response = await _authenticatedDio.get<Map<String, dynamic>>(url);
+      final raw = response.data?['results'];
+      if (raw is! List) return const <AbsPlaylistDto>[];
+      return raw
+          .whereType<Map<String, dynamic>>()
+          .map(AbsPlaylistDto.fromJson)
+          .where((p) => p.id.isNotEmpty)
+          .toList(growable: false);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Creates a user playlist (`POST /api/playlists`).
+  Future<AbsPlaylistDto> createPlaylist({
+    required String baseUrl,
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> itemIds = const <String>[],
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(normalized, '/api/playlists');
+    try {
+      final response = await _authenticatedDio.post<Map<String, dynamic>>(
+        url,
+        data: <String, Object?>{
+          'libraryId': libraryId,
+          'name': name,
+          if (description != null && description.isNotEmpty)
+            'description': description,
+          'items': <Map<String, String>>[
+            for (final id in itemIds) <String, String>{'libraryItemId': id},
+          ],
+        },
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Create playlist response was empty.',
+        );
+      }
+      return AbsPlaylistDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Updates a user playlist (`PATCH /api/playlists/:id`).
+  Future<AbsPlaylistDto> updatePlaylist({
+    required String baseUrl,
+    required String playlistId,
+    String? name,
+    String? description,
+    List<String>? itemIds,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(normalized, '/api/playlists/$playlistId');
+    try {
+      final response = await _authenticatedDio.patch<Map<String, dynamic>>(
+        url,
+        data: <String, Object?>{
+          'name': ?name,
+          'description': ?description,
+          if (itemIds != null)
+            'items': <Map<String, String>>[
+              for (final id in itemIds) <String, String>{'libraryItemId': id},
+            ],
+        },
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Update playlist response was empty.',
+        );
+      }
+      return AbsPlaylistDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Deletes a user playlist (`DELETE /api/playlists/:id`).
+  Future<void> deletePlaylist({
+    required String baseUrl,
+    required String playlistId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(normalized, '/api/playlists/$playlistId');
+    try {
+      await _authenticatedDio.delete<void>(url);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Adds an item to a playlist (`POST /api/playlists/:id/item`).
+  Future<AbsPlaylistDto> addPlaylistItem({
+    required String baseUrl,
+    required String playlistId,
+    required String libraryItemId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/playlists/$playlistId/item',
+    );
+    try {
+      final response = await _authenticatedDio.post<Map<String, dynamic>>(
+        url,
+        data: <String, Object?>{'libraryItemId': libraryItemId},
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Add playlist item response was empty.',
+        );
+      }
+      return AbsPlaylistDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Removes an item from a playlist (`DELETE /api/playlists/:id/item/:itemId`).
+  Future<AbsPlaylistDto> removePlaylistItem({
+    required String baseUrl,
+    required String playlistId,
+    required String libraryItemId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/playlists/$playlistId/item/$libraryItemId',
+    );
+    try {
+      final response = await _authenticatedDio.delete<Map<String, dynamic>>(
+        url,
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Remove playlist item response was empty.',
+        );
+      }
+      return AbsPlaylistDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Creates a library collection (`POST /api/collections`).
+  Future<AbsCollectionDto> createCollection({
+    required String baseUrl,
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> bookIds = const <String>[],
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(normalized, '/api/collections');
+    try {
+      final response = await _authenticatedDio.post<Map<String, dynamic>>(
+        url,
+        data: <String, Object?>{
+          'libraryId': libraryId,
+          'name': name,
+          if (description != null && description.isNotEmpty)
+            'description': description,
+          'books': bookIds,
+        },
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Create collection response was empty.',
+        );
+      }
+      return AbsCollectionDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Updates a library collection (`PATCH /api/collections/:id`).
+  Future<AbsCollectionDto> updateCollection({
+    required String baseUrl,
+    required String collectionId,
+    String? name,
+    String? description,
+    List<String>? bookIds,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/collections/$collectionId',
+    );
+    try {
+      final response = await _authenticatedDio.patch<Map<String, dynamic>>(
+        url,
+        data: <String, Object?>{
+          'name': ?name,
+          'description': ?description,
+          'books': ?bookIds,
+        },
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Update collection response was empty.',
+        );
+      }
+      return AbsCollectionDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Deletes a library collection (`DELETE /api/collections/:id`).
+  Future<void> deleteCollection({
+    required String baseUrl,
+    required String collectionId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/collections/$collectionId',
+    );
+    try {
+      await _authenticatedDio.delete<void>(url);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Adds a book to a collection (`POST /api/collections/:id/book`).
+  Future<AbsCollectionDto> addBookToCollection({
+    required String baseUrl,
+    required String collectionId,
+    required String bookId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/collections/$collectionId/book',
+    );
+    try {
+      final response = await _authenticatedDio.post<Map<String, dynamic>>(
+        url,
+        data: <String, Object?>{'id': bookId},
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Add book to collection response was empty.',
+        );
+      }
+      return AbsCollectionDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Removes a book from a collection (`DELETE /api/collections/:id/book/:id`).
+  Future<AbsCollectionDto> removeBookFromCollection({
+    required String baseUrl,
+    required String collectionId,
+    required String bookId,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(
+      normalized,
+      '/api/collections/$collectionId/book/$bookId',
+    );
+    try {
+      final response = await _authenticatedDio.delete<Map<String, dynamic>>(
+        url,
+      );
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Remove book from collection response was empty.',
+        );
+      }
+      return AbsCollectionDto.fromJson(data);
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
+  /// Fetches listening statistics for the authenticated user
+  /// (`GET /api/me/listening-stats`).
+  Future<AbsListeningStatsDto> fetchListeningStats({
+    required String baseUrl,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(normalized, '/api/me/listening-stats');
+    try {
+      final response = await _authenticatedDio.get<Map<String, dynamic>>(url);
+      final data = response.data;
+      if (data == null) {
+        throw const AbsApiException(
+          kind: AbsApiErrorKind.invalidServerResponse,
+          message: 'Listening stats response was empty.',
+        );
+      }
+      return AbsListeningStatsDto.fromJson(data);
     } on DioException catch (err) {
       throw _mapDioException(err);
     }

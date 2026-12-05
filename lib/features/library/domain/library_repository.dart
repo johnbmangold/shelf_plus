@@ -21,6 +21,89 @@ abstract interface class LibraryRepository {
     String libraryId,
   );
 
+  /// Watches user playlists for [libraryId], hydrated with cached books.
+  Stream<List<BookPlaylist>> watchPlaylists(String serverId, String libraryId);
+
+  /// Marks [itemId] as finished or unfinished, updating local progress
+  /// optimistically and syncing with the server (or queueing offline).
+  Future<void> setBookFinished(
+    ServerSession session,
+    String itemId, {
+    required bool isFinished,
+    double? durationSec,
+  });
+
+  /// Creates a user playlist on the server and caches it locally.
+  Future<BookPlaylist> createPlaylist(
+    ServerSession session, {
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> itemIds = const <String>[],
+  });
+
+  /// Updates a user playlist's name, description, or item order.
+  Future<void> updatePlaylist(
+    ServerSession session, {
+    required String playlistId,
+    String? name,
+    String? description,
+    List<String>? itemIds,
+  });
+
+  /// Deletes a user playlist on the server and removes it from local cache.
+  Future<void> deletePlaylist(ServerSession session, String playlistId);
+
+  /// Adds [itemId] to [playlistId].
+  Future<void> addPlaylistItem(
+    ServerSession session, {
+    required String playlistId,
+    required String itemId,
+  });
+
+  /// Removes [itemId] from [playlistId].
+  Future<void> removePlaylistItem(
+    ServerSession session, {
+    required String playlistId,
+    required String itemId,
+  });
+
+  /// Creates a library collection on the server and caches it locally.
+  Future<BookCollection> createCollection(
+    ServerSession session, {
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> bookIds = const <String>[],
+  });
+
+  /// Updates a library collection's metadata or books.
+  Future<void> updateCollection(
+    ServerSession session, {
+    required String collectionId,
+    String? name,
+    String? description,
+    List<String>? bookIds,
+  });
+
+  /// Deletes a library collection on the server and removes it from local
+  /// cache.
+  Future<void> deleteCollection(ServerSession session, String collectionId);
+
+  /// Adds [bookId] to [collectionId].
+  Future<void> addBookToCollection(
+    ServerSession session, {
+    required String collectionId,
+    required String bookId,
+  });
+
+  /// Removes [bookId] from [collectionId].
+  Future<void> removeBookFromCollection(
+    ServerSession session, {
+    required String collectionId,
+    required String bookId,
+  });
+
   /// Runs an instant offline FTS5 search across cached books for [serverId].
   Future<List<BookSummary>> searchBooks({
     required String serverId,

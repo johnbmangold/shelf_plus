@@ -23,7 +23,7 @@
 | **Phase 6** | v1.0 | Hardening, Accessibility, Localization & Release Prep | `[~]` Core done (v1.0 in Play review); iOS release in Phase 12 |
 | **Phase 7** | v1.1 | Android Production Release, Native Background Transfers & Settings Polish | `[~]` Engineering done; Play v1.1 rollout & live QA pending |
 | **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[x]` Done (iOS signing/entitlements in Phase 12) |
-| **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[ ]` Planned |
+| **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[x]` Done |
 | **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[ ]` Planned |
 | **Phase 11** | v2.1 | Audio DSP, iOS Feature Parity & Adaptive Form Factors | `[ ]` Planned |
 | **Phase 12** | TBD (iOS Release) | iOS Signing, TestFlight & App Store Release | `[ ]` Planned |
@@ -95,12 +95,12 @@
 - [x] **Casting & AirPlay:** Pigeon-backed Google Cast (`CastHostApi` / `CastController` + ephemeral `LanMediaProxyServer` for local downloads & custom-header streams) and native iOS `AVRoutePickerView` AirPlay routing from `FullPlayerScreen`.
 - [x] **Headset & Voice Controls:** Configurable Bluetooth/headset next/previous button action (`Skip chapter` vs. `Skip interval`) in Settings, Google Assistant `MEDIA_PLAY_FROM_SEARCH` + `shortcuts.xml` (`actions.intent.PLAY_MEDIA`), and iOS 16+ Siri `AppIntents` (`ShelfAppIntents.swift`).
 
-### Phase 9 — Multi-Server, OIDC/SSO & Power-User Library Features (`v1.3`)
-- [ ] **OIDC / SSO Authentication:** PKCE browser-based OpenID Connect login flow in `AuthRepository` for self-hosted identity providers (Authentik, Authelia, Keycloak).
-- [ ] **Multi-Server & Account Switcher:** Switcher UI in Settings leveraging the existing `server_id`-scoped Drift schema and `ServerProfiles.isActive`.
-- [ ] **Listening Queue & Auto-Play:** Up Next queue management and optional auto-play next book in a series.
-- [ ] **Library Write Actions & Organization:** Create/edit ABS playlists and collections, mark items finished/unfinished, and browse by Narrator.
-- [ ] **Listening Stats Dashboard:** Surface listening time, daily/weekly streaks, and session history from `PlaybackHistory` and ABS `/api/me/listening-stats`.
+### Phase 9 — Multi-Server, OIDC/SSO & Power-User Library Features (`v1.3`) `[x]`
+- [x] **OIDC / SSO Authentication:** PKCE browser-based OpenID Connect login flow in `AuthRepository` for self-hosted identity providers (Authentik, Authelia, Keycloak).
+- [x] **Multi-Server & Account Switcher:** Switcher UI in Settings leveraging the existing `server_id`-scoped Drift schema and `ServerProfiles.isActive`.
+- [x] **Listening Queue & Auto-Play:** Up Next queue management and optional auto-play next book in a series.
+- [x] **Library Write Actions & Organization:** Create/edit ABS playlists and collections, mark items finished/unfinished, and browse by Narrator.
+- [x] **Listening Stats Dashboard:** Surface listening time, daily/weekly streaks, and session history from `PlaybackHistory` and ABS `/api/me/listening-stats`.
 
 ### Phase 10 — Expanded Media Types & Standalone Local Mode (`v2.0`)
 - [ ] **Podcasts Support:** Leverage the `mediaType` discriminator in `LibraryItems` for podcast libraries, episode lists, auto-download latest episodes, and auto-cleanup of played episodes.

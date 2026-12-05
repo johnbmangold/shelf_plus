@@ -13,6 +13,7 @@ import 'package:shelf_plus/features/downloads/domain/download_models.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
+import 'package:shelf_plus/features/player/presentation/listening_queue_controller.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
 
@@ -30,6 +31,7 @@ class BookDetailScreen extends StatefulWidget {
     required this.logger,
     this.playerController,
     this.downloadController,
+    this.listeningQueueController,
     this.onOpenPlayer,
     this.enableNetworkImages = true,
     this.autoFetchDetail = true,
@@ -62,6 +64,9 @@ class BookDetailScreen extends StatefulWidget {
 
   /// Optional download manager enabling offline downloads from Book Detail.
   final DownloadController? downloadController;
+
+  /// Optional Up Next listening queue controller.
+  final ListeningQueueController? listeningQueueController;
 
   /// Callback opening the full-screen audio player route.
   final VoidCallback? onOpenPlayer;
@@ -190,6 +195,9 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 isLoadingDetail: vm.isLoadingDetail,
                 playerController: widget.playerController,
                 downloadController: widget.downloadController,
+                listeningQueueController: widget.listeningQueueController,
+                libraryRepository: widget.libraryRepository,
+                authController: widget.authController,
                 onOpenPlayer: widget.onOpenPlayer,
               );
             },
@@ -209,6 +217,9 @@ class _BookDetailView extends StatelessWidget {
     required this.isLoadingDetail,
     this.playerController,
     this.downloadController,
+    this.listeningQueueController,
+    this.libraryRepository,
+    this.authController,
     this.onOpenPlayer,
   });
 
@@ -219,7 +230,67 @@ class _BookDetailView extends StatelessWidget {
   final bool isLoadingDetail;
   final PlayerController? playerController;
   final DownloadController? downloadController;
+  final ListeningQueueController? listeningQueueController;
+  final LibraryRepository? libraryRepository;
+  final AuthController? authController;
   final VoidCallback? onOpenPlayer;
+
+  Future<void> _handleOverflowAction(
+    BuildContext context,
+    String action,
+    BookSummary book,
+    bool isFinished,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final session = authController?.session;
+    switch (action) {
+      case 'toggle_finished':
+        if (libraryRepository == null || session == null) return;
+        await libraryRepository!.setBookFinished(
+          session,
+          book.id,
+          isFinished: !isFinished,
+          durationSec: book.durationSec,
+        );
+        if (!context.mounted) return;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                isFinished
+                    ? l10n.bookDetailMarkedUnfinished
+                    : l10n.bookDetailMarkedFinished,
+              ),
+            ),
+          );
+      case 'play_next':
+        await listeningQueueController?.enqueueNext(book.id);
+        if (!context.mounted) return;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.queueAddedNext)));
+      case 'add_queue':
+        await listeningQueueController?.enqueueLast(book.id);
+        if (!context.mounted) return;
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.queueAddedLast)));
+      case 'add_to_list':
+        if (libraryRepository == null || session == null) return;
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          showDragHandle: true,
+          builder: (_) => _AddToListSheet(
+            book: book,
+            libraryRepository: libraryRepository!,
+            authController: authController!,
+          ),
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -228,12 +299,52 @@ class _BookDetailView extends StatelessWidget {
     final tokens = context.shelfTokens;
     final book = detail.book;
     final isInProgress = book.progress?.isInProgress ?? false;
+    final isFinished = book.progress?.isFinished ?? false;
 
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          actions: <Widget>[
+            PopupMenuButton<String>(
+              key: const Key('book_detail_more_menu'),
+              onSelected: (action) => unawaited(
+                _handleOverflowAction(context, action, book, isFinished),
+              ),
+              itemBuilder: (context) => <PopupMenuEntry<String>>[
+                PopupMenuItem<String>(
+                  key: const Key('book_detail_toggle_finished_action'),
+                  value: 'toggle_finished',
+                  child: Text(
+                    isFinished
+                        ? l10n.bookDetailMarkUnfinished
+                        : l10n.bookDetailMarkFinished,
+                  ),
+                ),
+                if (listeningQueueController !=
+                    null) ...<PopupMenuEntry<String>>[
+                  PopupMenuItem<String>(
+                    key: const Key('book_detail_play_next_action'),
+                    value: 'play_next',
+                    child: Text(l10n.queuePlayNext),
+                  ),
+                  PopupMenuItem<String>(
+                    key: const Key('book_detail_add_to_queue_action'),
+                    value: 'add_queue',
+                    child: Text(l10n.queueAddToQueue),
+                  ),
+                ],
+                if (libraryRepository != null &&
+                    authController?.session != null)
+                  PopupMenuItem<String>(
+                    key: const Key('book_detail_add_to_list_action'),
+                    value: 'add_to_list',
+                    child: Text(l10n.bookDetailAddToPlaylistOrCollection),
+                  ),
+              ],
+            ),
+          ],
         ),
         body: NestedScrollView(
           headerSliverBuilder: (context, innerBoxIsScrolled) => <Widget>[
@@ -717,5 +828,140 @@ class _BookDownloadButton extends StatelessWidget {
     if (confirmed ?? false) {
       await controller.cancelAndDeleteDownload(book.id);
     }
+  }
+}
+
+class _AddToListSheet extends StatelessWidget {
+  const new({
+    required this.book,
+    required this.libraryRepository,
+    required this.authController,
+  });
+
+  final BookSummary book;
+  final LibraryRepository libraryRepository;
+  final AuthController authController;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = authController.session;
+    if (session == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final canEditCollections =
+        session.userType == 'admin' || session.userType == 'root';
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              l10n.bookDetailAddToPlaylistOrCollection,
+              style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Text(l10n.libraryTabPlaylists, style: theme.textTheme.labelLarge),
+            StreamBuilder<List<BookPlaylist>>(
+              stream: libraryRepository.watchPlaylists(
+                session.serverId,
+                book.libraryId,
+              ),
+              builder: (context, snapshot) {
+                final playlists = snapshot.data ?? const <BookPlaylist>[];
+                if (playlists.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(l10n.libraryNoGroups),
+                  );
+                }
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    for (final pl in playlists)
+                      CheckboxListTile(
+                        title: Text(pl.name),
+                        value: pl.books.any((b) => b.id == book.id),
+                        onChanged: (checked) {
+                          if (checked ?? false) {
+                            unawaited(
+                              libraryRepository.addPlaylistItem(
+                                session,
+                                playlistId: pl.id,
+                                itemId: book.id,
+                              ),
+                            );
+                          } else {
+                            unawaited(
+                              libraryRepository.removePlaylistItem(
+                                session,
+                                playlistId: pl.id,
+                                itemId: book.id,
+                              ),
+                            );
+                          }
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+            if (canEditCollections) ...<Widget>[
+              const Divider(),
+              Text(
+                l10n.libraryTabCollections,
+                style: theme.textTheme.labelLarge,
+              ),
+              StreamBuilder<List<BookCollection>>(
+                stream: libraryRepository.watchCollections(
+                  session.serverId,
+                  book.libraryId,
+                ),
+                builder: (context, snapshot) {
+                  final cols = snapshot.data ?? const <BookCollection>[];
+                  if (cols.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(l10n.libraryNoGroups),
+                    );
+                  }
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      for (final col in cols)
+                        CheckboxListTile(
+                          title: Text(col.name),
+                          value: col.books.any((b) => b.id == book.id),
+                          onChanged: (checked) {
+                            if (checked ?? false) {
+                              unawaited(
+                                libraryRepository.addBookToCollection(
+                                  session,
+                                  collectionId: col.id,
+                                  bookId: book.id,
+                                ),
+                              );
+                            } else {
+                              unawaited(
+                                libraryRepository.removeBookFromCollection(
+                                  session,
+                                  collectionId: col.id,
+                                  bookId: book.id,
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }

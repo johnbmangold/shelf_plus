@@ -1453,6 +1453,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Retry'**
   String get serverStatusRetry;
+
+  /// Fallback button label for OpenID Connect SSO sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with SSO'**
+  String get loginWithSso;
+
+  /// Helper hint showing the mobile redirect URI to configure in Audiobookshelf OIDC settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed mobile redirect URI: {uri}'**
+  String loginOidcRedirectHint(String uri);
+
+  /// Toggle in Settings to automatically play the next unfinished book in the series when a book finishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-play next book in series'**
+  String get settingsAutoPlayNextInSeries;
+
+  /// Subtitle explaining auto-play next book in series.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically start the next unfinished book in the series when the queue is empty.'**
+  String get settingsAutoPlayNextInSeriesSubtitle;
+
+  /// Title for the listening queue sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Up Next'**
+  String get queueTitle;
+
+  /// Button label to clear all items from the Up Next queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get queueClear;
+
+  /// Empty state title when no books are queued.
+  ///
+  /// In en, this message translates to:
+  /// **'Your queue is empty'**
+  String get queueEmptyTitle;
+
+  /// Empty state subtitle for the listening queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add books from Book Details to play them next.'**
+  String get queueEmptySubtitle;
+
+  /// Label for the next-in-series preview card in the queue sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-play next in series'**
+  String get queueAutoPlayNextLabel;
+
+  /// Tooltip for removing an item from the Up Next queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from queue'**
+  String get queueRemoveTooltip;
+
+  /// Action to insert a book at the front of the Up Next queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Play Next'**
+  String get queuePlayNext;
+
+  /// Action to append a book to the end of the Up Next queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Queue'**
+  String get queueAddToQueue;
+
+  /// Snackbar confirming a book was queued to play next.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to play next'**
+  String get queueAddedNext;
+
+  /// Snackbar confirming a book was appended to the queue.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to queue'**
+  String get queueAddedLast;
+
+  /// Browse mode tab label for narrators.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrators'**
+  String get libraryTabNarrators;
+
+  /// Browse mode tab label for user playlists.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get libraryTabPlaylists;
+
+  /// FAB label to create a new playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'New Playlist'**
+  String get libraryNewPlaylist;
+
+  /// FAB label to create a new collection.
+  ///
+  /// In en, this message translates to:
+  /// **'New Collection'**
+  String get libraryNewCollection;
+
+  /// Dialog title for creating a playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Playlist'**
+  String get libraryCreatePlaylistTitle;
+
+  /// Dialog title for creating a collection.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Collection'**
+  String get libraryCreateCollectionTitle;
+
+  /// Text field label for playlist or collection name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get libraryNameLabel;
+
+  /// Confirm button label for creating a playlist or collection.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get libraryCreateAction;
+
+  /// Action label to rename a playlist or collection.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get libraryRenameAction;
+
+  /// Confirm button label for saving edits.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get librarySaveAction;
+
+  /// Action label to delete a playlist or collection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get libraryDeleteAction;
+
+  /// Overflow action to mark an audiobook as finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Finished'**
+  String get bookDetailMarkFinished;
+
+  /// Overflow action to mark an audiobook as unfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as Unfinished'**
+  String get bookDetailMarkUnfinished;
+
+  /// Snackbar shown after marking a book finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as finished'**
+  String get bookDetailMarkedFinished;
+
+  /// Snackbar shown after marking a book unfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as unfinished'**
+  String get bookDetailMarkedUnfinished;
+
+  /// Overflow action to add or remove a book from playlists or collections.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to Playlist / Collection'**
+  String get bookDetailAddToPlaylistOrCollection;
+
+  /// AppBar title for the listening statistics dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening Stats'**
+  String get statsTitle;
+
+  /// Banner shown on the stats screen when using local offline fallback data.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing local listening activity while offline.'**
+  String get statsOfflineNotice;
+
+  /// KPI card label for total listening duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Time'**
+  String get statsTotalTime;
+
+  /// KPI card label for today's listening duration.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get statsToday;
+
+  /// KPI card label for consecutive-day listening streak.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Streak'**
+  String get statsCurrentStreak;
+
+  /// KPI card label for number of finished audiobooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Books Finished'**
+  String get statsBooksFinished;
+
+  /// Compact day count for streak display.
+  ///
+  /// In en, this message translates to:
+  /// **'{count}d'**
+  String statsDaysCount(int count);
+
+  /// Section title above the daily listening bar chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening Activity'**
+  String get statsActivityTitle;
+
+  /// 7-day chart range segment label.
+  ///
+  /// In en, this message translates to:
+  /// **'7d'**
+  String get statsRange7Days;
+
+  /// 30-day chart range segment label.
+  ///
+  /// In en, this message translates to:
+  /// **'30d'**
+  String get statsRange30Days;
+
+  /// Section title for recent listening sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent Sessions'**
+  String get statsRecentSessions;
+
+  /// Empty state message when there are no recent listening sessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No recent listening sessions yet.'**
+  String get statsNoSessions;
 }
 
 class _AppLocalizationsDelegate

@@ -69,6 +69,29 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<ServerSession> loginWithOidc({
+    required String serverUrl,
+    Map<String, String> customHeaders = const <String, String>{},
+  }) async {
+    if (loginError != null) throw loginError!;
+    final session = ServerSession(
+      serverId: 'fake-oidc-server-1',
+      baseUrl: serverUrl.trim(),
+      displayName: 'Fake OIDC ABS Server',
+      userId: 'oidc-user-1',
+      username: 'oidc-reader',
+      supportsRefreshTokens: true,
+      serverVersion: '2.26.0',
+      customHeaders: customHeaders,
+    );
+    activeSession = session;
+    savedSessions
+      ..removeWhere((s) => s.serverId == session.serverId)
+      ..insert(0, session);
+    return session;
+  }
+
+  @override
   Future<ServerSession?> loadActiveSession() async => activeSession;
 
   @override

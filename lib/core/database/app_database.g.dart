@@ -7235,6 +7235,857 @@ class AppPreferencesCompanion extends UpdateCompanion<AppPreference> {
   }
 }
 
+class $ListeningQueueEntriesTable extends ListeningQueueEntries
+    with TableInfo<$ListeningQueueEntriesTable, ListeningQueueEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ListeningQueueEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _libraryItemIdMeta = const VerificationMeta(
+    'libraryItemId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryItemId = GeneratedColumn<String>(
+    'library_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _addedAtMsMeta = const VerificationMeta(
+    'addedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> addedAtMs = GeneratedColumn<int>(
+    'added_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    serverId,
+    libraryItemId,
+    sortOrder,
+    addedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'listening_queue_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ListeningQueueEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('library_item_id')) {
+      context.handle(
+        _libraryItemIdMeta,
+        libraryItemId.isAcceptableOrUnknown(
+          data['library_item_id']!,
+          _libraryItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('added_at_ms')) {
+      context.handle(
+        _addedAtMsMeta,
+        addedAtMs.isAcceptableOrUnknown(data['added_at_ms']!, _addedAtMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ListeningQueueEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ListeningQueueEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      libraryItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_item_id'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      addedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $ListeningQueueEntriesTable createAlias(String alias) {
+    return $ListeningQueueEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class ListeningQueueEntry extends DataClass
+    implements Insertable<ListeningQueueEntry> {
+  /// Auto-incrementing row ID.
+  final int id;
+
+  /// Owning server profile ID.
+  final String serverId;
+
+  /// Queued library item ID.
+  final String libraryItemId;
+
+  /// Zero-based position in the Up Next queue.
+  final int sortOrder;
+
+  /// UTC epoch milliseconds when the item was added to the queue.
+  final int addedAtMs;
+  const ListeningQueueEntry({
+    required this.id,
+    required this.serverId,
+    required this.libraryItemId,
+    required this.sortOrder,
+    required this.addedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['server_id'] = Variable<String>(serverId);
+    map['library_item_id'] = Variable<String>(libraryItemId);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['added_at_ms'] = Variable<int>(addedAtMs);
+    return map;
+  }
+
+  ListeningQueueEntriesCompanion toCompanion(bool nullToAbsent) {
+    return ListeningQueueEntriesCompanion(
+      id: Value(id),
+      serverId: Value(serverId),
+      libraryItemId: Value(libraryItemId),
+      sortOrder: Value(sortOrder),
+      addedAtMs: Value(addedAtMs),
+    );
+  }
+
+  factory ListeningQueueEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ListeningQueueEntry(
+      id: serializer.fromJson<int>(json['id']),
+      serverId: serializer.fromJson<String>(json['serverId']),
+      libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      addedAtMs: serializer.fromJson<int>(json['addedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'serverId': serializer.toJson<String>(serverId),
+      'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'addedAtMs': serializer.toJson<int>(addedAtMs),
+    };
+  }
+
+  ListeningQueueEntry copyWith({
+    int? id,
+    String? serverId,
+    String? libraryItemId,
+    int? sortOrder,
+    int? addedAtMs,
+  }) => ListeningQueueEntry(
+    id: id ?? this.id,
+    serverId: serverId ?? this.serverId,
+    libraryItemId: libraryItemId ?? this.libraryItemId,
+    sortOrder: sortOrder ?? this.sortOrder,
+    addedAtMs: addedAtMs ?? this.addedAtMs,
+  );
+  ListeningQueueEntry copyWithCompanion(ListeningQueueEntriesCompanion data) {
+    return ListeningQueueEntry(
+      id: data.id.present ? data.id.value : this.id,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      libraryItemId: data.libraryItemId.present
+          ? data.libraryItemId.value
+          : this.libraryItemId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      addedAtMs: data.addedAtMs.present ? data.addedAtMs.value : this.addedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ListeningQueueEntry(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('addedAtMs: $addedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, serverId, libraryItemId, sortOrder, addedAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ListeningQueueEntry &&
+          other.id == this.id &&
+          other.serverId == this.serverId &&
+          other.libraryItemId == this.libraryItemId &&
+          other.sortOrder == this.sortOrder &&
+          other.addedAtMs == this.addedAtMs);
+}
+
+class ListeningQueueEntriesCompanion
+    extends UpdateCompanion<ListeningQueueEntry> {
+  final Value<int> id;
+  final Value<String> serverId;
+  final Value<String> libraryItemId;
+  final Value<int> sortOrder;
+  final Value<int> addedAtMs;
+  const ListeningQueueEntriesCompanion({
+    this.id = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.libraryItemId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.addedAtMs = const Value.absent(),
+  });
+  ListeningQueueEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String serverId,
+    required String libraryItemId,
+    required int sortOrder,
+    required int addedAtMs,
+  }) : serverId = Value(serverId),
+       libraryItemId = Value(libraryItemId),
+       sortOrder = Value(sortOrder),
+       addedAtMs = Value(addedAtMs);
+  static Insertable<ListeningQueueEntry> custom({
+    Expression<int>? id,
+    Expression<String>? serverId,
+    Expression<String>? libraryItemId,
+    Expression<int>? sortOrder,
+    Expression<int>? addedAtMs,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (serverId != null) 'server_id': serverId,
+      if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (addedAtMs != null) 'added_at_ms': addedAtMs,
+    });
+  }
+
+  ListeningQueueEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? serverId,
+    Value<String>? libraryItemId,
+    Value<int>? sortOrder,
+    Value<int>? addedAtMs,
+  }) {
+    return ListeningQueueEntriesCompanion(
+      id: id ?? this.id,
+      serverId: serverId ?? this.serverId,
+      libraryItemId: libraryItemId ?? this.libraryItemId,
+      sortOrder: sortOrder ?? this.sortOrder,
+      addedAtMs: addedAtMs ?? this.addedAtMs,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (libraryItemId.present) {
+      map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (addedAtMs.present) {
+      map['added_at_ms'] = Variable<int>(addedAtMs.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ListeningQueueEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('addedAtMs: $addedAtMs')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaylistsTable extends Playlists
+    with TableInfo<$PlaylistsTable, Playlist> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _libraryIdMeta = const VerificationMeta(
+    'libraryId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryId = GeneratedColumn<String>(
+    'library_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _itemsJsonMeta = const VerificationMeta(
+    'itemsJson',
+  );
+  @override
+  late final GeneratedColumn<String> itemsJson = GeneratedColumn<String>(
+    'items_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    serverId,
+    id,
+    libraryId,
+    name,
+    description,
+    itemsJson,
+    updatedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Playlist> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('library_id')) {
+      context.handle(
+        _libraryIdMeta,
+        libraryId.isAcceptableOrUnknown(data['library_id']!, _libraryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_libraryIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('items_json')) {
+      context.handle(
+        _itemsJsonMeta,
+        itemsJson.isAcceptableOrUnknown(data['items_json']!, _itemsJsonMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId, id};
+  @override
+  Playlist map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Playlist(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      libraryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      itemsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}items_json'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistsTable createAlias(String alias) {
+    return $PlaylistsTable(attachedDatabase, alias);
+  }
+}
+
+class Playlist extends DataClass implements Insertable<Playlist> {
+  /// Owning server profile ID.
+  final String serverId;
+
+  /// Audiobookshelf playlist ID.
+  final String id;
+
+  /// Owning library ID.
+  final String libraryId;
+
+  /// Playlist name.
+  final String name;
+
+  /// Optional playlist description.
+  final String? description;
+
+  /// JSON-encoded ordered list of library item IDs in this playlist.
+  final String itemsJson;
+
+  /// Epoch milliseconds when the playlist was last updated.
+  final int updatedAtMs;
+  const Playlist({
+    required this.serverId,
+    required this.id,
+    required this.libraryId,
+    required this.name,
+    this.description,
+    required this.itemsJson,
+    required this.updatedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    map['id'] = Variable<String>(id);
+    map['library_id'] = Variable<String>(libraryId);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['items_json'] = Variable<String>(itemsJson);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    return map;
+  }
+
+  PlaylistsCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistsCompanion(
+      serverId: Value(serverId),
+      id: Value(id),
+      libraryId: Value(libraryId),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      itemsJson: Value(itemsJson),
+      updatedAtMs: Value(updatedAtMs),
+    );
+  }
+
+  factory Playlist.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Playlist(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      id: serializer.fromJson<String>(json['id']),
+      libraryId: serializer.fromJson<String>(json['libraryId']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+      itemsJson: serializer.fromJson<String>(json['itemsJson']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'id': serializer.toJson<String>(id),
+      'libraryId': serializer.toJson<String>(libraryId),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+      'itemsJson': serializer.toJson<String>(itemsJson),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+    };
+  }
+
+  Playlist copyWith({
+    String? serverId,
+    String? id,
+    String? libraryId,
+    String? name,
+    Value<String?> description = const Value.absent(),
+    String? itemsJson,
+    int? updatedAtMs,
+  }) => Playlist(
+    serverId: serverId ?? this.serverId,
+    id: id ?? this.id,
+    libraryId: libraryId ?? this.libraryId,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+    itemsJson: itemsJson ?? this.itemsJson,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+  );
+  Playlist copyWithCompanion(PlaylistsCompanion data) {
+    return Playlist(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      id: data.id.present ? data.id.value : this.id,
+      libraryId: data.libraryId.present ? data.libraryId.value : this.libraryId,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      itemsJson: data.itemsJson.present ? data.itemsJson.value : this.itemsJson,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Playlist(')
+          ..write('serverId: $serverId, ')
+          ..write('id: $id, ')
+          ..write('libraryId: $libraryId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('itemsJson: $itemsJson, ')
+          ..write('updatedAtMs: $updatedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    serverId,
+    id,
+    libraryId,
+    name,
+    description,
+    itemsJson,
+    updatedAtMs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Playlist &&
+          other.serverId == this.serverId &&
+          other.id == this.id &&
+          other.libraryId == this.libraryId &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.itemsJson == this.itemsJson &&
+          other.updatedAtMs == this.updatedAtMs);
+}
+
+class PlaylistsCompanion extends UpdateCompanion<Playlist> {
+  final Value<String> serverId;
+  final Value<String> id;
+  final Value<String> libraryId;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<String> itemsJson;
+  final Value<int> updatedAtMs;
+  final Value<int> rowid;
+  const PlaylistsCompanion({
+    this.serverId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.libraryId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.itemsJson = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlaylistsCompanion.insert({
+    required String serverId,
+    required String id,
+    required String libraryId,
+    required String name,
+    this.description = const Value.absent(),
+    this.itemsJson = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       id = Value(id),
+       libraryId = Value(libraryId),
+       name = Value(name);
+  static Insertable<Playlist> custom({
+    Expression<String>? serverId,
+    Expression<String>? id,
+    Expression<String>? libraryId,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? itemsJson,
+    Expression<int>? updatedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (id != null) 'id': id,
+      if (libraryId != null) 'library_id': libraryId,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (itemsJson != null) 'items_json': itemsJson,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlaylistsCompanion copyWith({
+    Value<String>? serverId,
+    Value<String>? id,
+    Value<String>? libraryId,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<String>? itemsJson,
+    Value<int>? updatedAtMs,
+    Value<int>? rowid,
+  }) {
+    return PlaylistsCompanion(
+      serverId: serverId ?? this.serverId,
+      id: id ?? this.id,
+      libraryId: libraryId ?? this.libraryId,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      itemsJson: itemsJson ?? this.itemsJson,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (libraryId.present) {
+      map['library_id'] = Variable<String>(libraryId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (itemsJson.present) {
+      map['items_json'] = Variable<String>(itemsJson.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistsCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('id: $id, ')
+          ..write('libraryId: $libraryId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('itemsJson: $itemsJson, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7255,6 +8106,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PendingSyncMutationsTable pendingSyncMutations =
       $PendingSyncMutationsTable(this);
   late final $AppPreferencesTable appPreferences = $AppPreferencesTable(this);
+  late final $ListeningQueueEntriesTable listeningQueueEntries =
+      $ListeningQueueEntriesTable(this);
+  late final $PlaylistsTable playlists = $PlaylistsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7272,6 +8126,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     downloadedTracks,
     pendingSyncMutations,
     appPreferences,
+    listeningQueueEntries,
+    playlists,
   ];
 }
 
@@ -10876,6 +11732,475 @@ typedef $$AppPreferencesTableProcessedTableManager =
       AppPreference,
       PrefetchHooks Function()
     >;
+typedef $$ListeningQueueEntriesTableCreateCompanionBuilder =
+    ListeningQueueEntriesCompanion Function({
+      Value<int> id,
+      required String serverId,
+      required String libraryItemId,
+      required int sortOrder,
+      required int addedAtMs,
+    });
+typedef $$ListeningQueueEntriesTableUpdateCompanionBuilder =
+    ListeningQueueEntriesCompanion Function({
+      Value<int> id,
+      Value<String> serverId,
+      Value<String> libraryItemId,
+      Value<int> sortOrder,
+      Value<int> addedAtMs,
+    });
+
+class $$ListeningQueueEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $ListeningQueueEntriesTable> {
+  $$ListeningQueueEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get addedAtMs => $composableBuilder(
+    column: $table.addedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ListeningQueueEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ListeningQueueEntriesTable> {
+  $$ListeningQueueEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get addedAtMs => $composableBuilder(
+    column: $table.addedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ListeningQueueEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ListeningQueueEntriesTable> {
+  $$ListeningQueueEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get addedAtMs =>
+      $composableBuilder(column: $table.addedAtMs, builder: (column) => column);
+}
+
+class $$ListeningQueueEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ListeningQueueEntriesTable,
+          ListeningQueueEntry,
+          $$ListeningQueueEntriesTableFilterComposer,
+          $$ListeningQueueEntriesTableOrderingComposer,
+          $$ListeningQueueEntriesTableAnnotationComposer,
+          $$ListeningQueueEntriesTableCreateCompanionBuilder,
+          $$ListeningQueueEntriesTableUpdateCompanionBuilder,
+          (
+            ListeningQueueEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $ListeningQueueEntriesTable,
+              ListeningQueueEntry
+            >,
+          ),
+          ListeningQueueEntry,
+          PrefetchHooks Function()
+        > {
+  $$ListeningQueueEntriesTableTableManager(
+    _$AppDatabase db,
+    $ListeningQueueEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ListeningQueueEntriesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ListeningQueueEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ListeningQueueEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> serverId = const Value.absent(),
+                Value<String> libraryItemId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> addedAtMs = const Value.absent(),
+              }) => ListeningQueueEntriesCompanion(
+                id: id,
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                sortOrder: sortOrder,
+                addedAtMs: addedAtMs,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String serverId,
+                required String libraryItemId,
+                required int sortOrder,
+                required int addedAtMs,
+              }) => ListeningQueueEntriesCompanion.insert(
+                id: id,
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                sortOrder: sortOrder,
+                addedAtMs: addedAtMs,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ListeningQueueEntriesTable, ListeningQueueEntry>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ListeningQueueEntriesTable,
+                    ListeningQueueEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ListeningQueueEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ListeningQueueEntriesTable,
+      ListeningQueueEntry,
+      $$ListeningQueueEntriesTableFilterComposer,
+      $$ListeningQueueEntriesTableOrderingComposer,
+      $$ListeningQueueEntriesTableAnnotationComposer,
+      $$ListeningQueueEntriesTableCreateCompanionBuilder,
+      $$ListeningQueueEntriesTableUpdateCompanionBuilder,
+      (
+        ListeningQueueEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $ListeningQueueEntriesTable,
+          ListeningQueueEntry
+        >,
+      ),
+      ListeningQueueEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$PlaylistsTableCreateCompanionBuilder = PlaylistsCompanion Function({
+  required String serverId,
+  required String id,
+  required String libraryId,
+  required String name,
+  Value<String?> description,
+  Value<String> itemsJson,
+  Value<int> updatedAtMs,
+  Value<int> rowid,
+});
+typedef $$PlaylistsTableUpdateCompanionBuilder = PlaylistsCompanion Function({
+  Value<String> serverId,
+  Value<String> id,
+  Value<String> libraryId,
+  Value<String> name,
+  Value<String?> description,
+  Value<String> itemsJson,
+  Value<int> updatedAtMs,
+  Value<int> rowid,
+});
+
+class $$PlaylistsTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaylistsTable> {
+  $$PlaylistsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libraryId => $composableBuilder(
+    column: $table.libraryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get itemsJson => $composableBuilder(
+    column: $table.itemsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaylistsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaylistsTable> {
+  $$PlaylistsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libraryId => $composableBuilder(
+    column: $table.libraryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get itemsJson => $composableBuilder(
+    column: $table.itemsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaylistsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaylistsTable> {
+  $$PlaylistsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get libraryId =>
+      $composableBuilder(column: $table.libraryId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get itemsJson =>
+      $composableBuilder(column: $table.itemsJson, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$PlaylistsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaylistsTable,
+          Playlist,
+          $$PlaylistsTableFilterComposer,
+          $$PlaylistsTableOrderingComposer,
+          $$PlaylistsTableAnnotationComposer,
+          $$PlaylistsTableCreateCompanionBuilder,
+          $$PlaylistsTableUpdateCompanionBuilder,
+          (Playlist, BaseReferences<_$AppDatabase, $PlaylistsTable, Playlist>),
+          Playlist,
+          PrefetchHooks Function()
+        > {
+  $$PlaylistsTableTableManager(_$AppDatabase db, $PlaylistsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> libraryId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String> itemsJson = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaylistsCompanion(
+                serverId: serverId,
+                id: id,
+                libraryId: libraryId,
+                name: name,
+                description: description,
+                itemsJson: itemsJson,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                required String id,
+                required String libraryId,
+                required String name,
+                Value<String?> description = const Value.absent(),
+                Value<String> itemsJson = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaylistsCompanion.insert(
+                serverId: serverId,
+                id: id,
+                libraryId: libraryId,
+                name: name,
+                description: description,
+                itemsJson: itemsJson,
+                updatedAtMs: updatedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlaylistsTable, Playlist>(table),
+                  BaseReferences<_$AppDatabase, $PlaylistsTable, Playlist>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaylistsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaylistsTable,
+      Playlist,
+      $$PlaylistsTableFilterComposer,
+      $$PlaylistsTableOrderingComposer,
+      $$PlaylistsTableAnnotationComposer,
+      $$PlaylistsTableCreateCompanionBuilder,
+      $$PlaylistsTableUpdateCompanionBuilder,
+      (Playlist, BaseReferences<_$AppDatabase, $PlaylistsTable, Playlist>),
+      Playlist,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -10907,4 +12232,8 @@ class $AppDatabaseManager {
       $$PendingSyncMutationsTableTableManager(_db, _db.pendingSyncMutations);
   $$AppPreferencesTableTableManager get appPreferences =>
       $$AppPreferencesTableTableManager(_db, _db.appPreferences);
+  $$ListeningQueueEntriesTableTableManager get listeningQueueEntries =>
+      $$ListeningQueueEntriesTableTableManager(_db, _db.listeningQueueEntries);
+  $$PlaylistsTableTableManager get playlists =>
+      $$PlaylistsTableTableManager(_db, _db.playlists);
 }

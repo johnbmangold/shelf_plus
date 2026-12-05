@@ -12,6 +12,7 @@ class FakeLibraryRepository implements LibraryRepository {
     this._libraries = const <LibrarySummary>[],
     this._books = const <BookSummary>[],
     this._collections = const <BookCollection>[],
+    this._playlists = const <BookPlaylist>[],
     Map<String, List<ChapterInfo>> chaptersByBookId =
         const <String, List<ChapterInfo>>{},
     Map<String, List<BookmarkEntry>> bookmarksByBookId =
@@ -29,10 +30,13 @@ class FakeLibraryRepository implements LibraryRepository {
       StreamController<List<BookSummary>>.broadcast();
   final StreamController<List<BookCollection>> _collectionsController =
       StreamController<List<BookCollection>>.broadcast();
+  final StreamController<List<BookPlaylist>> _playlistsController =
+      StreamController<List<BookPlaylist>>.broadcast();
 
   List<LibrarySummary> _libraries;
   List<BookSummary> _books;
   List<BookCollection> _collections;
+  List<BookPlaylist> _playlists;
   final Map<String, List<ChapterInfo>> _chaptersByBookId;
   final Map<String, List<BookmarkEntry>> _bookmarksByBookId;
 
@@ -62,6 +66,14 @@ class FakeLibraryRepository implements LibraryRepository {
     _collections = collections;
     if (!_collectionsController.isClosed) {
       _collectionsController.add(collections);
+    }
+  }
+
+  /// Updates stored playlists and emits on watchers.
+  void setPlaylists(List<BookPlaylist> playlists) {
+    _playlists = playlists;
+    if (!_playlistsController.isClosed) {
+      _playlistsController.add(playlists);
     }
   }
 
@@ -129,6 +141,263 @@ class FakeLibraryRepository implements LibraryRepository {
   }
 
   @override
+  Stream<List<BookPlaylist>> watchPlaylists(String serverId, String libraryId) {
+    return Stream<List<BookPlaylist>>.multi((controller) {
+      controller.add(
+        _playlists.where((p) => p.libraryId == libraryId).toList(),
+      );
+      final sub = _playlistsController.stream.listen(
+        (all) =>
+            controller.add(all.where((p) => p.libraryId == libraryId).toList()),
+      );
+      controller.onCancel = sub.cancel;
+    });
+  }
+
+  @override
+  Future<void> setBookFinished(
+    ServerSession session,
+    String itemId, {
+    required bool isFinished,
+    double? durationSec,
+  }) async {
+    _books = _books
+        .map((book) {
+          if (book.id != itemId) return book;
+          final dur = durationSec ?? book.durationSec;
+          return BookSummary(
+            id: book.id,
+            serverId: book.serverId,
+            libraryId: book.libraryId,
+            title: book.title,
+            subtitle: book.subtitle,
+            authorsDisplay: book.authorsDisplay,
+            authorNames: book.authorNames,
+            narratorsDisplay: book.narratorsDisplay,
+            narratorNames: book.narratorNames,
+            seriesRefs: book.seriesRefs,
+            seriesName: book.seriesName,
+            seriesSequence: book.seriesSequence,
+            genres: book.genres,
+            description: book.description,
+            publisher: book.publisher,
+            publishedYear: book.publishedYear,
+            durationSec: book.durationSec,
+            numChapters: book.numChapters,
+            hasCover: book.hasCover,
+            addedAtMs: book.addedAtMs,
+            progress: BookProgress(
+              positionSec: isFinished ? dur : 0,
+              durationSec: dur,
+              progress: isFinished ? 1 : 0,
+              isFinished: isFinished,
+              hideFromContinueListening: false,
+              updatedAtMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+            ),
+          );
+        })
+        .toList(growable: false);
+    if (!_booksController.isClosed) _booksController.add(_books);
+  }
+
+  @override
+  Future<BookPlaylist> createPlaylist(
+    ServerSession session, {
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> itemIds = const <String>[],
+  }) async {
+    final created = BookPlaylist(
+      id: 'pl-${_playlists.length + 1}',
+      libraryId: libraryId,
+      name: name,
+      description: description,
+      books: _books.where((b) => itemIds.contains(b.id)).toList(),
+    );
+    setPlaylists(<BookPlaylist>[..._playlists, created]);
+    return created;
+  }
+
+  @override
+  Future<void> updatePlaylist(
+    ServerSession session, {
+    required String playlistId,
+    String? name,
+    String? description,
+    List<String>? itemIds,
+  }) async {
+    setPlaylists(
+      _playlists
+          .map((p) {
+            if (p.id != playlistId) return p;
+            return BookPlaylist(
+              id: p.id,
+              libraryId: p.libraryId,
+              name: name ?? p.name,
+              description: description ?? p.description,
+              books: itemIds != null
+                  ? _books.where((b) => itemIds.contains(b.id)).toList()
+                  : p.books,
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Future<void> deletePlaylist(ServerSession session, String playlistId) async {
+    setPlaylists(_playlists.where((p) => p.id != playlistId).toList());
+  }
+
+  @override
+  Future<void> addPlaylistItem(
+    ServerSession session, {
+    required String playlistId,
+    required String itemId,
+  }) async {
+    final book = _books.where((b) => b.id == itemId).firstOrNull;
+    if (book == null) return;
+    setPlaylists(
+      _playlists
+          .map((p) {
+            if (p.id != playlistId) return p;
+            if (p.books.any((b) => b.id == itemId)) return p;
+            return BookPlaylist(
+              id: p.id,
+              libraryId: p.libraryId,
+              name: p.name,
+              description: p.description,
+              books: <BookSummary>[...p.books, book],
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Future<void> removePlaylistItem(
+    ServerSession session, {
+    required String playlistId,
+    required String itemId,
+  }) async {
+    setPlaylists(
+      _playlists
+          .map((p) {
+            if (p.id != playlistId) return p;
+            return BookPlaylist(
+              id: p.id,
+              libraryId: p.libraryId,
+              name: p.name,
+              description: p.description,
+              books: p.books.where((b) => b.id != itemId).toList(),
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Future<BookCollection> createCollection(
+    ServerSession session, {
+    required String libraryId,
+    required String name,
+    String? description,
+    List<String> bookIds = const <String>[],
+  }) async {
+    final created = BookCollection(
+      id: 'col-${_collections.length + 1}',
+      libraryId: libraryId,
+      name: name,
+      description: description,
+      books: _books.where((b) => bookIds.contains(b.id)).toList(),
+    );
+    setCollections(<BookCollection>[..._collections, created]);
+    return created;
+  }
+
+  @override
+  Future<void> updateCollection(
+    ServerSession session, {
+    required String collectionId,
+    String? name,
+    String? description,
+    List<String>? bookIds,
+  }) async {
+    setCollections(
+      _collections
+          .map((c) {
+            if (c.id != collectionId) return c;
+            return BookCollection(
+              id: c.id,
+              libraryId: c.libraryId,
+              name: name ?? c.name,
+              description: description ?? c.description,
+              books: bookIds != null
+                  ? _books.where((b) => bookIds.contains(b.id)).toList()
+                  : c.books,
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Future<void> deleteCollection(
+    ServerSession session,
+    String collectionId,
+  ) async {
+    setCollections(_collections.where((c) => c.id != collectionId).toList());
+  }
+
+  @override
+  Future<void> addBookToCollection(
+    ServerSession session, {
+    required String collectionId,
+    required String bookId,
+  }) async {
+    final book = _books.where((b) => b.id == bookId).firstOrNull;
+    if (book == null) return;
+    setCollections(
+      _collections
+          .map((c) {
+            if (c.id != collectionId) return c;
+            if (c.books.any((b) => b.id == bookId)) return c;
+            return BookCollection(
+              id: c.id,
+              libraryId: c.libraryId,
+              name: c.name,
+              description: c.description,
+              books: <BookSummary>[...c.books, book],
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+
+  @override
+  Future<void> removeBookFromCollection(
+    ServerSession session, {
+    required String collectionId,
+    required String bookId,
+  }) async {
+    setCollections(
+      _collections
+          .map((c) {
+            if (c.id != collectionId) return c;
+            return BookCollection(
+              id: c.id,
+              libraryId: c.libraryId,
+              name: c.name,
+              description: c.description,
+              books: c.books.where((b) => b.id != bookId).toList(),
+            );
+          })
+          .toList(growable: false),
+    );
+  }
+
+  @override
   Future<List<BookSummary>> searchBooks({
     required String serverId,
     required String query,
@@ -166,5 +435,6 @@ class FakeLibraryRepository implements LibraryRepository {
     await _librariesController.close();
     await _booksController.close();
     await _collectionsController.close();
+    await _playlistsController.close();
   }
 }

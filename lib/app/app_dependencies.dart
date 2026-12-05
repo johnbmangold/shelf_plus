@@ -15,6 +15,7 @@ import 'package:shelf_plus/core/theme/dynamic_cover_theme_service.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
 import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
 import 'package:shelf_plus/features/auth/domain/auth_repository.dart';
+import 'package:shelf_plus/features/auth/domain/oidc_auth_launcher.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/diagnostics/data/share_plus_log_exporter.dart';
 import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
@@ -34,6 +35,7 @@ import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/player/data/just_audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
+import 'package:shelf_plus/features/player/presentation/listening_queue_controller.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
@@ -68,6 +70,7 @@ class AppDependencies {
     required this.castService,
     required this.castController,
     required this.carPlayBridge,
+    required this.listeningQueueController,
     required this.playerController,
     this.useGoogleFonts = true,
     this.enableNetworkImages = true,
@@ -94,6 +97,7 @@ class AppDependencies {
     CacheStorageService? cacheStorageService,
     HomeWidgetBridge? homeWidgetBridge,
     CastService? castService,
+    OidcAuthLauncher? oidcAuthLauncher,
     HttpClientAdapter? httpClientAdapter,
     bool useGoogleFonts = true,
     bool enableNetworkImages = true,
@@ -133,6 +137,7 @@ class AppDependencies {
       database: resolvedDb,
       credentialsStore: credentialsStore,
       logger: logger,
+      oidcLauncher: oidcAuthLauncher,
     );
 
     authController = AuthController(authRepository: authRepository);
@@ -200,6 +205,11 @@ class AppDependencies {
         cacheStorageService ?? const DirectoryCacheStorageService();
     final resolvedHomeWidgetBridge =
         homeWidgetBridge ?? PigeonHomeWidgetBridge(logger: logger);
+    final listeningQueueController = ListeningQueueController(
+      database: resolvedDb,
+      authController: authController,
+      libraryRepository: resolvedLibraryRepo,
+    );
     final playerController = PlayerController(
       apiClient: apiClient,
       database: resolvedDb,
@@ -213,6 +223,7 @@ class AppDependencies {
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
       libraryRepository: resolvedLibraryRepo,
+      listeningQueueController: listeningQueueController,
       homeWidgetBridge: resolvedHomeWidgetBridge,
       shakeDetector: shakeDetector,
     );
@@ -254,6 +265,7 @@ class AppDependencies {
       castService: resolvedCastService,
       castController: castController,
       carPlayBridge: carPlayBridge,
+      listeningQueueController: listeningQueueController,
       playerController: playerController,
       useGoogleFonts: useGoogleFonts,
       enableNetworkImages: enableNetworkImages,
@@ -333,6 +345,9 @@ class AppDependencies {
   /// Apple CarPlay & Siri App Intents bridge.
   final PigeonCarPlayBridge carPlayBridge;
 
+  /// Persisted Up Next listening queue controller.
+  final ListeningQueueController listeningQueueController;
+
   /// Application-wide audio playback controller.
   final PlayerController playerController;
 
@@ -349,6 +364,7 @@ class AppDependencies {
   void dispose() {
     castController.dispose();
     playerController.dispose();
+    listeningQueueController.dispose();
     playbackPreferences.dispose();
     downloadController.dispose();
     offlineSyncController.dispose();

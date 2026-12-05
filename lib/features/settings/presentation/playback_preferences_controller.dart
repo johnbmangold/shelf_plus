@@ -21,6 +21,8 @@ class PlaybackPreferencesController extends ChangeNotifier {
   static const String _keyRememberBookSpeed =
       'playback_remember_speed_per_book';
   static const String _keyHeadsetSkipAction = 'playback_headset_skip_action';
+  static const String _keyAutoPlayNextInSeries =
+      'playback_auto_play_next_in_series';
 
   final AppDatabase _database;
 
@@ -35,6 +37,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
   double _defaultPlaybackSpeed = 1;
   bool _rememberSpeedPerBook = true;
   HeadsetSkipAction _headsetSkipAction = HeadsetSkipAction.skipChapter;
+  bool _autoPlayNextInSeries = false;
 
   /// Seconds rewound when tapping skip-backward or media notification rewind.
   int get skipBackwardSeconds => _skipBackwardSeconds;
@@ -57,6 +60,10 @@ class PlaybackPreferencesController extends ChangeNotifier {
   /// Action triggered by Bluetooth headset next/previous buttons.
   HeadsetSkipAction get headsetSkipAction => _headsetSkipAction;
 
+  /// Whether playback automatically advances to the next unfinished book in the
+  /// same series when a book finishes and the Up Next queue is empty.
+  bool get autoPlayNextInSeries => _autoPlayNextInSeries;
+
   /// Loads persisted preferences from [AppDatabase] once.
   Future<void> load() =>
       _loadFuture ??= _performLoad().catchError((Object err, StackTrace st) {
@@ -73,6 +80,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
     final speedRaw = await _database.getPreference(_keyDefaultSpeed);
     final perBookRaw = await _database.getPreference(_keyRememberBookSpeed);
     final headsetRaw = await _database.getPreference(_keyHeadsetSkipAction);
+    final autoPlayRaw = await _database.getPreference(_keyAutoPlayNextInSeries);
 
     if (_disposed) return;
 
@@ -111,6 +119,10 @@ class PlaybackPreferencesController extends ChangeNotifier {
         (action) => action.name == headsetRaw,
         orElse: () => HeadsetSkipAction.skipChapter,
       );
+    }
+
+    if (autoPlayRaw != null) {
+      _autoPlayNextInSeries = autoPlayRaw == 'true';
     }
 
     notifyListeners();
@@ -182,6 +194,14 @@ class PlaybackPreferencesController extends ChangeNotifier {
     _headsetSkipAction = action;
     notifyListeners();
     await _database.setPreference(_keyHeadsetSkipAction, action.name);
+  }
+
+  /// Updates [autoPlayNextInSeries] and persists it.
+  Future<void> setAutoPlayNextInSeries(bool enabled) async {
+    if (_disposed || _autoPlayNextInSeries == enabled) return;
+    _autoPlayNextInSeries = enabled;
+    notifyListeners();
+    await _database.setPreference(_keyAutoPlayNextInSeries, enabled.toString());
   }
 
   /// Resolves the playback speed to apply when starting [itemId] on

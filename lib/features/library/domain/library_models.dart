@@ -483,6 +483,67 @@ abstract final class LibraryCatalogHelpers {
     ]);
   }
 
+  /// Groups [books] into sorted [NarratorGroup]s.
+  static List<NarratorGroup> groupByNarrator(List<BookSummary> books) {
+    final map = <String, List<BookSummary>>{};
+    for (final book in books) {
+      if (book.narratorNames.isEmpty) continue;
+      for (final narrator in book.narratorNames) {
+        if (narrator.isEmpty) continue;
+        map.putIfAbsent(narrator, () => <BookSummary>[]).add(book);
+      }
+    }
+
+    final sortedNarrators = map.keys.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    return List<NarratorGroup>.unmodifiable(<NarratorGroup>[
+      for (final narrator in sortedNarrators)
+        NarratorGroup(
+          name: narrator,
+          books: List<BookSummary>.unmodifiable(
+            map[narrator]!..sort(
+              (a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+            ),
+          ),
+        ),
+    ]);
+  }
+
+  /// Resolves the next unfinished book after [current] in its primary series,
+  /// ordered by numeric sequence then title. Returns `null` if [current] is
+  /// not part of a series or has no subsequent unfinished entry.
+  static BookSummary? findNextInSeries(
+    BookSummary current,
+    List<BookSummary> libraryBooks,
+  ) {
+    final seriesName = current.seriesRefs.isNotEmpty
+        ? current.seriesRefs.first.name
+        : current.seriesName;
+    if (seriesName == null || seriesName.isEmpty) return null;
+
+    final groups = groupBySeries(libraryBooks);
+    SeriesGroup? matching;
+    for (final group in groups) {
+      if (group.name == seriesName) {
+        matching = group;
+        break;
+      }
+    }
+    if (matching == null) return null;
+
+    final idx = matching.books.indexWhere((b) => b.id == current.id);
+    if (idx < 0) return null;
+
+    for (var i = idx + 1; i < matching.books.length; i++) {
+      final candidate = matching.books[i];
+      if (!(candidate.progress?.isFinished ?? false)) {
+        return candidate;
+      }
+    }
+    return null;
+  }
+
   static double? _sequenceForSeries(BookSummary book, String seriesName) {
     for (final ref in book.seriesRefs) {
       if (ref.name == seriesName) return ref.sequenceNumber;
@@ -492,4 +553,45 @@ abstract final class LibraryCatalogHelpers {
     }
     return null;
   }
+}
+
+/// Grouped audiobook narrator derived from cached books.
+@immutable
+class NarratorGroup {
+  /// Creates a [NarratorGroup].
+  const new({required this.name, required this.books});
+
+  /// Narrator display name.
+  final String name;
+
+  /// Books narrated by [name], sorted alphabetically by title.
+  final List<BookSummary> books;
+}
+
+/// User-owned Audiobookshelf playlist hydrated with cached books.
+@immutable
+class BookPlaylist {
+  /// Creates a [BookPlaylist].
+  const new({
+    required this.id,
+    required this.libraryId,
+    required this.name,
+    required this.books,
+    this.description,
+  });
+
+  /// Playlist ID.
+  final String id;
+
+  /// Owning library ID.
+  final String libraryId;
+
+  /// Playlist name.
+  final String name;
+
+  /// Optional description.
+  final String? description;
+
+  /// Ordered books in this playlist.
+  final List<BookSummary> books;
 }

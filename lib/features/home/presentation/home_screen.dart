@@ -22,6 +22,7 @@ class HomeScreen extends StatefulWidget {
     required this.loadImageHeaders,
     required this.logger,
     required this.bookDetailRouteBuilder,
+    this.statsRoute,
     this.enableNetworkImages = true,
     this.autoSync = true,
     super.key,
@@ -41,6 +42,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Builds the route path for opening a book detail page.
   final String Function(String itemId) bookDetailRouteBuilder;
+
+  /// Optional route path for opening the listening stats dashboard.
+  final String? statsRoute;
 
   /// Whether network cover fetching is enabled.
   final bool enableNetworkImages;
@@ -107,6 +111,13 @@ class _HomeScreenState extends State<HomeScreen> {
           appBar: AppBar(
             title: Text(l10n.navHome),
             actions: <Widget>[
+              if (widget.statsRoute != null)
+                IconButton(
+                  key: const Key('home_stats_button'),
+                  tooltip: l10n.statsTitle,
+                  onPressed: () => unawaited(context.push(widget.statsRoute!)),
+                  icon: const Icon(Icons.bar_chart_rounded),
+                ),
               IconButton(
                 key: const Key('home_sync_button'),
                 tooltip: l10n.homeSyncTooltip,
