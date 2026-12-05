@@ -232,7 +232,7 @@ class AppDependencies {
     return AppDependencies(
       flavorConfig: flavorConfig,
       logger: logger,
-      themeController: ThemeController(),
+      themeController: ThemeController(database: resolvedDb),
       database: resolvedDb,
       secureStorage: resolvedStorage,
       credentialsStore: credentialsStore,

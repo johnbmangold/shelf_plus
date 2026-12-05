@@ -88,11 +88,35 @@ class DownloadsScreen extends StatelessWidget {
     final detail = await libraryRepository
         .watchBookDetail(serverId, row.item.id)
         .first;
-    if (detail == null) return;
+    if (detail == null || !context.mounted) return;
     unawaited(
       playerController.playBook(detail.book, chapters: detail.chapters),
     );
     onOpenPlayer();
+  }
+
+  Future<void> _confirmClearAll(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.downloadsClearAll),
+        content: Text(l10n.downloadsDeleteBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.downloadsCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.downloadsDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) {
+      await downloadController.deleteAllDownloads();
+    }
   }
 
   @override
@@ -119,7 +143,7 @@ class DownloadsScreen extends StatelessWidget {
                 TextButton(
                   key: const Key('downloads_clear_all_button'),
                   onPressed: () {
-                    unawaited(downloadController.deleteAllDownloads());
+                    unawaited(_confirmClearAll(context));
                   },
                   child: Text(l10n.downloadsClearAll),
                 ),

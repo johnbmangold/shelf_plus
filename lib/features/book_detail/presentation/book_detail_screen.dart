@@ -368,8 +368,34 @@ class _BookDetailView extends StatelessWidget {
               _ChaptersTab(
                 chapters: detail.chapters,
                 isLoading: isLoadingDetail,
+                onTapChapter: playerController == null
+                    ? null
+                    : (chapter) {
+                        unawaited(
+                          playerController!.playBook(
+                            book,
+                            chapters: detail.chapters,
+                            startPositionSec: chapter.startSec,
+                          ),
+                        );
+                        onOpenPlayer?.call();
+                      },
               ),
-              _BookmarksTab(bookmarks: detail.bookmarks),
+              _BookmarksTab(
+                bookmarks: detail.bookmarks,
+                onTapBookmark: playerController == null
+                    ? null
+                    : (bookmark) {
+                        unawaited(
+                          playerController!.playBook(
+                            book,
+                            chapters: detail.chapters,
+                            startPositionSec: bookmark.timeSec,
+                          ),
+                        );
+                        onOpenPlayer?.call();
+                      },
+              ),
             ],
           ),
         ),
@@ -425,36 +451,44 @@ class _OverviewTab extends StatelessWidget {
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 20),
-        Card(
-          child: Column(
-            children: <Widget>[
-              if (book.seriesName != null) ...<Widget>[
+        Builder(
+          builder: (context) {
+            final rows = <Widget>[
+              if (book.seriesName != null)
                 ListTile(
                   title: Text(l10n.bookDetailSeriesLabel),
-                  trailing: Text(
-                    book.seriesSequence != null
-                        ? '${book.seriesName} #${book.seriesSequence}'
-                        : book.seriesName!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: tokens.subtleMetaText,
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      book.seriesSequence != null
+                          ? '${book.seriesName} #${book.seriesSequence}'
+                          : book.seriesName!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: tokens.subtleMetaText,
+                      ),
                     ),
                   ),
                 ),
-                const Divider(),
-              ],
-              if (book.publisher != null) ...<Widget>[
+              if (book.publisher != null)
                 ListTile(
                   title: Text(l10n.bookDetailPublisherLabel),
-                  trailing: Text(
-                    book.publisher!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: tokens.subtleMetaText,
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Text(
+                      book.publisher!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: tokens.subtleMetaText,
+                      ),
                     ),
                   ),
                 ),
-                const Divider(),
-              ],
-              if (book.publishedYear != null) ...<Widget>[
+              if (book.publishedYear != null)
                 ListTile(
                   title: Text(l10n.bookDetailPublishedLabel),
                   trailing: Text(
@@ -464,15 +498,24 @@ class _OverviewTab extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Divider(),
-              ],
               if (book.genres.isNotEmpty)
                 ListTile(
                   title: Text(l10n.bookDetailGenresLabel),
                   subtitle: Text(book.genres.join(', ')),
                 ),
-            ],
-          ),
+            ];
+            if (rows.isEmpty) return const SizedBox.shrink();
+            return Card(
+              child: Column(
+                children: <Widget>[
+                  for (var i = 0; i < rows.length; i++) ...<Widget>[
+                    rows[i],
+                    if (i < rows.length - 1) const Divider(),
+                  ],
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
@@ -480,10 +523,15 @@ class _OverviewTab extends StatelessWidget {
 }
 
 class _ChaptersTab extends StatelessWidget {
-  const new({required this.chapters, required this.isLoading});
+  const new({
+    required this.chapters,
+    required this.isLoading,
+    this.onTapChapter,
+  });
 
   final List<ChapterInfo> chapters;
   final bool isLoading;
+  final ValueChanged<ChapterInfo>? onTapChapter;
 
   @override
   Widget build(BuildContext context) {
@@ -512,6 +560,7 @@ class _ChaptersTab extends StatelessWidget {
         final chapter = chapters[index];
         return ListTile(
           title: Text(chapter.title),
+          onTap: onTapChapter == null ? null : () => onTapChapter!(chapter),
           trailing: Text(
             DurationFormatter.formatTimestamp(chapter.startSec),
             style: AppTheme.tabularFigureStyle(
@@ -527,9 +576,10 @@ class _ChaptersTab extends StatelessWidget {
 }
 
 class _BookmarksTab extends StatelessWidget {
-  const new({required this.bookmarks});
+  const new({required this.bookmarks, this.onTapBookmark});
 
   final List<BookmarkEntry> bookmarks;
+  final ValueChanged<BookmarkEntry>? onTapBookmark;
 
   @override
   Widget build(BuildContext context) {
@@ -558,6 +608,7 @@ class _BookmarksTab extends StatelessWidget {
           leading: const Icon(Icons.bookmark_outline),
           title: Text(bookmark.title),
           subtitle: bookmark.note != null ? Text(bookmark.note!) : null,
+          onTap: onTapBookmark == null ? null : () => onTapBookmark!(bookmark),
           trailing: Text(
             DurationFormatter.formatTimestamp(bookmark.timeSec),
             style: AppTheme.tabularFigureStyle(
@@ -623,7 +674,7 @@ class _BookDownloadButton extends StatelessWidget {
           onPressed: () {
             switch (status) {
               case DownloadStatus.completed:
-                unawaited(controller.cancelAndDeleteDownload(book.id));
+                unawaited(_confirmDeleteDownload(context, controller));
               case DownloadStatus.downloading:
               case DownloadStatus.queued:
                 unawaited(controller.pauseDownload(book.id));
@@ -639,5 +690,32 @@ class _BookDownloadButton extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmDeleteDownload(
+    BuildContext context,
+    DownloadController controller,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.downloadsDeleteTitle),
+        content: Text(l10n.downloadsDeleteBody),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.downloadsCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.downloadsDelete),
+          ),
+        ],
+      ),
+    );
+    if (confirmed ?? false) {
+      await controller.cancelAndDeleteDownload(book.id);
+    }
   }
 }

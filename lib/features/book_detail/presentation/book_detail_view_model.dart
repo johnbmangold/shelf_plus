@@ -36,6 +36,7 @@ class BookDetailViewModel extends ChangeNotifier {
   bool _hasLoadedInitial = false;
   bool _hasRequestedExpanded = false;
   bool _isLoadingDetail = false;
+  bool _disposed = false;
 
   /// Current cached [BookDetail], or `null` if unavailable.
   BookDetail? get detail => _detail;
@@ -78,9 +79,11 @@ class BookDetailViewModel extends ChangeNotifier {
 
   Future<void> _loadHeadersAndWatch({required bool autoFetchDetail}) async {
     _imageHeaders = await _loadImageHeaders();
+    if (_disposed) return;
     _detailSub ??= _libraryRepository
         .watchBookDetail(_session.serverId, _itemId)
         .listen((value) {
+          if (_disposed) return;
           _detail = value;
           _hasLoadedInitial = true;
           notifyListeners();
@@ -98,7 +101,7 @@ class BookDetailViewModel extends ChangeNotifier {
 
   /// Fetches expanded metadata and chapters from the server.
   Future<void> refreshDetail() async {
-    if (_isLoadingDetail) return;
+    if (_disposed || _isLoadingDetail) return;
     _isLoadingDetail = true;
     notifyListeners();
     try {
@@ -111,7 +114,9 @@ class BookDetailViewModel extends ChangeNotifier {
       );
     } finally {
       _isLoadingDetail = false;
-      notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+      }
     }
   }
 
@@ -124,7 +129,7 @@ class BookDetailViewModel extends ChangeNotifier {
       brightness: brightness,
       headers: _imageHeaders,
     );
-    if (extracted != null && _extractedBrightness == brightness) {
+    if (!_disposed && extracted != null && _extractedBrightness == brightness) {
       _dynamicScheme = extracted;
       notifyListeners();
     }
@@ -132,6 +137,7 @@ class BookDetailViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(_detailSub?.cancel());
     super.dispose();
   }

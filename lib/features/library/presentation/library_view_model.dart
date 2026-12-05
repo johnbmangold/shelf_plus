@@ -78,8 +78,20 @@ class LibraryViewModel extends ChangeNotifier {
   /// Active drill-down group title (for Series/Authors/Collections).
   String? get selectedGroupTitle => _selectedGroupTitle;
 
-  /// Active drill-down group books, if inside a group view.
-  List<BookSummary>? get selectedGroupBooks => _selectedGroupBooks;
+  /// Active drill-down group books, live-updated and filtered/sorted.
+  List<BookSummary>? get selectedGroupBooks {
+    final ids = _selectedGroupBookIds;
+    if (ids == null) return _selectedGroupBooks;
+    final live = _books
+        .where((book) => ids.contains(book.id))
+        .toList(growable: false);
+    final source = live.isNotEmpty ? live : (_selectedGroupBooks ?? live);
+    return LibraryCatalogHelpers.applyFilterAndSort(
+      source,
+      filter: _filterMode,
+      sort: _sortOrder,
+    );
+  }
 
   /// Authenticated headers for cover art requests.
   Map<String, String> get imageHeaders => _imageHeaders;
@@ -138,7 +150,9 @@ class LibraryViewModel extends ChangeNotifier {
   }
 
   Future<void> _loadHeaders() async {
-    _imageHeaders = await _loadImageHeaders();
+    final headers = await _loadImageHeaders();
+    if (_disposed) return;
+    _imageHeaders = headers;
     notifyListeners();
   }
 
@@ -146,12 +160,14 @@ class LibraryViewModel extends ChangeNotifier {
     _selectedLibraryId = libraryId;
     _selectedGroupTitle = null;
     _selectedGroupBooks = null;
+    _selectedGroupBookIds = null;
     unawaited(_booksSub?.cancel());
     unawaited(_collectionsSub?.cancel());
 
     _booksSub = _libraryRepository
         .watchBooks(_session.serverId, libraryId: libraryId)
         .listen((books) {
+          if (_disposed) return;
           _books = books;
           if (isSearching) {
             unawaited(_runSearch(_searchQuery));
@@ -163,6 +179,7 @@ class LibraryViewModel extends ChangeNotifier {
       _collectionsSub = _libraryRepository
           .watchCollections(_session.serverId, libraryId)
           .listen((cols) {
+            if (_disposed) return;
             _collections = cols;
             notifyListeners();
           });
@@ -203,9 +220,11 @@ class LibraryViewModel extends ChangeNotifier {
 
   /// Updates the FTS5 search query and executes an instant local search.
   Future<void> updateSearchQuery(String value) async {
+    if (_disposed) return;
     _searchQuery = value;
     _selectedGroupTitle = null;
     _selectedGroupBooks = null;
+    _selectedGroupBookIds = null;
     if (value.trim().isEmpty) {
       _searchGeneration++;
       _searchResults = const <BookSummary>[];
@@ -222,15 +241,19 @@ class LibraryViewModel extends ChangeNotifier {
       query: query,
       libraryId: _selectedLibraryId,
     );
-    if (generation != _searchGeneration) return;
+    if (_disposed || generation != _searchGeneration) return;
     _searchResults = results;
     notifyListeners();
   }
+
+  bool _disposed = false;
+  Set<String>? _selectedGroupBookIds;
 
   /// Enters a group drill-down view (series, author, or collection).
   void openGroup(String title, List<BookSummary> books) {
     _selectedGroupTitle = title;
     _selectedGroupBooks = books;
+    _selectedGroupBookIds = books.map((b) => b.id).toSet();
     notifyListeners();
   }
 
@@ -238,11 +261,13 @@ class LibraryViewModel extends ChangeNotifier {
   void closeGroup() {
     _selectedGroupTitle = null;
     _selectedGroupBooks = null;
+    _selectedGroupBookIds = null;
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(_librariesSub?.cancel());
     unawaited(_booksSub?.cancel());
     unawaited(_collectionsSub?.cancel());

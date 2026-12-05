@@ -23,20 +23,27 @@ Future<void> showSyncConflictSheet({
   );
 }
 
-class _SyncConflictSheet extends StatelessWidget {
+class _SyncConflictSheet extends StatefulWidget {
   const new({required this.syncController});
 
   final OfflineSyncController syncController;
 
   @override
+  State<_SyncConflictSheet> createState() => _SyncConflictSheetState();
+}
+
+class _SyncConflictSheetState extends State<_SyncConflictSheet> {
+  bool _isResolving = false;
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: syncController,
+      listenable: widget.syncController,
       builder: (context, _) {
         final l10n = AppLocalizations.of(context);
         final theme = Theme.of(context);
         final tokens = context.shelfTokens;
-        final conflicts = syncController.conflicts;
+        final conflicts = widget.syncController.conflicts;
 
         return SafeArea(
           child: SingleChildScrollView(
@@ -54,14 +61,23 @@ class _SyncConflictSheet extends StatelessWidget {
                   _ConflictCard(
                     row: row,
                     tokens: tokens,
+                    enabled: !_isResolving,
                     onChoose: (choice) async {
-                      final wasLastConflict = conflicts.length <= 1;
-                      await syncController.resolveConflict(
-                        itemId: row.item.id,
-                        choice: choice,
-                      );
-                      if (context.mounted && wasLastConflict) {
-                        Navigator.of(context).pop();
+                      if (_isResolving) return;
+                      setState(() => _isResolving = true);
+                      try {
+                        final wasLastConflict = conflicts.length <= 1;
+                        await widget.syncController.resolveConflict(
+                          itemId: row.item.id,
+                          choice: choice,
+                        );
+                        if (context.mounted && wasLastConflict) {
+                          Navigator.of(context).pop();
+                        }
+                      } finally {
+                        if (mounted) {
+                          setState(() => _isResolving = false);
+                        }
                       }
                     },
                   ),
@@ -75,11 +91,17 @@ class _SyncConflictSheet extends StatelessWidget {
 }
 
 class _ConflictCard extends StatelessWidget {
-  const new({required this.row, required this.tokens, required this.onChoose});
+  const new({
+    required this.row,
+    required this.tokens,
+    required this.onChoose,
+    this.enabled = true,
+  });
 
   final ConflictedProgressRow row;
   final ShelfThemeTokens tokens;
   final Future<void> Function(ConflictResolutionChoice choice) onChoose;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -146,16 +168,24 @@ class _ConflictCard extends StatelessWidget {
               children: <Widget>[
                 FilledButton(
                   key: Key('conflict_keep_device_${row.item.id}'),
-                  onPressed: () {
-                    unawaited(onChoose(ConflictResolutionChoice.keepDevice));
-                  },
+                  onPressed: enabled
+                      ? () {
+                          unawaited(
+                            onChoose(ConflictResolutionChoice.keepDevice),
+                          );
+                        }
+                      : null,
                   child: Text(l10n.syncConflictKeepDevice),
                 ),
                 OutlinedButton(
                   key: Key('conflict_use_server_${row.item.id}'),
-                  onPressed: () {
-                    unawaited(onChoose(ConflictResolutionChoice.useServer));
-                  },
+                  onPressed: enabled
+                      ? () {
+                          unawaited(
+                            onChoose(ConflictResolutionChoice.useServer),
+                          );
+                        }
+                      : null,
                   child: Text(l10n.syncConflictUseServer),
                 ),
               ],

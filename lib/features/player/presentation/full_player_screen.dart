@@ -554,15 +554,24 @@ class _ActivePlayerBody extends StatelessWidget {
                           onPressed: () {
                             unawaited(controller.togglePlayPause());
                           },
-                          child: Icon(
-                            controller.isPlaying
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                            size: 38,
-                            semanticLabel: controller.isPlaying
-                                ? l10n.playerPause
-                                : l10n.playerPlay,
-                          ),
+                          child: controller.isBusy
+                              ? SizedBox(
+                                  width: 24,
+                                  height: 24,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: theme.colorScheme.onPrimary,
+                                  ),
+                                )
+                              : Icon(
+                                  controller.isPlaying
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                  size: 38,
+                                  semanticLabel: controller.isPlaying
+                                      ? l10n.playerPause
+                                      : l10n.playerPlay,
+                                ),
                         ),
                       ),
                     ),
@@ -790,17 +799,20 @@ Future<void> _showSleepTimerSheet(
                     ),
                   ListTile(
                     key: const Key('sleep_option_eoc'),
+                    enabled: controller.currentChapter != null,
                     title: Text(l10n.playerSleepEndOfChapter),
-                    onTap: () {
-                      unawaited(
-                        sleepTimer.startEndOfChapter(
-                          currentPositionSec: controller.positionSec,
-                          activeChapterEndSec:
-                              controller.currentChapter?.endSec,
-                        ),
-                      );
-                      Navigator.of(context).pop();
-                    },
+                    onTap: controller.currentChapter == null
+                        ? null
+                        : () {
+                            unawaited(
+                              sleepTimer.startEndOfChapter(
+                                currentPositionSec: controller.positionSec,
+                                activeChapterEndSec:
+                                    controller.currentChapter?.endSec,
+                              ),
+                            );
+                            Navigator.of(context).pop();
+                          },
                   ),
                 ],
               ),

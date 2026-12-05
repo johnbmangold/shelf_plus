@@ -209,102 +209,110 @@ class _LibraryScreenState extends State<LibraryScreen> {
       listenable: vm,
       builder: (context, _) {
         final selectedGroup = vm.selectedGroupTitle;
-        return Scaffold(
-          appBar: AppBar(
-            leading: selectedGroup != null
-                ? IconButton(
-                    key: const Key('library_group_back_button'),
-                    onPressed: vm.closeGroup,
-                    icon: const Icon(Icons.arrow_back),
-                  )
-                : null,
-            title: Text(selectedGroup ?? l10n.navLibrary),
-            actions: <Widget>[
-              if (vm.libraries.length > 1)
-                PopupMenuButton<String>(
-                  key: const Key('library_switcher_button'),
-                  icon: const Icon(Icons.collections_bookmark_outlined),
-                  onSelected: vm.selectLibrary,
-                  itemBuilder: (context) => <PopupMenuEntry<String>>[
-                    for (final lib in vm.libraries)
-                      PopupMenuItem<String>(
-                        value: lib.id,
-                        child: Text(lib.name),
-                      ),
-                  ],
-                ),
-              IconButton(
-                key: const Key('library_sort_filter_button'),
-                tooltip: l10n.librarySortAndFilter,
-                onPressed: () => unawaited(_showSortFilterSheet(vm)),
-                icon: const Icon(Icons.tune),
-              ),
-            ],
-          ),
-          body: Column(
-            children: <Widget>[
-              if (selectedGroup == null) ...<Widget>[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                  child: TextField(
-                    key: const Key('library_search_field'),
-                    controller: _searchController,
-                    onChanged: (value) =>
-                        unawaited(vm.updateSearchQuery(value)),
-                    decoration: InputDecoration(
-                      hintText: l10n.librarySearchHint,
-                      prefixIcon: const Icon(Icons.search),
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                      suffixIcon: vm.isSearching
-                          ? IconButton(
-                              key: const Key('library_clear_search_button'),
-                              tooltip: l10n.libraryClearSearchTooltip,
-                              onPressed: () {
-                                _searchController.clear();
-                                unawaited(vm.updateSearchQuery(''));
-                              },
-                              icon: const Icon(Icons.clear),
-                            )
-                          : null,
-                    ),
+        return PopScope(
+          canPop: selectedGroup == null,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && selectedGroup != null) {
+              vm.closeGroup();
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              leading: selectedGroup != null
+                  ? IconButton(
+                      key: const Key('library_group_back_button'),
+                      onPressed: vm.closeGroup,
+                      icon: const Icon(Icons.arrow_back),
+                    )
+                  : null,
+              title: Text(selectedGroup ?? l10n.navLibrary),
+              actions: <Widget>[
+                if (vm.libraries.length > 1)
+                  PopupMenuButton<String>(
+                    key: const Key('library_switcher_button'),
+                    icon: const Icon(Icons.collections_bookmark_outlined),
+                    onSelected: vm.selectLibrary,
+                    itemBuilder: (context) => <PopupMenuEntry<String>>[
+                      for (final lib in vm.libraries)
+                        PopupMenuItem<String>(
+                          value: lib.id,
+                          child: Text(lib.name),
+                        ),
+                    ],
                   ),
+                IconButton(
+                  key: const Key('library_sort_filter_button'),
+                  tooltip: l10n.librarySortAndFilter,
+                  onPressed: () => unawaited(_showSortFilterSheet(vm)),
+                  icon: const Icon(Icons.tune),
                 ),
-                if (!vm.isSearching)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<LibraryBrowseMode>(
-                        showSelectedIcon: false,
-                        segments: <ButtonSegment<LibraryBrowseMode>>[
-                          ButtonSegment<LibraryBrowseMode>(
-                            value: LibraryBrowseMode.books,
-                            label: Text(l10n.libraryTabBooks),
-                          ),
-                          ButtonSegment<LibraryBrowseMode>(
-                            value: LibraryBrowseMode.series,
-                            label: Text(l10n.libraryTabSeries),
-                          ),
-                          ButtonSegment<LibraryBrowseMode>(
-                            value: LibraryBrowseMode.authors,
-                            label: Text(l10n.libraryTabAuthors),
-                          ),
-                          ButtonSegment<LibraryBrowseMode>(
-                            value: LibraryBrowseMode.collections,
-                            label: Text(l10n.libraryTabCollections),
-                          ),
-                        ],
-                        selected: <LibraryBrowseMode>{vm.browseMode},
-                        onSelectionChanged: (selected) {
-                          vm.setBrowseMode(selected.first);
-                        },
-                      ),
-                    ),
-                  ),
               ],
-              Expanded(child: _buildBody(context, vm)),
-            ],
+            ),
+            body: Column(
+              children: <Widget>[
+                if (selectedGroup == null) ...<Widget>[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                    child: TextField(
+                      key: const Key('library_search_field'),
+                      controller: _searchController,
+                      onChanged: (value) =>
+                          unawaited(vm.updateSearchQuery(value)),
+                      decoration: InputDecoration(
+                        hintText: l10n.librarySearchHint,
+                        prefixIcon: const Icon(Icons.search),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                        suffixIcon: vm.isSearching
+                            ? IconButton(
+                                key: const Key('library_clear_search_button'),
+                                tooltip: l10n.libraryClearSearchTooltip,
+                                onPressed: () {
+                                  _searchController.clear();
+                                  unawaited(vm.updateSearchQuery(''));
+                                },
+                                icon: const Icon(Icons.clear),
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  if (!vm.isSearching)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<LibraryBrowseMode>(
+                          showSelectedIcon: false,
+                          segments: <ButtonSegment<LibraryBrowseMode>>[
+                            ButtonSegment<LibraryBrowseMode>(
+                              value: LibraryBrowseMode.books,
+                              label: Text(l10n.libraryTabBooks),
+                            ),
+                            ButtonSegment<LibraryBrowseMode>(
+                              value: LibraryBrowseMode.series,
+                              label: Text(l10n.libraryTabSeries),
+                            ),
+                            ButtonSegment<LibraryBrowseMode>(
+                              value: LibraryBrowseMode.authors,
+                              label: Text(l10n.libraryTabAuthors),
+                            ),
+                            ButtonSegment<LibraryBrowseMode>(
+                              value: LibraryBrowseMode.collections,
+                              label: Text(l10n.libraryTabCollections),
+                            ),
+                          ],
+                          selected: <LibraryBrowseMode>{vm.browseMode},
+                          onSelectionChanged: (selected) {
+                            vm.setBrowseMode(selected.first);
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+                Expanded(child: _buildBody(context, vm)),
+              ],
+            ),
           ),
         );
       },

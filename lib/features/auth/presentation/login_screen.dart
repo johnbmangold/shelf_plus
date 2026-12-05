@@ -405,6 +405,7 @@ class _CustomHeadersCard extends StatelessWidget {
         children: <Widget>[
           for (var i = 0; i < viewModel.customHeaders.length; i++)
             Padding(
+              key: ObjectKey(viewModel.customHeaders[i]),
               padding: const EdgeInsets.only(bottom: 10),
               child: Row(
                 children: <Widget>[

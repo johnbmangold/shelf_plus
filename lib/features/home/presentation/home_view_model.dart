@@ -28,6 +28,7 @@ class HomeViewModel extends ChangeNotifier {
   Map<String, String> _imageHeaders = const <String, String>{};
   bool _isSyncing = false;
   bool _hasSyncError = false;
+  bool _disposed = false;
   bool _hasLoadedInitial = false;
 
   /// Whether a server sync is currently running.
@@ -91,6 +92,7 @@ class HomeViewModel extends ChangeNotifier {
     _booksSub ??= _libraryRepository.watchBooks(_session.serverId).listen((
       books,
     ) {
+      if (_disposed) return;
       _allBooks = books;
       _hasLoadedInitial = true;
       notifyListeners();
@@ -102,13 +104,15 @@ class HomeViewModel extends ChangeNotifier {
   }
 
   Future<void> _refreshImageHeaders() async {
-    _imageHeaders = await _loadImageHeaders();
+    final headers = await _loadImageHeaders();
+    if (_disposed) return;
+    _imageHeaders = headers;
     notifyListeners();
   }
 
   /// Synchronizes libraries, items, and progress from the server.
   Future<void> refresh() async {
-    if (_isSyncing) return;
+    if (_disposed || _isSyncing) return;
     _isSyncing = true;
     _hasSyncError = false;
     notifyListeners();
@@ -126,12 +130,15 @@ class HomeViewModel extends ChangeNotifier {
       );
     } finally {
       _isSyncing = false;
-      notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+      }
     }
   }
 
   @override
   void dispose() {
+    _disposed = true;
     unawaited(_booksSub?.cancel());
     super.dispose();
   }

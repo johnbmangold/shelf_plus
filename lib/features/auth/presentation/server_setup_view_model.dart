@@ -32,6 +32,7 @@ class ServerSetupViewModel extends ChangeNotifier {
 
   bool _isProbing = false;
   bool _isSigningIn = false;
+  bool _disposed = false;
   ServerProbeResult? _probeResult;
   AbsApiException? _error;
 
@@ -125,7 +126,7 @@ class ServerSetupViewModel extends ChangeNotifier {
 
   /// Probes the configured server URL using `/ping` and `/status`.
   Future<bool> testConnection() async {
-    if (_isProbing || _isSigningIn) return false;
+    if (_disposed || _isProbing || _isSigningIn) return false;
     _isProbing = true;
     _error = null;
     _probeResult = null;
@@ -136,21 +137,30 @@ class ServerSetupViewModel extends ChangeNotifier {
         serverUrl: _serverUrl,
         customHeaders: _buildHeaderMap(),
       );
+      if (_disposed) return false;
       _probeResult = result;
       _serverUrl = result.normalizedBaseUrl;
       return true;
     } on AbsApiException catch (err) {
       _error = err;
       return false;
+    } on FormatException catch (err) {
+      _error = AbsApiException(
+        kind: AbsApiErrorKind.invalidUrl,
+        message: err.message,
+      );
+      return false;
     } finally {
       _isProbing = false;
-      notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+      }
     }
   }
 
   /// Signs in to the configured server and updates [AuthController].
   Future<bool> signIn() async {
-    if (_isSigningIn || _isProbing) return false;
+    if (_disposed || _isSigningIn || _isProbing) return false;
     _isSigningIn = true;
     _error = null;
     notifyListeners();
@@ -162,6 +172,7 @@ class ServerSetupViewModel extends ChangeNotifier {
         password: _password,
         customHeaders: _buildHeaderMap(),
       );
+      if (_disposed) return false;
       _authController.setAuthenticated(session);
       return true;
     } on AbsApiException catch (err) {
@@ -175,8 +186,16 @@ class ServerSetupViewModel extends ChangeNotifier {
       return false;
     } finally {
       _isSigningIn = false;
-      notifyListeners();
+      if (!_disposed) {
+        notifyListeners();
+      }
     }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 
   Map<String, String> _buildHeaderMap() {

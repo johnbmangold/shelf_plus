@@ -58,7 +58,11 @@ class PlaybackPreferencesController extends ChangeNotifier {
   HeadsetSkipAction get headsetSkipAction => _headsetSkipAction;
 
   /// Loads persisted preferences from [AppDatabase] once.
-  Future<void> load() => _loadFuture ??= _performLoad();
+  Future<void> load() =>
+      _loadFuture ??= _performLoad().catchError((Object err, StackTrace st) {
+        _loadFuture = null;
+        Error.throwWithStackTrace(err, st);
+      });
 
   Future<void> _performLoad() async {
     if (_disposed) return;
@@ -114,7 +118,8 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
   /// Updates [skipBackwardSeconds] and persists it.
   Future<void> setSkipBackwardSeconds(int seconds) async {
-    if (!skipIntervalOptions.contains(seconds) ||
+    if (_disposed ||
+        !skipIntervalOptions.contains(seconds) ||
         _skipBackwardSeconds == seconds) {
       return;
     }
@@ -125,7 +130,8 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
   /// Updates [skipForwardSeconds] and persists it.
   Future<void> setSkipForwardSeconds(int seconds) async {
-    if (!skipIntervalOptions.contains(seconds) ||
+    if (_disposed ||
+        !skipIntervalOptions.contains(seconds) ||
         _skipForwardSeconds == seconds) {
       return;
     }
@@ -136,7 +142,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
   /// Updates [smartRewindEnabled] and persists it.
   Future<void> setSmartRewindEnabled(bool enabled) async {
-    if (_smartRewindEnabled == enabled) return;
+    if (_disposed || _smartRewindEnabled == enabled) return;
     _smartRewindEnabled = enabled;
     notifyListeners();
     await _database.setPreference(_keySmartRewindEnabled, enabled.toString());
@@ -146,7 +152,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
   Future<void> setSmartRewindSensitivity(
     SmartRewindSensitivity sensitivity,
   ) async {
-    if (_smartRewindSensitivity == sensitivity) return;
+    if (_disposed || _smartRewindSensitivity == sensitivity) return;
     _smartRewindSensitivity = sensitivity;
     notifyListeners();
     await _database.setPreference(_keySmartRewindSensitivity, sensitivity.name);
@@ -154,6 +160,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
   /// Updates [defaultPlaybackSpeed] (clamped to `0.5`–`3.0` in `0.05` steps).
   Future<void> setDefaultPlaybackSpeed(double speed) async {
+    if (_disposed) return;
     final normalized = _normalizeSpeed(speed);
     if (_defaultPlaybackSpeed == normalized) return;
     _defaultPlaybackSpeed = normalized;
@@ -163,7 +170,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
   /// Updates [rememberSpeedPerBook] and persists it.
   Future<void> setRememberSpeedPerBook(bool remember) async {
-    if (_rememberSpeedPerBook == remember) return;
+    if (_disposed || _rememberSpeedPerBook == remember) return;
     _rememberSpeedPerBook = remember;
     notifyListeners();
     await _database.setPreference(_keyRememberBookSpeed, remember.toString());
@@ -171,7 +178,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
   /// Updates [headsetSkipAction] and persists it.
   Future<void> setHeadsetSkipAction(HeadsetSkipAction action) async {
-    if (_headsetSkipAction == action) return;
+    if (_disposed || _headsetSkipAction == action) return;
     _headsetSkipAction = action;
     notifyListeners();
     await _database.setPreference(_keyHeadsetSkipAction, action.name);
