@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/app/flavor_config.dart';
@@ -33,6 +34,7 @@ class SettingsScreen extends StatefulWidget {
     this.localLibraryController,
     this.cacheStorageService,
     this.serverConnectionController,
+    this.supportsAudioDsp,
     super.key,
   });
 
@@ -65,6 +67,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Optional controller exposing live server connection status.
   final ServerConnectionController? serverConnectionController;
+
+  /// Whether the platform supports audio DSP (defaults to Android/iOS).
+  final bool? supportsAudioDsp;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -279,7 +284,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             if (widget.playbackPreferences != null) ...<Widget>[
               const SizedBox(height: 24),
-              _PlaybackSection(preferences: widget.playbackPreferences!),
+              _PlaybackSection(
+                preferences: widget.playbackPreferences!,
+                supportsAudioDsp:
+                    widget.supportsAudioDsp ??
+                    (defaultTargetPlatform == TargetPlatform.android ||
+                        defaultTargetPlatform == TargetPlatform.iOS),
+              ),
             ],
             if (widget.downloadController != null ||
                 widget.cacheStorageService != null) ...<Widget>[
@@ -507,9 +518,10 @@ class _ServerConnectionStatusInline extends StatelessWidget {
 }
 
 class _PlaybackSection extends StatelessWidget {
-  const new({required this.preferences});
+  const new({required this.preferences, required this.supportsAudioDsp});
 
   final PlaybackPreferencesController preferences;
+  final bool supportsAudioDsp;
 
   @override
   Widget build(BuildContext context) {
@@ -673,48 +685,52 @@ class _PlaybackSection extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Divider(),
-                  ListTile(
-                    key: const Key('settings_audio_dsp_tile'),
-                    leading: const Icon(Icons.graphic_eq_rounded),
-                    title: Text(l10n.settingsAudioDspTitle),
-                    subtitle: Text(
-                      preferences.audioDspSettings.isActive
-                          ? l10n.settingsAudioDspActiveSummary(
-                              preferences.audioDspSettings.volumeBoostDb
-                                  .toStringAsFixed(1),
-                              localizedEqualizerPresetLabel(
-                                l10n,
-                                preferences.audioDspSettings.equalizerPreset,
+                  if (supportsAudioDsp) ...<Widget>[
+                    const Divider(),
+                    ListTile(
+                      key: const Key('settings_audio_dsp_tile'),
+                      leading: const Icon(Icons.graphic_eq_rounded),
+                      title: Text(l10n.settingsAudioDspTitle),
+                      subtitle: Text(
+                        preferences.audioDspSettings.isActive
+                            ? l10n.settingsAudioDspActiveSummary(
+                                preferences.audioDspSettings.volumeBoostDb
+                                    .toStringAsFixed(1),
+                                localizedEqualizerPresetLabel(
+                                  l10n,
+                                  preferences.audioDspSettings.equalizerPreset,
+                                ),
+                              )
+                            : l10n.settingsAudioDspOff,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        showDragHandle: true,
+                        builder: (_) => AudioDspSheet(
+                          listenable: preferences,
+                          readSettings: () => preferences.audioDspSettings,
+                          onVolumeBoostChanged: (db) =>
+                              unawaited(preferences.setVolumeBoostDb(db)),
+                          onLoudnessNormalizationChanged: (enabled) =>
+                              unawaited(
+                                preferences.setLoudnessNormalization(enabled),
                               ),
-                            )
-                          : l10n.settingsAudioDspOff,
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      showDragHandle: true,
-                      builder: (_) => AudioDspSheet(
-                        listenable: preferences,
-                        readSettings: () => preferences.audioDspSettings,
-                        onVolumeBoostChanged: (db) =>
-                            unawaited(preferences.setVolumeBoostDb(db)),
-                        onLoudnessNormalizationChanged: (enabled) => unawaited(
-                          preferences.setLoudnessNormalization(enabled),
+                          onEqualizerEnabledChanged: (enabled) => unawaited(
+                            preferences.setEqualizerEnabled(enabled),
+                          ),
+                          onPresetSelected: (preset) =>
+                              unawaited(preferences.setEqualizerPreset(preset)),
+                          onBandGainChanged: (index, gainDb) => unawaited(
+                            preferences.setEqualizerBandGain(index, gainDb),
+                          ),
+                          onReset: () =>
+                              unawaited(preferences.resetAudioDspSettings()),
                         ),
-                        onEqualizerEnabledChanged: (enabled) =>
-                            unawaited(preferences.setEqualizerEnabled(enabled)),
-                        onPresetSelected: (preset) =>
-                            unawaited(preferences.setEqualizerPreset(preset)),
-                        onBandGainChanged: (index, gainDb) => unawaited(
-                          preferences.setEqualizerBandGain(index, gainDb),
-                        ),
-                        onReset: () =>
-                            unawaited(preferences.resetAudioDspSettings()),
                       ),
                     ),
-                  ),
+                  ],
                   const Divider(),
                   SwitchListTile(
                     key: const Key('settings_remember_speed_switch'),

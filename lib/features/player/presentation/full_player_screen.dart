@@ -726,11 +726,11 @@ class _PlayerToolButton extends StatelessWidget {
 }
 
 Future<void> _showSpeedSheet(
-  BuildContext context,
+  BuildContext parentContext,
   PlayerController controller,
 ) {
   return showModalBottomSheet<void>(
-    context: context,
+    context: parentContext,
     isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) {
@@ -795,8 +795,10 @@ Future<void> _showSpeedSheet(
                       title: Text(l10n.playerAudioDspTitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
-                        Navigator.of(context).pop();
-                        unawaited(_showAudioDspSheet(context, controller));
+                        Navigator.of(sheetContext).pop();
+                        unawaited(
+                          _showAudioDspSheet(parentContext, controller),
+                        );
                       },
                     ),
                   ],

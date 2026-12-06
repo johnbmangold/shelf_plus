@@ -5,7 +5,8 @@ import Foundation
 /// Native iOS audio playback engine built on `AVAudioEngine` providing:
 /// - Variable-speed playback (`AVAudioUnitTimePitch`, 0.5x–3.0x)
 /// - 5-band parametric equalizer (`AVAudioUnitEQ`)
-/// - Loudness normalization & soft-limited volume boost (`AVAudioUnitDynamicsProcessor`)
+/// - Loudness normalization & soft-limited volume boost
+///   (`AVAudioUnitEffect` with `kAudioUnitSubType_DynamicsProcessor`)
 /// - Real-time RMS silence-detection tap on `mainMixerNode` for Skip Silence parity
 final class IosAudioDspEngine {
   private static let bandFrequenciesHz: [Float] = [60, 230, 910, 3600, 14000]
@@ -38,7 +39,13 @@ final class IosAudioDspEngine {
   private var sampleRate: Double = 44100.0
   private var totalFrames: AVAudioFramePosition = 0
   private var seekOffsetFrame: AVAudioFramePosition = 0
+  private var pausedFramePosition: AVAudioFramePosition = 0
   private var scheduleGeneration: Int = 0
+  private var loadGeneration: Int = 0
+
+  private let tapLock = NSLock()
+  private var tapSkipSilence: Bool = false
+  private var tapIsPlaying: Bool = false
 
   private var status: IosAudioPlaybackStatus = .idle
   private var isPlaying: Bool = false
@@ -100,42 +107,17 @@ final class IosAudioDspEngine {
   private func registerNotifications() {
     NotificationCenter.default.addObserver(
       self,
-      selector: #selector(handleAudioInterruption(_:)),
-      name: AVAudioSession.interruptionNotification,
-      object: nil
-    )
-    NotificationCenter.default.addObserver(
-      self,
       selector: #selector(handleConfigurationChange(_:)),
       name: .AVAudioEngineConfigurationChange,
       object: engine
     )
   }
 
-  @objc private func handleAudioInterruption(_ notification: Notification) {
-    guard let userInfo = notification.userInfo,
-      let typeValue = userInfo[AVAudioSessionInterruptionTypeKey] as? UInt,
-      let type = AVAudioSession.InterruptionType(rawValue: typeValue)
-    else { return }
-
-    stateQueue.async { [weak self] in
-      guard let self else { return }
-      switch type {
-      case .began:
-        if self.isPlaying {
-          self.pauseInternal()
-        }
-      case .ended:
-        if let optionsValue = userInfo[AVAudioSessionInterruptionOptionKey] as? UInt {
-          let options = AVAudioSession.InterruptionOptions(rawValue: optionsValue)
-          if options.contains(.shouldResume), self.audioFile != nil {
-            self.playInternal()
-          }
-        }
-      @unknown default:
-        break
-      }
-    }
+  private func syncTapFlags() {
+    tapLock.lock()
+    tapSkipSilence = skipSilenceEnabled
+    tapIsPlaying = isPlaying
+    tapLock.unlock()
   }
 
   @objc private func handleConfigurationChange(_ notification: Notification) {
@@ -158,9 +140,11 @@ final class IosAudioDspEngine {
         return
       }
       self.stopInternal(emitIdle: false)
+      let expectedLoadGen = self.loadGeneration
       self.status = .loading
       self.baseSpeed = Float(min(max(request.speed, 0.5), 3.0))
       self.skipSilenceEnabled = request.skipSilence
+      self.syncTapFlags()
       self.outputVolume = Float(min(max(request.volume, 0.0), 1.0))
       self.applyDspInternal(request.dspConfig)
       self.timePitch.rate = self.baseSpeed
@@ -187,8 +171,15 @@ final class IosAudioDspEngine {
       }
 
       let task = URLSession.shared.downloadTask(with: urlRequest) { [weak self] tempUrl, _, error in
-        guard let self else { return }
+        guard let self else {
+          completion(.success(()))
+          return
+        }
         self.stateQueue.async {
+          guard self.loadGeneration == expectedLoadGen else {
+            completion(.success(()))
+            return
+          }
           if let error {
             self.failLoad(message: error.localizedDescription, completion: completion)
             return
@@ -230,6 +221,7 @@ final class IosAudioDspEngine {
       totalFrames = file.length
       let clampedSec = max(0.0, min(initialPositionSec, durationSeconds()))
       seekOffsetFrame = AVAudioFramePosition(clampedSec * sampleRate)
+      pausedFramePosition = seekOffsetFrame
 
       engine.disconnectNodeOutput(playerNode)
       engine.connect(playerNode, to: timePitch, format: file.processingFormat)
@@ -276,6 +268,7 @@ final class IosAudioDspEngine {
       playerNode.play()
     }
     isPlaying = true
+    syncTapFlags()
     status = .ready
     startTimer()
     emitSnapshot()
@@ -289,9 +282,10 @@ final class IosAudioDspEngine {
 
   private func pauseInternal() {
     guard audioFile != nil else { return }
-    seekOffsetFrame = currentFramePosition()
+    pausedFramePosition = currentFramePosition()
     playerNode.pause()
     isPlaying = false
+    syncTapFlags()
     consecutiveSilenceSec = 0.0
     isAcceleratingSilence = false
     timePitch.rate = baseSpeed
@@ -306,6 +300,7 @@ final class IosAudioDspEngine {
   }
 
   private func stopInternal(emitIdle: Bool) {
+    loadGeneration += 1
     downloadTask?.cancel()
     downloadTask = nil
     scheduleGeneration += 1
@@ -314,7 +309,9 @@ final class IosAudioDspEngine {
     audioFile = nil
     totalFrames = 0
     seekOffsetFrame = 0
+    pausedFramePosition = 0
     isPlaying = false
+    syncTapFlags()
     consecutiveSilenceSec = 0.0
     isAcceleratingSilence = false
     timePitch.rate = baseSpeed
@@ -331,6 +328,7 @@ final class IosAudioDspEngine {
       let wasPlaying = self.isPlaying
       let clamped = max(0.0, min(positionSec, self.durationSeconds()))
       self.seekOffsetFrame = AVAudioFramePosition(clamped * self.sampleRate)
+      self.pausedFramePosition = self.seekOffsetFrame
       self.consecutiveSilenceSec = 0.0
       self.isAcceleratingSilence = false
       self.timePitch.rate = self.baseSpeed
@@ -341,6 +339,7 @@ final class IosAudioDspEngine {
         }
         self.playerNode.play()
         self.isPlaying = true
+        self.syncTapFlags()
       }
       self.emitSnapshot()
     }
@@ -368,6 +367,7 @@ final class IosAudioDspEngine {
     stateQueue.async { [weak self] in
       guard let self else { return }
       self.skipSilenceEnabled = enabled
+      self.syncTapFlags()
       if !enabled {
         self.consecutiveSilenceSec = 0.0
         self.isAcceleratingSilence = false
@@ -444,7 +444,9 @@ final class IosAudioDspEngine {
           return
         }
         self.seekOffsetFrame = self.totalFrames
+        self.pausedFramePosition = self.totalFrames
         self.isPlaying = false
+        self.syncTapFlags()
         self.status = .completed
         self.stopTimer()
         self.emitSnapshot()
@@ -472,18 +474,24 @@ final class IosAudioDspEngine {
   }
 
   private func processSilenceBuffer(_ buffer: AVAudioPCMBuffer) {
-    guard skipSilenceEnabled, isPlaying else { return }
+    tapLock.lock()
+    let shouldCheck = tapSkipSilence && tapIsPlaying
+    tapLock.unlock()
+    guard shouldCheck else { return }
     guard let channelData = buffer.floatChannelData else { return }
     let frameLength = Int(buffer.frameLength)
-    guard frameLength > 0 else { return }
+    let channelCount = Int(buffer.format.channelCount)
+    guard frameLength > 0, channelCount > 0 else { return }
 
-    let samples = channelData[0]
     var sumSquares: Float = 0.0
-    for i in 0..<frameLength {
-      let s = samples[i]
-      sumSquares += s * s
+    for ch in 0..<channelCount {
+      let samples = channelData[ch]
+      for i in 0..<frameLength {
+        let s = samples[i]
+        sumSquares += s * s
+      }
     }
-    let rms = sqrt(sumSquares / Float(frameLength))
+    let rms = sqrt(sumSquares / Float(frameLength * channelCount))
     let rmsDb = 20.0 * log10(max(rms, 1e-7))
     let bufferDurationSec = Double(frameLength) / max(buffer.format.sampleRate, 1.0)
 
@@ -515,7 +523,7 @@ final class IosAudioDspEngine {
       let nodeTime = playerNode.lastRenderTime,
       let playerTime = playerNode.playerTime(forNodeTime: nodeTime)
     else {
-      return seekOffsetFrame
+      return pausedFramePosition
     }
     return min(totalFrames, max(0, seekOffsetFrame + playerTime.sampleTime))
   }

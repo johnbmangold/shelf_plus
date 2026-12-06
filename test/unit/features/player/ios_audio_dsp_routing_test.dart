@@ -204,6 +204,48 @@ void main() {
 
       await engine.stop();
       check(bridge.stopCalls).equals(1);
+      // Preserves skipSilence and dspSettings across stop().
+      check(engine.currentState.skipSilence).isTrue;
+      check(engine.currentState.dspSettings.equalizerEnabled).isTrue;
+    });
+
+    test('reconciles iOS backend when toggling DSP off and back on', () async {
+      final bridge = _FakeIosAudioDspBridge();
+      final engine = JustAudioPlayerEngine(
+        logger: AppLogger(),
+        iosDspBridge: bridge,
+        platformOverride: TargetPlatform.iOS,
+      );
+      addTearDown(engine.dispose);
+
+      await engine.setSkipSilence(true);
+      await engine.loadBook(
+        metadata: const AudioBookMetadata(
+          itemId: 'b1',
+          title: 'Book One',
+          author: 'Author',
+          durationSec: 120,
+        ),
+        tracks: <AudioEngineTrack>[
+          AudioEngineTrack(
+            id: 't1',
+            uri: Uri.file('/tmp/part1.m4b'),
+            startOffsetSec: 0,
+            durationSec: 120,
+          ),
+        ],
+        initialTrackIndex: 0,
+        initialTrackPosition: const Duration(seconds: 10),
+      );
+      check(bridge.loadedTracks.length).equals(1);
+
+      // Disabling skip silence with no active DSP stops the iOS DSP bridge.
+      await engine.setSkipSilence(false);
+      check(bridge.stopCalls).equals(1);
+
+      // Re-enabling DSP hands back to the iOS DSP bridge.
+      await engine.setDspSettings(const AudioDspSettings(volumeBoostDb: 3));
+      check(bridge.loadedTracks.length).equals(2);
     });
 
     test(

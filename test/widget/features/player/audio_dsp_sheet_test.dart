@@ -106,6 +106,15 @@ void main() {
         await tester.pumpAndSettle();
 
         check(find.byType(AudioDspSheet).evaluate()).isNotEmpty;
+        Navigator.of(tester.element(find.byType(AudioDspSheet))).pop();
+        await tester.pumpAndSettle();
+
+        // Also opens AudioDspSheet cleanly from the Speed sheet.
+        await tester.tap(find.byKey(const Key('player_speed_button')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('player_speed_sheet_dsp_tile')));
+        await tester.pumpAndSettle();
+        check(find.byType(AudioDspSheet).evaluate()).isNotEmpty;
       },
     );
 
