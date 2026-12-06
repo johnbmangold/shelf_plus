@@ -33,6 +33,7 @@ class BookDetailScreen extends StatefulWidget {
     this.downloadController,
     this.listeningQueueController,
     this.onOpenPlayer,
+    this.onOpenEbook,
     this.enableNetworkImages = true,
     this.autoFetchDetail = true,
     super.key,
@@ -70,6 +71,9 @@ class BookDetailScreen extends StatefulWidget {
 
   /// Callback opening the full-screen audio player route.
   final VoidCallback? onOpenPlayer;
+
+  /// Optional callback opening the companion e-book reader route.
+  final VoidCallback? onOpenEbook;
 
   /// Whether network cover fetching is enabled.
   final bool enableNetworkImages;
@@ -199,6 +203,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 libraryRepository: widget.libraryRepository,
                 authController: widget.authController,
                 onOpenPlayer: widget.onOpenPlayer,
+                onOpenEbook: widget.onOpenEbook,
               );
             },
           ),
@@ -221,6 +226,7 @@ class _BookDetailView extends StatelessWidget {
     this.libraryRepository,
     this.authController,
     this.onOpenPlayer,
+    this.onOpenEbook,
   });
 
   final BookDetail detail;
@@ -234,6 +240,7 @@ class _BookDetailView extends StatelessWidget {
   final LibraryRepository? libraryRepository;
   final AuthController? authController;
   final VoidCallback? onOpenPlayer;
+  final VoidCallback? onOpenEbook;
 
   Future<void> _handleOverflowAction(
     BuildContext context,
@@ -455,6 +462,18 @@ class _BookDetailView extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (book.hasEbook && onOpenEbook != null) ...<Widget>[
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          key: const Key('book_detail_read_ebook_button'),
+                          onPressed: onOpenEbook,
+                          icon: const Icon(Icons.menu_book_rounded),
+                          label: Text(l10n.bookDetailReadEbook),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

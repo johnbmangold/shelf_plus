@@ -284,5 +284,22 @@
   "podcastSettingsUseGlobal": "Use global setting",
   "podcastMarkPlayed": "Mark as played",
   "podcastMarkUnplayed": "Mark as unplayed",
-  "podcastShowsTab": "Shows"
+  "podcastShowsTab": "Shows",
+  "bookDetailReadEbook": "Read E-Book",
+  "ebookReaderTitle": "E-Book Reader",
+  "ebookReaderDownloading": "Downloading e-book…",
+  "ebookReaderError": "Could not open e-book.",
+  "ebookReaderTocTitle": "Table of contents",
+  "ebookReaderAppearanceTitle": "Reader appearance",
+  "ebookReaderFontSize": "Font size",
+  "ebookReaderLineHeight": "Line spacing",
+  "ebookReaderThemeLight": "Light",
+  "ebookReaderThemePaper": "Paper",
+  "ebookReaderThemeDark": "Dark",
+  "ebookReaderThemeAmoled": "AMOLED",
+  "ebookReaderChapterProgress": "Chapter {current} of {total}",
+  "ebookReaderPageProgress": "Page {current} of {total}",
+  "ebookReaderPreviousChapter": "Previous",
+  "ebookReaderNextChapter": "Next",
+  "ebookReaderUnsupportedFormat": "Unsupported e-book format."
 }

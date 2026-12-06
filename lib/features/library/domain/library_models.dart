@@ -144,6 +144,10 @@ class BookSummary {
     this.publisher,
     this.publishedYear,
     this.progress,
+    this.ebookIno,
+    this.ebookFormat,
+    this.ebookSizeBytes,
+    this.ebookLocalPath,
   });
 
   /// Library item ID.
@@ -214,6 +218,23 @@ class BookSummary {
 
   /// Optional listening progress.
   final BookProgress? progress;
+
+  /// Optional companion e-book file `ino`.
+  final String? ebookIno;
+
+  /// Optional companion e-book format (`epub`, `pdf`).
+  final String? ebookFormat;
+
+  /// Optional companion e-book size in bytes.
+  final int? ebookSizeBytes;
+
+  /// Optional local cached path for the companion e-book.
+  final String? ebookLocalPath;
+
+  /// Whether this item has a companion e-book available to read.
+  bool get hasEbook =>
+      (ebookIno != null && ebookIno!.isNotEmpty) ||
+      (ebookFormat != null && ebookFormat!.isNotEmpty);
 
   /// Remaining seconds left.
   double get remainingSec => progress?.remainingSec ?? durationSec;

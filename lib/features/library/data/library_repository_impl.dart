@@ -877,6 +877,9 @@ class LibraryRepositoryImpl implements LibraryRepository {
       hasCover: Value(dto.hasCover),
       addedAtMs: Value(dto.addedAtMs),
       updatedAtMs: Value(dto.updatedAtMs),
+      ebookIno: Value(dto.ebookFile?.ino),
+      ebookFormat: Value(dto.ebookFile?.ebookFormat),
+      ebookSizeBytes: Value(dto.ebookFile?.sizeBytes),
     );
   }
 
@@ -906,6 +909,10 @@ class LibraryRepositoryImpl implements LibraryRepository {
       numChapters: item.numChapters,
       hasCover: item.hasCover,
       addedAtMs: item.addedAtMs,
+      ebookIno: item.ebookIno,
+      ebookFormat: item.ebookFormat,
+      ebookSizeBytes: item.ebookSizeBytes,
+      ebookLocalPath: item.ebookLocalPath,
       progress: progressRow == null
           ? null
           : BookProgress(

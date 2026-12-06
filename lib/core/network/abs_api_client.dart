@@ -715,6 +715,38 @@ class AbsApiClient {
     }
   }
 
+  /// Builds a subpath-safe URL for downloading a companion e-book
+  /// (`GET /api/items/:id/ebook`).
+  static String buildEbookUrl({
+    required String baseUrl,
+    required String itemId,
+  }) {
+    final normalized = AbsUrlBuilder.normalizeBaseUrl(baseUrl);
+    return AbsUrlBuilder.resolve(normalized, '/api/items/$itemId/ebook');
+  }
+
+  /// Updates server e-book reading progress (`PATCH /api/me/progress/:id`).
+  Future<void> patchEbookProgress({
+    required String baseUrl,
+    required String itemId,
+    required String ebookLocation,
+    required double ebookProgress,
+  }) async {
+    final normalized = _normalizeOrThrow(baseUrl);
+    final url = AbsUrlBuilder.resolve(normalized, '/api/me/progress/$itemId');
+    try {
+      await _authenticatedDio.patch<void>(
+        url,
+        data: <String, Object?>{
+          'ebookLocation': ebookLocation,
+          'ebookProgress': ebookProgress.clamp(0.0, 1.0),
+        },
+      );
+    } on DioException catch (err) {
+      throw _mapDioException(err);
+    }
+  }
+
   /// Updates server listening progress (`PATCH /api/me/progress/:id` or
   /// `PATCH /api/me/progress/:id/:episodeId` for podcasts).
   Future<void> patchMediaProgress({

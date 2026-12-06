@@ -24,6 +24,7 @@ import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/ebook_reader/data/ebook_download_service.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
 import 'package:shelf_plus/features/integrations/data/pigeon_carplay_bridge.dart';
 import 'package:shelf_plus/features/integrations/domain/cast_service.dart';
@@ -239,6 +240,10 @@ AppDependencies createTestDependencies({
     connectivityService: resolvedConnectivity,
     serverConnectionController: resolvedServerConnection,
     downloadController: resolvedDownloadController,
+    ebookDownloadService: EbookDownloadService(
+      apiClient: apiClient,
+      database: resolvedDb,
+    ),
     offlineSyncController: resolvedSyncController,
     playbackPreferences: resolvedPlaybackPreferences,
     cacheStorageService: resolvedCacheStorage,

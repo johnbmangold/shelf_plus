@@ -289,6 +289,50 @@ class AbsPodcastEpisodeDto {
   final List<AbsChapterDto> chapters;
 }
 
+/// Companion e-book file metadata inside an Audiobookshelf book item.
+@immutable
+class AbsEbookFileDto {
+  /// Creates an [AbsEbookFileDto].
+  const new({
+    required this.ino,
+    required this.ebookFormat,
+    this.filename = '',
+    this.sizeBytes = 0,
+  });
+
+  /// Parses an [AbsEbookFileDto] from JSON (`media.ebookFile`).
+  factory fromJson(Map<String, dynamic> json) {
+    final fileMeta = json['metadata'] is Map<String, dynamic>
+        ? json['metadata'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final filename = fileMeta['filename'] as String? ?? '';
+    final rawFormat = (json['ebookFormat'] as String? ?? '')
+        .trim()
+        .toLowerCase();
+    final extFormat = filename.contains('.')
+        ? filename.split('.').last.trim().toLowerCase()
+        : '';
+    return AbsEbookFileDto(
+      ino: json['ino']?.toString() ?? '',
+      ebookFormat: rawFormat.isNotEmpty ? rawFormat : extFormat,
+      filename: filename,
+      sizeBytes: (fileMeta['size'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// Server file `ino` identifier.
+  final String ino;
+
+  /// Normalized lowercase format (`epub`, `pdf`, etc.).
+  final String ebookFormat;
+
+  /// Original filename.
+  final String filename;
+
+  /// File size in bytes.
+  final int sizeBytes;
+}
+
 /// Parsed Audiobookshelf library item DTO (summary or expanded).
 @immutable
 class AbsBookItemDto {
@@ -311,6 +355,7 @@ class AbsBookItemDto {
     required this.chapters,
     this.audioFiles = const <AbsAudioFileDto>[],
     this.episodes = const <AbsPodcastEpisodeDto>[],
+    this.ebookFile,
     this.subtitle,
     this.description,
     this.publisher,
@@ -358,6 +403,11 @@ class AbsBookItemDto {
               .toList(growable: false)
         : const <AbsPodcastEpisodeDto>[];
 
+    final rawEbookFile = media['ebookFile'];
+    final ebookFile = rawEbookFile is Map<String, dynamic>
+        ? AbsEbookFileDto.fromJson(rawEbookFile)
+        : null;
+
     final numChapters =
         (media['numChapters'] as num?)?.toInt() ?? chapters.length;
     final coverPath = media['coverPath'] as String?;
@@ -384,6 +434,7 @@ class AbsBookItemDto {
       chapters: chapters,
       audioFiles: audioFiles,
       episodes: episodes,
+      ebookFile: ebookFile,
     );
   }
 
@@ -449,6 +500,9 @@ class AbsBookItemDto {
 
   /// Podcast episodes (populated on podcast item responses).
   final List<AbsPodcastEpisodeDto> episodes;
+
+  /// Optional companion e-book file metadata.
+  final AbsEbookFileDto? ebookFile;
 
   static List<AbsAuthorDto> _parseAuthors(Map<String, dynamic> metadata) {
     final raw = metadata['authors'];

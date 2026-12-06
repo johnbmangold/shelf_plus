@@ -1857,6 +1857,21 @@ class AppDatabase extends _$AppDatabase {
     return into(ebookProgressEntries).insertOnConflictUpdate(entry);
   }
 
+  /// Updates only the cached local e-book file path for [serverId] and
+  /// [itemId].
+  Future<void> updateEbookLocalPath(
+    String serverId,
+    String itemId,
+    String? localPath,
+  ) {
+    return (update(libraryItems)..where(
+          (tbl) => tbl.serverId.equals(serverId) & tbl.id.equals(itemId),
+        ))
+        .write(
+          LibraryItemsCompanion(ebookLocalPath: Value<String?>(localPath)),
+        );
+  }
+
   /// Watches all registered [LocalImportFolder] rows ordered by display name.
   Stream<List<LocalImportFolder>> watchLocalImportFolders() {
     return (select(localImportFolders)

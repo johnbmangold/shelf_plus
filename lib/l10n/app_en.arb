@@ -1267,5 +1267,89 @@
   "podcastShowsTab": "Shows",
   "@podcastShowsTab": {
     "description": "Browse label for podcast shows in Library."
+  },
+  "bookDetailReadEbook": "Read E-Book",
+  "@bookDetailReadEbook": {
+    "description": "Button label to open the companion e-book reader."
+  },
+  "ebookReaderTitle": "E-Book Reader",
+  "@ebookReaderTitle": {
+    "description": "Fallback title for the e-book reader screen."
+  },
+  "ebookReaderDownloading": "Downloading e-book…",
+  "@ebookReaderDownloading": {
+    "description": "Status message while downloading a companion e-book."
+  },
+  "ebookReaderError": "Could not open e-book.",
+  "@ebookReaderError": {
+    "description": "Error message when downloading or parsing an e-book fails."
+  },
+  "ebookReaderTocTitle": "Table of contents",
+  "@ebookReaderTocTitle": {
+    "description": "Drawer title for EPUB table of contents."
+  },
+  "ebookReaderAppearanceTitle": "Reader appearance",
+  "@ebookReaderAppearanceTitle": {
+    "description": "Bottom sheet title for e-book reader typography and theme settings."
+  },
+  "ebookReaderFontSize": "Font size",
+  "@ebookReaderFontSize": {
+    "description": "Label for font size slider in e-book reader."
+  },
+  "ebookReaderLineHeight": "Line spacing",
+  "@ebookReaderLineHeight": {
+    "description": "Label for line spacing slider in e-book reader."
+  },
+  "ebookReaderThemeLight": "Light",
+  "@ebookReaderThemeLight": {
+    "description": "Light theme option in e-book reader."
+  },
+  "ebookReaderThemePaper": "Paper",
+  "@ebookReaderThemePaper": {
+    "description": "Warm paper theme option in e-book reader."
+  },
+  "ebookReaderThemeDark": "Dark",
+  "@ebookReaderThemeDark": {
+    "description": "Dark theme option in e-book reader."
+  },
+  "ebookReaderThemeAmoled": "AMOLED",
+  "@ebookReaderThemeAmoled": {
+    "description": "True-black AMOLED theme option in e-book reader."
+  },
+  "ebookReaderChapterProgress": "Chapter {current} of {total}",
+  "@ebookReaderChapterProgress": {
+    "description": "Footer indicator showing current EPUB chapter index.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ebookReaderPageProgress": "Page {current} of {total}",
+  "@ebookReaderPageProgress": {
+    "description": "Footer indicator showing current PDF page.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ebookReaderPreviousChapter": "Previous",
+  "@ebookReaderPreviousChapter": {
+    "description": "Button to go to previous EPUB chapter."
+  },
+  "ebookReaderNextChapter": "Next",
+  "@ebookReaderNextChapter": {
+    "description": "Button to go to next EPUB chapter."
+  },
+  "ebookReaderUnsupportedFormat": "Unsupported e-book format.",
+  "@ebookReaderUnsupportedFormat": {
+    "description": "Message shown when an e-book format is not EPUB or PDF."
   }
 }

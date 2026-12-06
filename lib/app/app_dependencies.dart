@@ -22,6 +22,7 @@ import 'package:shelf_plus/features/diagnostics/domain/log_exporter.dart';
 import 'package:shelf_plus/features/downloads/data/background_download_transport.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/ebook_reader/data/ebook_download_service.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
 import 'package:shelf_plus/features/integrations/data/pigeon_carplay_bridge.dart';
 import 'package:shelf_plus/features/integrations/data/pigeon_cast_service.dart';
@@ -62,6 +63,7 @@ class AppDependencies {
     required this.connectivityService,
     required this.serverConnectionController,
     required this.downloadController,
+    required this.ebookDownloadService,
     required this.offlineSyncController,
     required this.playbackPreferences,
     required this.cacheStorageService,
@@ -191,6 +193,10 @@ class AppDependencies {
       logger: logger,
       getDownloadsRoot: getDownloadsRoot,
     );
+    final ebookDownloadService = EbookDownloadService(
+      apiClient: apiClient,
+      database: resolvedDb,
+    );
     final offlineSyncController = OfflineSyncController(
       apiClient: apiClient,
       database: resolvedDb,
@@ -257,6 +263,7 @@ class AppDependencies {
       connectivityService: resolvedConnectivity,
       serverConnectionController: resolvedServerConnection,
       downloadController: downloadController,
+      ebookDownloadService: ebookDownloadService,
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
       cacheStorageService: resolvedCacheStorage,
@@ -320,6 +327,9 @@ class AppDependencies {
 
   /// Offline audiobook download manager.
   final DownloadController downloadController;
+
+  /// Companion e-book download & cache service.
+  final EbookDownloadService ebookDownloadService;
 
   /// Offline progress/bookmark sync queue and conflict resolver.
   final OfflineSyncController offlineSyncController;

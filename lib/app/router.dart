@@ -6,6 +6,7 @@ import 'package:shelf_plus/features/auth/presentation/login_screen.dart';
 import 'package:shelf_plus/features/book_detail/presentation/book_detail_screen.dart';
 import 'package:shelf_plus/features/diagnostics/presentation/diagnostics_screen.dart';
 import 'package:shelf_plus/features/downloads/presentation/downloads_screen.dart';
+import 'package:shelf_plus/features/ebook_reader/presentation/ebook_reader_screen.dart';
 import 'package:shelf_plus/features/home/presentation/home_screen.dart';
 import 'package:shelf_plus/features/library/presentation/library_screen.dart';
 import 'package:shelf_plus/features/player/presentation/full_player_screen.dart';
@@ -42,6 +43,9 @@ abstract final class AppRoutes {
   /// Book detail route pattern.
   static const String bookDetail = '/book/:itemId';
 
+  /// Companion e-book reader route pattern.
+  static const String ebookReader = '/book/:itemId/read';
+
   /// Podcast detail route pattern.
   static const String podcastDetail = '/podcast/:itemId';
 
@@ -54,6 +58,10 @@ abstract final class AppRoutes {
   /// Builds a concrete route path for opening [itemId] in [BookDetailScreen].
   static String bookDetailPath(String itemId) =>
       '/book/${Uri.encodeComponent(itemId)}';
+
+  /// Builds a concrete route path for opening [itemId] in [EbookReaderScreen].
+  static String ebookReaderPath(String itemId) =>
+      '/book/${Uri.encodeComponent(itemId)}/read';
 
   /// Builds a concrete route path for opening [itemId] in
   /// [PodcastDetailScreen].
@@ -120,8 +128,26 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
             downloadController: dependencies.downloadController,
             listeningQueueController: dependencies.listeningQueueController,
             onOpenPlayer: () => context.push(AppRoutes.player),
+            onOpenEbook: () => context.push(AppRoutes.ebookReaderPath(itemId)),
             enableNetworkImages: dependencies.enableNetworkImages,
             autoFetchDetail: dependencies.autoSyncOnStart,
+          );
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.ebookReader,
+        builder: (context, state) {
+          final rawId = state.pathParameters['itemId'] ?? '';
+          final itemId = Uri.decodeComponent(rawId);
+          return EbookReaderScreen(
+            itemId: itemId,
+            libraryRepository: dependencies.libraryRepository,
+            authController: authController,
+            downloadService: dependencies.ebookDownloadService,
+            database: dependencies.database,
+            apiClient: dependencies.apiClient,
+            logger: dependencies.logger,
+            playerController: dependencies.playerController,
           );
         },
       ),
@@ -152,6 +178,8 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
           playerController: dependencies.playerController,
           themeController: dependencies.themeController,
           castController: dependencies.castController,
+          onOpenEbook: (itemId) =>
+              context.push(AppRoutes.ebookReaderPath(itemId)),
           enableNetworkImages: dependencies.enableNetworkImages,
         ),
       ),

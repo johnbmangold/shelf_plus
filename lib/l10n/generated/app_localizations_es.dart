@@ -957,4 +957,59 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get podcastShowsTab => 'Shows';
+
+  @override
+  String get bookDetailReadEbook => 'Read E-Book';
+
+  @override
+  String get ebookReaderTitle => 'E-Book Reader';
+
+  @override
+  String get ebookReaderDownloading => 'Downloading e-book…';
+
+  @override
+  String get ebookReaderError => 'Could not open e-book.';
+
+  @override
+  String get ebookReaderTocTitle => 'Table of contents';
+
+  @override
+  String get ebookReaderAppearanceTitle => 'Reader appearance';
+
+  @override
+  String get ebookReaderFontSize => 'Font size';
+
+  @override
+  String get ebookReaderLineHeight => 'Line spacing';
+
+  @override
+  String get ebookReaderThemeLight => 'Light';
+
+  @override
+  String get ebookReaderThemePaper => 'Paper';
+
+  @override
+  String get ebookReaderThemeDark => 'Dark';
+
+  @override
+  String get ebookReaderThemeAmoled => 'AMOLED';
+
+  @override
+  String ebookReaderChapterProgress(int current, int total) {
+    return 'Chapter $current of $total';
+  }
+
+  @override
+  String ebookReaderPageProgress(int current, int total) {
+    return 'Page $current of $total';
+  }
+
+  @override
+  String get ebookReaderPreviousChapter => 'Previous';
+
+  @override
+  String get ebookReaderNextChapter => 'Next';
+
+  @override
+  String get ebookReaderUnsupportedFormat => 'Unsupported e-book format.';
 }

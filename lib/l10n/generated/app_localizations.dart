@@ -1825,6 +1825,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Shows'**
   String get podcastShowsTab;
+
+  /// Button label to open the companion e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Read E-Book'**
+  String get bookDetailReadEbook;
+
+  /// Fallback title for the e-book reader screen.
+  ///
+  /// In en, this message translates to:
+  /// **'E-Book Reader'**
+  String get ebookReaderTitle;
+
+  /// Status message while downloading a companion e-book.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading e-book…'**
+  String get ebookReaderDownloading;
+
+  /// Error message when downloading or parsing an e-book fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open e-book.'**
+  String get ebookReaderError;
+
+  /// Drawer title for EPUB table of contents.
+  ///
+  /// In en, this message translates to:
+  /// **'Table of contents'**
+  String get ebookReaderTocTitle;
+
+  /// Bottom sheet title for e-book reader typography and theme settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader appearance'**
+  String get ebookReaderAppearanceTitle;
+
+  /// Label for font size slider in e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Font size'**
+  String get ebookReaderFontSize;
+
+  /// Label for line spacing slider in e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Line spacing'**
+  String get ebookReaderLineHeight;
+
+  /// Light theme option in e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get ebookReaderThemeLight;
+
+  /// Warm paper theme option in e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get ebookReaderThemePaper;
+
+  /// Dark theme option in e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get ebookReaderThemeDark;
+
+  /// True-black AMOLED theme option in e-book reader.
+  ///
+  /// In en, this message translates to:
+  /// **'AMOLED'**
+  String get ebookReaderThemeAmoled;
+
+  /// Footer indicator showing current EPUB chapter index.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {current} of {total}'**
+  String ebookReaderChapterProgress(int current, int total);
+
+  /// Footer indicator showing current PDF page.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {total}'**
+  String ebookReaderPageProgress(int current, int total);
+
+  /// Button to go to previous EPUB chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get ebookReaderPreviousChapter;
+
+  /// Button to go to next EPUB chapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ebookReaderNextChapter;
+
+  /// Message shown when an e-book format is not EPUB or PDF.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported e-book format.'**
+  String get ebookReaderUnsupportedFormat;
 }
 
 class _AppLocalizationsDelegate

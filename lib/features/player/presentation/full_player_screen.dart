@@ -34,6 +34,7 @@ class FullPlayerScreen extends StatefulWidget {
     required this.playerController,
     required this.themeController,
     this.castController,
+    this.onOpenEbook,
     this.enableNetworkImages = true,
     super.key,
   });
@@ -46,6 +47,9 @@ class FullPlayerScreen extends StatefulWidget {
 
   /// Optional Cast/AirPlay output controller.
   final CastController? castController;
+
+  /// Optional callback to open the companion e-book reader for an item.
+  final void Function(String itemId)? onOpenEbook;
 
   /// Whether network cover fetching is enabled.
   final bool enableNetworkImages;
@@ -115,6 +119,13 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
                       );
                     },
                     icon: const Icon(Icons.queue_music_rounded),
+                  ),
+                if (book != null && book.hasEbook && widget.onOpenEbook != null)
+                  IconButton(
+                    key: const Key('player_read_ebook_button'),
+                    tooltip: l10n.bookDetailReadEbook,
+                    icon: const Icon(Icons.menu_book_rounded),
+                    onPressed: () => widget.onOpenEbook!(book.id),
                   ),
                 if (widget.castController != null)
                   OutputRouteButton(castController: widget.castController!),
