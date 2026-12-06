@@ -1351,5 +1351,46 @@
   "ebookReaderUnsupportedFormat": "Unsupported e-book format.",
   "@ebookReaderUnsupportedFormat": {
     "description": "Message shown when an e-book format is not EPUB or PDF."
+  },
+  "localModeUseLocalFiles": "Use local files (no server)",
+  "@localModeUseLocalFiles": {
+    "description": "Secondary button on login screen to enter standalone local files mode."
+  },
+  "localModeProfileName": "On This Device",
+  "@localModeProfileName": {
+    "description": "Display name for the standalone local device profile."
+  },
+  "localModeSectionTitle": "Local Media Folders",
+  "@localModeSectionTitle": {
+    "description": "Section header in Settings for managing local audiobook folders."
+  },
+  "localModeImportFolder": "Import folder",
+  "@localModeImportFolder": {
+    "description": "Button label to pick and import a local audiobook folder."
+  },
+  "localModeRescan": "Rescan",
+  "@localModeRescan": {
+    "description": "Button label to rescan local audiobook folders."
+  },
+  "localModeNoFolders": "No local folders imported yet.",
+  "@localModeNoFolders": {
+    "description": "Empty state when no local folders have been added."
+  },
+  "localModeSwitchToLocal": "Switch to local device files",
+  "@localModeSwitchToLocal": {
+    "description": "Action tile in Settings to switch to standalone local files mode."
+  },
+  "localModeScanning": "Scanning local folders…",
+  "@localModeScanning": {
+    "description": "Progress text while scanning local audiobook folders."
+  },
+  "localModeBooksFound": "{count} local audiobooks",
+  "@localModeBooksFound": {
+    "description": "Summary count of scanned local audiobooks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

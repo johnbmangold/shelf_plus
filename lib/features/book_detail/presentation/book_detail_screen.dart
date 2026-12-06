@@ -368,6 +368,7 @@ class _BookDetailView extends StatelessWidget {
                           title: book.title,
                           size: 124,
                           coverUrl: coverUrl,
+                          localCoverPath: book.localCoverPath,
                           headers: headers,
                           enableNetworkImage: enableNetworkImages,
                           borderRadius: 16,

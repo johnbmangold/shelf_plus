@@ -92,6 +92,23 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<ServerSession> activateLocalMode({
+    String displayName = 'On This Device',
+  }) async {
+    final local = ServerSession(
+      serverId: ServerSession.localServerId,
+      baseUrl: ServerSession.localBaseUrl,
+      displayName: displayName,
+      userId: 'local',
+      username: 'local',
+      supportsRefreshTokens: false,
+      isLocal: true,
+    );
+    activeSession = local;
+    return local;
+  }
+
+  @override
   Future<ServerSession?> loadActiveSession() async => activeSession;
 
   @override

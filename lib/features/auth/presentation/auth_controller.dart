@@ -73,6 +73,17 @@ class AuthController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Activates standalone local device files mode without a server.
+  Future<ServerSession> activateLocalMode({
+    String displayName = 'On This Device',
+  }) async {
+    final session = await _authRepository.activateLocalMode(
+      displayName: displayName,
+    );
+    setAuthenticated(session);
+    return session;
+  }
+
   /// Switches the active server account to [serverId].
   Future<bool> switchServer(String serverId) async {
     if (_session?.serverId == serverId) return true;

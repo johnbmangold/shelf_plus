@@ -31,6 +31,8 @@ import 'package:shelf_plus/features/integrations/domain/cast_service.dart';
 import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
+import 'package:shelf_plus/features/local_media/data/local_folder_scanner.dart';
+import 'package:shelf_plus/features/local_media/presentation/local_library_controller.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
 import 'package:shelf_plus/features/player/presentation/listening_queue_controller.dart';
@@ -243,6 +245,11 @@ AppDependencies createTestDependencies({
     ebookDownloadService: EbookDownloadService(
       apiClient: apiClient,
       database: resolvedDb,
+    ),
+    localLibraryController: LocalLibraryController(
+      database: resolvedDb,
+      scanner: LocalFolderScanner(database: resolvedDb, logger: resolvedLogger),
+      logger: resolvedLogger,
     ),
     offlineSyncController: resolvedSyncController,
     playbackPreferences: resolvedPlaybackPreferences,

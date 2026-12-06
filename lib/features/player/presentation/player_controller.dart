@@ -304,6 +304,9 @@ class PlayerController extends ChangeNotifier {
   /// Cached HTTP request headers for fetching authenticated cover artwork.
   Map<String, String> get activeCoverHeaders => _activeHeaders;
 
+  /// Local file path for cover art when playing a standalone local audiobook.
+  String? get activeLocalCoverPath => _activeBook?.localCoverPath;
+
   /// Active audio track URI (local `file://` or resolved ABS stream URL) for
   /// Cast handoff, or `null` when idle.
   Uri? get activeStreamUri {
@@ -533,6 +536,11 @@ class PlayerController extends ChangeNotifier {
           itemId: book.id,
           positionSec: _lastKnownPositionSec,
         );
+        return;
+      }
+
+      if (session.isLocal) {
+        _errorMessage = 'Local audio files are missing for this book.';
         return;
       }
 

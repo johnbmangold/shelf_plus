@@ -79,7 +79,9 @@ class ServerConnectionController extends ChangeNotifier {
   Future<void> reconnect() async {
     final networkStatus = await _connectivityService.checkStatus();
     final session = _authController.session;
-    if (networkStatus == NetworkConnectionType.offline || session == null) {
+    if (networkStatus == NetworkConnectionType.offline ||
+        session == null ||
+        session.isLocal) {
       _recompute();
       return;
     }
@@ -101,8 +103,12 @@ class ServerConnectionController extends ChangeNotifier {
   }
 
   ServerConnectionStatus _computeStatus() {
-    if (_authController.session == null) {
+    final session = _authController.session;
+    if (session == null) {
       return ServerConnectionStatus.disconnected;
+    }
+    if (session.isLocal) {
+      return ServerConnectionStatus.connected;
     }
     if (_connectivityService.currentStatus == NetworkConnectionType.offline) {
       return ServerConnectionStatus.disconnected;

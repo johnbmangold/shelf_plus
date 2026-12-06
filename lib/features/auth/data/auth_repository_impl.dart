@@ -313,9 +313,40 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<ServerSession> activateLocalMode({
+    String displayName = 'On This Device',
+  }) async {
+    await _database.saveActiveServer(
+      ServerProfilesCompanion.insert(
+        id: ServerSession.localServerId,
+        baseUrl: ServerSession.localBaseUrl,
+        displayName: displayName,
+        userId: 'local',
+        username: 'local',
+        isLocal: const Value(true),
+        isActive: const Value(true),
+        lastConnectedAt: DateTime.now().toUtc(),
+      ),
+    );
+    _logger.info('Activated standalone local device mode', scope: 'auth');
+    return ServerSession(
+      serverId: ServerSession.localServerId,
+      baseUrl: ServerSession.localBaseUrl,
+      displayName: displayName,
+      userId: 'local',
+      username: 'local',
+      supportsRefreshTokens: false,
+      isLocal: true,
+    );
+  }
+
+  @override
   Future<ServerSession?> loadActiveSession() async {
     final active = await _database.getActiveServer();
     if (active == null) return null;
+    if (active.isLocal) {
+      return await _profileToSession(active);
+    }
 
     final tokens = await _credentialsStore.loadTokensForServer(active.id);
     if (tokens == null) {
@@ -335,8 +366,10 @@ class AuthRepositoryImpl implements AuthRepository {
     final profiles = await _database.getAllServers();
     final sessions = <ServerSession>[];
     for (final profile in profiles) {
-      final tokens = await _credentialsStore.loadTokensForServer(profile.id);
-      if (tokens == null) continue;
+      if (!profile.isLocal) {
+        final tokens = await _credentialsStore.loadTokensForServer(profile.id);
+        if (tokens == null) continue;
+      }
       sessions.add(await _profileToSession(profile));
     }
     return sessions;
@@ -344,8 +377,12 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<ServerSession?> switchServer(String serverId) async {
-    final tokens = await _credentialsStore.loadTokensForServer(serverId);
-    if (tokens == null) return null;
+    final profiles = await _database.getAllServers();
+    final isLocalTarget = profiles.any((p) => p.id == serverId && p.isLocal);
+    if (!isLocalTarget) {
+      final tokens = await _credentialsStore.loadTokensForServer(serverId);
+      if (tokens == null) return null;
+    }
     final updated = await _database.setActiveServerById(serverId);
     if (updated == null) return null;
     _logger.info(
@@ -365,7 +402,7 @@ class AuthRepositoryImpl implements AuthRepository {
         break;
       }
     }
-    if (target != null) {
+    if (target != null && !target.isLocal) {
       final tokens = await _credentialsStore.loadTokensForServer(target.id);
       final headers = await _credentialsStore.loadCustomHeadersForServer(
         target.id,
@@ -409,7 +446,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() async {
     final active = await _database.getActiveServer();
-    if (active != null) {
+    if (active != null && !active.isLocal) {
       final tokens = await _credentialsStore.loadTokensForServer(active.id);
       final headers = await _credentialsStore.loadCustomHeadersForServer(
         active.id,

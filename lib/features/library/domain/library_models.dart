@@ -148,6 +148,7 @@ class BookSummary {
     this.ebookFormat,
     this.ebookSizeBytes,
     this.ebookLocalPath,
+    this.localCoverPath,
   });
 
   /// Library item ID.
@@ -230,6 +231,9 @@ class BookSummary {
 
   /// Optional local cached path for the companion e-book.
   final String? ebookLocalPath;
+
+  /// Optional local cover image path for standalone local device items.
+  final String? localCoverPath;
 
   /// Whether this item has a companion e-book available to read.
   bool get hasEbook =>

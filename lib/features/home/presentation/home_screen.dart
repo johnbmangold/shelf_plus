@@ -340,6 +340,7 @@ class _HeroContinueCard extends StatelessWidget {
                 title: book.title,
                 size: 96,
                 coverUrl: coverUrl,
+                localCoverPath: book.localCoverPath,
                 headers: headers,
                 enableNetworkImage: enableNetworkImages,
               ),

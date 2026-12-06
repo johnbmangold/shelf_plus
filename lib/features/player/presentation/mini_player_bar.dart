@@ -170,6 +170,7 @@ class _ActiveMiniPlayer extends StatelessWidget {
                       title: book.title,
                       size: 42,
                       coverUrl: controller.activeCoverUrl,
+                      localCoverPath: controller.activeLocalCoverPath,
                       headers: controller.activeCoverHeaders,
                       enableNetworkImage: enableNetworkImages,
                       borderRadius: 8,

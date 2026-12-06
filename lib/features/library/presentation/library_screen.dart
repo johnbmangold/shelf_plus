@@ -9,6 +9,7 @@ import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
 import 'package:shelf_plus/features/library/presentation/library_view_model.dart';
+import 'package:shelf_plus/features/local_media/presentation/local_library_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
 
 /// Library tab supporting Books / Series / Authors / Collections browsing,
@@ -21,6 +22,7 @@ class LibraryScreen extends StatefulWidget {
     required this.loadImageHeaders,
     required this.bookDetailRouteBuilder,
     this.podcastDetailRouteBuilder,
+    this.localLibraryController,
     this.enableNetworkImages = true,
     super.key,
   });
@@ -39,6 +41,9 @@ class LibraryScreen extends StatefulWidget {
 
   /// Builds the route path for opening a podcast detail page.
   final String Function(String itemId)? podcastDetailRouteBuilder;
+
+  /// Optional controller for importing local folders in Local Device Mode.
+  final LocalLibraryController? localLibraryController;
 
   /// Whether network cover fetching is enabled.
   final bool enableNetworkImages;
@@ -231,6 +236,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
                   : null,
               title: Text(selectedGroup ?? l10n.navLibrary),
               actions: <Widget>[
+                if ((widget.authController.session?.isLocal ?? false) &&
+                    widget.localLibraryController != null)
+                  IconButton(
+                    key: const Key('library_import_folder_button'),
+                    tooltip: l10n.localModeImportFolder,
+                    onPressed: () => unawaited(
+                      widget.localLibraryController!.pickAndImportFolder(),
+                    ),
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                  ),
                 if (vm.libraries.length > 1)
                   PopupMenuButton<String>(
                     key: const Key('library_switcher_button'),
@@ -775,6 +790,7 @@ class _BookList extends StatelessWidget {
                     title: book.title,
                     size: 72,
                     coverUrl: viewModel.coverUrlFor(book),
+                    localCoverPath: book.localCoverPath,
                     headers: viewModel.imageHeaders,
                     enableNetworkImage: enableNetworkImages,
                     borderRadius: 10,

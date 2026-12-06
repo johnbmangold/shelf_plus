@@ -1012,4 +1012,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ebookReaderUnsupportedFormat => 'Unsupported e-book format.';
+
+  @override
+  String get localModeUseLocalFiles => 'Use local files (no server)';
+
+  @override
+  String get localModeProfileName => 'On This Device';
+
+  @override
+  String get localModeSectionTitle => 'Local Media Folders';
+
+  @override
+  String get localModeImportFolder => 'Import folder';
+
+  @override
+  String get localModeRescan => 'Rescan';
+
+  @override
+  String get localModeNoFolders => 'No local folders imported yet.';
+
+  @override
+  String get localModeSwitchToLocal => 'Switch to local device files';
+
+  @override
+  String get localModeScanning => 'Scanning local folders…';
+
+  @override
+  String localModeBooksFound(int count) {
+    return '$count local audiobooks';
+  }
 }

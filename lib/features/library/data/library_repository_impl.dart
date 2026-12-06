@@ -199,6 +199,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
 
   @override
   Future<void> syncAll(ServerSession session) async {
+    if (session.isLocal) return;
     final serverId = session.serverId;
     final baseUrl = session.baseUrl;
     _logger.info(
@@ -486,6 +487,8 @@ class LibraryRepositoryImpl implements LibraryRepository {
       ),
     ]);
 
+    if (session.isLocal) return;
+
     try {
       await _apiClient.patchMediaProgress(
         baseUrl: session.baseUrl,
@@ -739,6 +742,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
 
   @override
   Future<void> syncBookDetail(ServerSession session, String itemId) async {
+    if (session.isLocal) return;
     final dto = await _apiClient.fetchItemExpanded(
       baseUrl: session.baseUrl,
       itemId: itemId,
@@ -913,6 +917,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
       ebookFormat: item.ebookFormat,
       ebookSizeBytes: item.ebookSizeBytes,
       ebookLocalPath: item.ebookLocalPath,
+      localCoverPath: item.localCoverPath,
       progress: progressRow == null
           ? null
           : BookProgress(
@@ -1019,6 +1024,8 @@ class LibraryRepositoryImpl implements LibraryRepository {
         syncState: const Value<String>('synced'),
       ),
     ]);
+
+    if (session.isLocal) return;
 
     try {
       await _apiClient.patchMediaProgress(

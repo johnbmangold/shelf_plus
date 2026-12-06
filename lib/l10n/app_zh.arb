@@ -301,5 +301,14 @@
   "ebookReaderPageProgress": "Page {current} of {total}",
   "ebookReaderPreviousChapter": "Previous",
   "ebookReaderNextChapter": "Next",
-  "ebookReaderUnsupportedFormat": "Unsupported e-book format."
+  "ebookReaderUnsupportedFormat": "Unsupported e-book format.",
+  "localModeUseLocalFiles": "Use local files (no server)",
+  "localModeProfileName": "On This Device",
+  "localModeSectionTitle": "Local Media Folders",
+  "localModeImportFolder": "Import folder",
+  "localModeRescan": "Rescan",
+  "localModeNoFolders": "No local folders imported yet.",
+  "localModeSwitchToLocal": "Switch to local device files",
+  "localModeScanning": "Scanning local folders…",
+  "localModeBooksFound": "{count} local audiobooks"
 }

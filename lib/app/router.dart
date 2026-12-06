@@ -233,6 +233,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                       dependencies.credentialsStore.loadActiveRequestHeaders,
                   bookDetailRouteBuilder: AppRoutes.bookDetailPath,
                   podcastDetailRouteBuilder: AppRoutes.podcastDetailPath,
+                  localLibraryController: dependencies.localLibraryController,
                   enableNetworkImages: dependencies.enableNetworkImages,
                 ),
               ),
@@ -268,6 +269,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                   addServerRoute: AppRoutes.addServer,
                   playbackPreferences: dependencies.playbackPreferences,
                   downloadController: dependencies.downloadController,
+                  localLibraryController: dependencies.localLibraryController,
                   cacheStorageService: dependencies.cacheStorageService,
                   serverConnectionController:
                       dependencies.serverConnectionController,

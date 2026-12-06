@@ -380,6 +380,7 @@ class _ActivePlayerBody extends StatelessWidget {
                     title: book.title,
                     size: artworkSize,
                     coverUrl: controller.activeCoverUrl,
+                    localCoverPath: controller.activeLocalCoverPath,
                     headers: controller.activeCoverHeaders,
                     enableNetworkImage: enableNetworkImages,
                     borderRadius: 18,

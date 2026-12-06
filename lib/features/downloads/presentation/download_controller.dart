@@ -197,13 +197,15 @@ class DownloadController extends ChangeNotifier {
   /// Deletes offline files and task state for podcast episode [episodeId].
   Future<void> deleteEpisodeDownload(String itemId, String episodeId) async {
     final session = _authController.session;
-    if (session == null) return;
+    if (session == null || session.isLocal) return;
+    final root = await _getDownloadsRoot();
     final tracks = await _database.getDownloadedTracks(
       session.serverId,
       itemId,
       episodeId: episodeId,
     );
     for (final track in tracks) {
+      if (!_isInsideDirectory(track.localPath, root)) continue;
       final file = File(track.localPath);
       if (file.existsSync()) {
         try {
@@ -226,6 +228,13 @@ class DownloadController extends ChangeNotifier {
       itemId,
       episodeId: episodeId,
     );
+  }
+
+  static bool _isInsideDirectory(String filePath, Directory root) {
+    final normalizedRoot = root.absolute.path.endsWith(Platform.pathSeparator)
+        ? root.absolute.path
+        : '${root.absolute.path}${Platform.pathSeparator}';
+    return File(filePath).absolute.path.startsWith(normalizedRoot);
   }
 
   /// Evaluates podcast auto-download and auto-cleanup policies for [podcast].
@@ -368,7 +377,7 @@ class DownloadController extends ChangeNotifier {
   /// Cancels any active transfer and deletes offline files for [itemId].
   Future<void> cancelAndDeleteDownload(String itemId) async {
     final session = _authController.session;
-    if (session == null) return;
+    if (session == null || session.isLocal) return;
 
     _deletingItemIds.add(itemId);
     if (_activeItemId == itemId && _activeCancelToken != null) {
@@ -445,7 +454,7 @@ class DownloadController extends ChangeNotifier {
     await _ensurePreferencesLoaded();
     if (!_autoDeleteFinished) return;
     final session = _authController.session;
-    if (session == null) return;
+    if (session == null || session.isLocal) return;
     final task = await _database.getDownloadTask(session.serverId, itemId);
     if (task != null && task.status == DownloadStatus.completed.name) {
       await cancelAndDeleteDownload(itemId);

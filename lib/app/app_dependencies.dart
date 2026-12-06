@@ -33,6 +33,9 @@ import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dar
 import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
+import 'package:shelf_plus/features/local_media/data/local_folder_scanner.dart';
+import 'package:shelf_plus/features/local_media/domain/local_media_models.dart';
+import 'package:shelf_plus/features/local_media/presentation/local_library_controller.dart';
 import 'package:shelf_plus/features/player/data/just_audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
@@ -64,6 +67,7 @@ class AppDependencies {
     required this.serverConnectionController,
     required this.downloadController,
     required this.ebookDownloadService,
+    required this.localLibraryController,
     required this.offlineSyncController,
     required this.playbackPreferences,
     required this.cacheStorageService,
@@ -100,6 +104,7 @@ class AppDependencies {
     HomeWidgetBridge? homeWidgetBridge,
     CastService? castService,
     OidcAuthLauncher? oidcAuthLauncher,
+    LocalDirectoryPicker? directoryPicker,
     HttpClientAdapter? httpClientAdapter,
     bool useGoogleFonts = true,
     bool enableNetworkImages = true,
@@ -197,6 +202,12 @@ class AppDependencies {
       apiClient: apiClient,
       database: resolvedDb,
     );
+    final localLibraryController = LocalLibraryController(
+      database: resolvedDb,
+      scanner: LocalFolderScanner(database: resolvedDb, logger: logger),
+      logger: logger,
+      directoryPicker: directoryPicker,
+    );
     final offlineSyncController = OfflineSyncController(
       apiClient: apiClient,
       database: resolvedDb,
@@ -264,6 +275,7 @@ class AppDependencies {
       serverConnectionController: resolvedServerConnection,
       downloadController: downloadController,
       ebookDownloadService: ebookDownloadService,
+      localLibraryController: localLibraryController,
       offlineSyncController: offlineSyncController,
       playbackPreferences: resolvedPlaybackPreferences,
       cacheStorageService: resolvedCacheStorage,
@@ -330,6 +342,9 @@ class AppDependencies {
 
   /// Companion e-book download & cache service.
   final EbookDownloadService ebookDownloadService;
+
+  /// Standalone local device audiobook folder & scan controller.
+  final LocalLibraryController localLibraryController;
 
   /// Offline progress/bookmark sync queue and conflict resolver.
   final OfflineSyncController offlineSyncController;

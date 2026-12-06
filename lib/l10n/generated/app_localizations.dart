@@ -1927,6 +1927,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unsupported e-book format.'**
   String get ebookReaderUnsupportedFormat;
+
+  /// Secondary button on login screen to enter standalone local files mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use local files (no server)'**
+  String get localModeUseLocalFiles;
+
+  /// Display name for the standalone local device profile.
+  ///
+  /// In en, this message translates to:
+  /// **'On This Device'**
+  String get localModeProfileName;
+
+  /// Section header in Settings for managing local audiobook folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Media Folders'**
+  String get localModeSectionTitle;
+
+  /// Button label to pick and import a local audiobook folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Import folder'**
+  String get localModeImportFolder;
+
+  /// Button label to rescan local audiobook folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get localModeRescan;
+
+  /// Empty state when no local folders have been added.
+  ///
+  /// In en, this message translates to:
+  /// **'No local folders imported yet.'**
+  String get localModeNoFolders;
+
+  /// Action tile in Settings to switch to standalone local files mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to local device files'**
+  String get localModeSwitchToLocal;
+
+  /// Progress text while scanning local audiobook folders.
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning local folders…'**
+  String get localModeScanning;
+
+  /// Summary count of scanned local audiobooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} local audiobooks'**
+  String localModeBooksFound(int count);
 }
 
 class _AppLocalizationsDelegate

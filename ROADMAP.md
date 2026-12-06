@@ -24,7 +24,7 @@
 | **Phase 7** | v1.1 | Android Production Release, Native Background Transfers & Settings Polish | `[~]` Engineering done; Play v1.1 rollout & live QA pending |
 | **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[x]` Done (iOS signing/entitlements in Phase 12) |
 | **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[x]` Done |
-| **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[ ]` Planned |
+| **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[x]` Done |
 | **Phase 11** | v2.1 | Audio DSP, iOS Feature Parity & Adaptive Form Factors | `[ ]` Planned |
 | **Phase 12** | TBD (iOS Release) | iOS Signing, TestFlight & App Store Release | `[ ]` Planned |
 
@@ -102,10 +102,10 @@
 - [x] **Library Write Actions & Organization:** Create/edit ABS playlists and collections, mark items finished/unfinished, and browse by Narrator.
 - [x] **Listening Stats Dashboard:** Surface listening time, daily/weekly streaks, and session history from `PlaybackHistory` and ABS `/api/me/listening-stats`.
 
-### Phase 10 — Expanded Media Types & Standalone Local Mode (`v2.0`)
-- [ ] **Podcasts Support:** Leverage the `mediaType` discriminator in `LibraryItems` for podcast libraries, episode lists, auto-download latest episodes, and auto-cleanup of played episodes.
-- [ ] **E-Book Companion Reader:** Basic EPUB/PDF reader for ABS libraries that pair e-books with audiobooks.
-- [ ] **Local Device Files Mode:** Allow importing and playing local `.m4b` / `.mp3` folders with chapter/progress tracking without requiring an Audiobookshelf server.
+### Phase 10 — Expanded Media Types & Standalone Local Mode (`v2.0`) `[x]`
+- [x] **Podcasts Support:** Leverage the `mediaType` discriminator in `LibraryItems` for podcast libraries, episode lists, auto-download latest episodes, and auto-cleanup of played episodes.
+- [x] **E-Book Companion Reader:** Basic EPUB/PDF reader for ABS libraries that pair e-books with audiobooks.
+- [x] **Local Device Files Mode:** Allow importing and playing local `.m4b` / `.mp3` folders with chapter/progress tracking without requiring an Audiobookshelf server.
 
 ### Phase 11 — Audio DSP, iOS Feature Parity & Adaptive Form Factors (`v2.1`)
 - [ ] **iOS Skip Silence Parity:** Implement custom native `AVAudioEngine` silence-detection tap on iOS behind `AudioEngineCapabilities.supportsSkipSilence` (completing the Android/iOS parity item deferred from v1).

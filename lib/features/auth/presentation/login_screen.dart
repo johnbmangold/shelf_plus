@@ -351,6 +351,25 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                             ],
                             const SizedBox(height: 12),
+                            if (!widget.isAddingServer) ...<Widget>[
+                              OutlinedButton.icon(
+                                key: const Key('login_local_mode_button'),
+                                onPressed: _viewModel.isBusy
+                                    ? null
+                                    : () => unawaited(
+                                        widget.authController.activateLocalMode(
+                                          displayName:
+                                              l10n.localModeProfileName,
+                                        ),
+                                      ),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size.fromHeight(48),
+                                ),
+                                icon: const Icon(Icons.folder_open_rounded),
+                                label: Text(l10n.localModeUseLocalFiles),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                             TextButton.icon(
                               key: const Key('login_view_diagnostics_button'),
                               onPressed: () => unawaited(

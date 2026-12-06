@@ -99,8 +99,9 @@ class OfflineSyncController extends ChangeNotifier {
     String episodeId = '',
     int? startedAtMs,
   }) async {
-    final serverId = _authController.session?.serverId;
-    if (serverId == null) return null;
+    final activeSession = _authController.session;
+    if (activeSession == null || activeSession.isLocal) return null;
+    final serverId = activeSession.serverId;
     final nowMs = _now().toUtc().millisecondsSinceEpoch;
     final session = LocalPlaybackSession(
       id: _sessionIdGenerator(),
@@ -194,6 +195,7 @@ class OfflineSyncController extends ChangeNotifier {
     if (_disposed ||
         _isFlushing ||
         session == null ||
+        session.isLocal ||
         _connectivityService.currentStatus == NetworkConnectionType.offline) {
       return;
     }

@@ -10,6 +10,7 @@ import 'package:shelf_plus/core/theme/theme_controller.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/local_media/presentation/local_library_controller.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
@@ -28,6 +29,7 @@ class SettingsScreen extends StatefulWidget {
     this.addServerRoute,
     this.playbackPreferences,
     this.downloadController,
+    this.localLibraryController,
     this.cacheStorageService,
     this.serverConnectionController,
     super.key,
@@ -53,6 +55,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Download controller for storage usage & transfer policy toggles.
   final DownloadController? downloadController;
+
+  /// Optional controller for managing standalone local device folders.
+  final LocalLibraryController? localLibraryController;
 
   /// Cache storage service for computing and clearing temporary/cover cache.
   final CacheStorageService? cacheStorageService;
@@ -281,6 +286,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _StorageSection(
                 downloadController: widget.downloadController,
                 playbackPreferences: widget.playbackPreferences,
+                localLibraryController: widget.localLibraryController,
+                authController: widget.authController,
                 cacheStorageService: widget.cacheStorageService,
                 cacheBytes: _cacheBytes,
                 clearingCache: _clearingCache,
@@ -765,10 +772,14 @@ class _StorageSection extends StatelessWidget {
     required this.onClearCache,
     required this.formatBytes,
     this.playbackPreferences,
+    this.localLibraryController,
+    this.authController,
   });
 
   final DownloadController? downloadController;
   final PlaybackPreferencesController? playbackPreferences;
+  final LocalLibraryController? localLibraryController;
+  final AuthController? authController;
   final CacheStorageService? cacheStorageService;
   final int? cacheBytes;
   final bool clearingCache;
@@ -839,6 +850,74 @@ class _StorageSection extends StatelessWidget {
                       ),
                     ],
                   ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+        ],
+        if (localLibraryController != null) ...<Widget>[
+          Text(l10n.localModeSectionTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          ListenableBuilder(
+            listenable: localLibraryController!,
+            builder: (context, _) {
+              final ctrl = localLibraryController!;
+              final isLocal = authController?.session?.isLocal ?? false;
+              return Card(
+                child: Column(
+                  children: <Widget>[
+                    if (!isLocal && authController != null)
+                      ListTile(
+                        leading: const Icon(Icons.smartphone_rounded),
+                        title: Text(l10n.localModeSwitchToLocal),
+                        onTap: () => unawaited(
+                          authController!.activateLocalMode(
+                            displayName: l10n.localModeProfileName,
+                          ),
+                        ),
+                      ),
+                    if (ctrl.folders.isEmpty)
+                      ListTile(title: Text(l10n.localModeNoFolders))
+                    else
+                      for (final folder in ctrl.folders)
+                        ListTile(
+                          leading: const Icon(Icons.folder_rounded),
+                          title: Text(folder.displayName),
+                          subtitle: Text(
+                            folder.path,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: () =>
+                                unawaited(ctrl.removeFolder(folder.id)),
+                          ),
+                        ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      child: Row(
+                        children: <Widget>[
+                          OutlinedButton.icon(
+                            onPressed: ctrl.isScanning
+                                ? null
+                                : () => unawaited(ctrl.pickAndImportFolder()),
+                            icon: const Icon(Icons.create_new_folder_outlined),
+                            label: Text(l10n.localModeImportFolder),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            onPressed: ctrl.isScanning
+                                ? null
+                                : () => unawaited(ctrl.rescanAll()),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: Text(l10n.localModeRescan),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               );
             },

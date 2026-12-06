@@ -45,4 +45,9 @@ abstract interface class AuthRepository {
 
   /// Signs out of the active server and clears its stored credentials.
   Future<void> logout();
+
+  /// Activates standalone local device files mode without a server.
+  Future<ServerSession> activateLocalMode({
+    String displayName = 'On This Device',
+  });
 }

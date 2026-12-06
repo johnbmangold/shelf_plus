@@ -18,6 +18,12 @@ class ServerSession {
     this.isLocal = false,
   });
 
+  /// Stable profile ID for standalone local device files mode.
+  static const String localServerId = 'local_device';
+
+  /// Synthetic base URL for standalone local device files mode.
+  static const String localBaseUrl = 'local://device';
+
   /// Stable UUID for this server profile.
   final String serverId;
 
