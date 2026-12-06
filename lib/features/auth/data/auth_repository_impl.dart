@@ -446,17 +446,19 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<void> logout() async {
     final active = await _database.getActiveServer();
-    if (active != null && !active.isLocal) {
-      final tokens = await _credentialsStore.loadTokensForServer(active.id);
-      final headers = await _credentialsStore.loadCustomHeadersForServer(
-        active.id,
-      );
-      await _apiClient.logout(
-        baseUrl: active.baseUrl,
-        refreshToken: tokens?.refreshToken,
-        customHeaders: headers,
-      );
-      await _credentialsStore.clearSecretsForServer(active.id);
+    if (active != null) {
+      if (!active.isLocal) {
+        final tokens = await _credentialsStore.loadTokensForServer(active.id);
+        final headers = await _credentialsStore.loadCustomHeadersForServer(
+          active.id,
+        );
+        await _apiClient.logout(
+          baseUrl: active.baseUrl,
+          refreshToken: tokens?.refreshToken,
+          customHeaders: headers,
+        );
+        await _credentialsStore.clearSecretsForServer(active.id);
+      }
       await _database.clearActiveServer();
       _logger.info('Signed out from ${active.displayName}', scope: 'auth');
     }

@@ -93,4 +93,84 @@ void main() {
     final parsed = await Id3MetadataParser.parseFile(file.path);
     check(parsed.title).equals('Streamed MP3');
   });
+
+  test('Id3MetadataParser parses UTF-16 BOM text and APIC artwork', () {
+    // UTF-16LE BOM + "Hi"
+    final utf16Payload = Uint8List.fromList(<int>[
+      1, // UTF-16 with BOM
+      0xFF, 0xFE, // LE BOM
+      0x48, 0x00, // 'H'
+      0x69, 0x00, // 'i'
+    ]);
+    // APIC: encoding(0) + "image/jpeg\0" + picType(3) + "desc\0" + imageBytes
+    final apicPayload =
+        (BytesBuilder()
+              ..addByte(0)
+              ..add(latin1.encode('image/jpeg'))
+              ..addByte(0)
+              ..addByte(3)
+              ..add(latin1.encode('cover'))
+              ..addByte(0)
+              ..add(const <int>[0xFF, 0xD8, 0xFF, 0xE0]))
+            .toBytes();
+
+    final body =
+        (BytesBuilder()
+              ..add(_frame('TIT2', utf16Payload))
+              ..add(_frame('APIC', apicPayload)))
+            .toBytes();
+
+    final tag =
+        (BytesBuilder()
+              ..add(latin1.encode('ID3'))
+              ..add(const <int>[3, 0, 0])
+              ..add(_syncsafe(body.length))
+              ..add(body))
+            .toBytes();
+
+    final parsed = Id3MetadataParser.parseBytes(tag);
+    check(parsed.title).equals('Hi');
+    check(parsed.coverBytes).isNotNull();
+    check(parsed.coverBytes!.length).equals(4);
+  });
+
+  test('Id3MetadataParser parses UTF-16 BOM text and APIC artwork', () {
+    // UTF-16LE BOM + "Hi"
+    final utf16Payload = Uint8List.fromList(<int>[
+      1, // UTF-16 with BOM
+      0xFF, 0xFE, // LE BOM
+      0x48, 0x00, // 'H'
+      0x69, 0x00, // 'i'
+    ]);
+    // APIC: encoding(0) + "image/jpeg\0" + picType(3) + "desc\0" + imageBytes
+    final apicPayload =
+        (BytesBuilder()
+              ..addByte(0)
+              ..add(latin1.encode('image/jpeg'))
+              ..addByte(0)
+              ..addByte(3)
+              ..add(latin1.encode('cover'))
+              ..addByte(0)
+              ..add(const <int>[0xFF, 0xD8, 0xFF, 0xE0]))
+            .toBytes();
+
+    final body =
+        (BytesBuilder()
+              ..add(_frame('TIT2', utf16Payload))
+              ..add(_frame('APIC', apicPayload)))
+            .toBytes();
+
+    final tag =
+        (BytesBuilder()
+              ..add(latin1.encode('ID3'))
+              ..add(const <int>[3, 0, 0])
+              ..add(_syncsafe(body.length))
+              ..add(body))
+            .toBytes();
+
+    final parsed = Id3MetadataParser.parseBytes(tag);
+    check(parsed.title).equals('Hi');
+    check(parsed.coverBytes).isNotNull();
+    check(parsed.coverBytes!.length).equals(4);
+  });
 }

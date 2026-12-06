@@ -6,6 +6,7 @@ import 'package:shelf_plus/core/database/app_database.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/core/network/auth_tokens.dart';
+import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
@@ -14,6 +15,7 @@ import 'package:shelf_plus/features/local_media/data/local_folder_scanner.dart';
 import '../../../fakes/fake_auth_repository.dart';
 import '../../../fakes/fake_connectivity_service.dart';
 import '../../../fakes/fake_download_transport.dart';
+import '../../../fakes/in_memory_secure_storage_service.dart';
 
 void main() {
   test('LocalFolderScanner discovers .m4b and .mp3 folders, indexes FTS5, '
@@ -165,6 +167,47 @@ void main() {
 
       // User's original file MUST remain untouched on disk.
       check(userBook.existsSync()).isTrue;
+    },
+  );
+
+  test(
+    'AuthRepositoryImpl supports activateLocalMode, reload, switch, and logout',
+    () async {
+      final db = AppDatabase.inMemory();
+      addTearDown(db.close);
+      final logger = AppLogger();
+      final storage = InMemorySecureStorageService();
+      final creds = AuthCredentialsStore(database: db, secureStorage: storage);
+      final apiClient = AbsApiClient.create(
+        loadBaseUrl: creds.loadActiveBaseUrl,
+        loadTokens: creds.loadActiveTokens,
+        saveTokens: creds.saveActiveTokens,
+        loadCustomHeaders: creds.loadActiveCustomHeaders,
+        onSessionExpired: () async {},
+        logger: logger,
+      );
+      final repo = AuthRepositoryImpl(
+        apiClient: apiClient,
+        database: db,
+        credentialsStore: creds,
+        logger: logger,
+      );
+
+      final local = await repo.activateLocalMode();
+      check(local.isLocal).isTrue;
+      check(local.serverId).equals(ServerSession.localServerId);
+
+      final reloaded = await repo.loadActiveSession();
+      check(reloaded?.isLocal).equals(true);
+
+      final saved = await repo.listSavedSessions();
+      check(saved.any((s) => s.isLocal)).isTrue;
+
+      final switched = await repo.switchServer(ServerSession.localServerId);
+      check(switched?.isLocal).equals(true);
+
+      await repo.logout();
+      check(await repo.loadActiveSession()).isNull;
     },
   );
 }

@@ -42,6 +42,14 @@ class _FakeEpubParser implements EbookDocumentParser {
                 EbookTextRun(text: 'In the week before their departure.'),
               ],
             ),
+            EbookBlock(
+              kind: EbookBlockKind.quote,
+              runs: <EbookTextRun>[EbookTextRun(text: 'A wise quote.')],
+            ),
+            EbookBlock(
+              kind: EbookBlockKind.listItem,
+              runs: <EbookTextRun>[EbookTextRun(text: 'List item one')],
+            ),
           ],
         ),
         EbookChapter(
@@ -150,10 +158,28 @@ void main() {
       final saved = await db.getEbookProgress('srv-1', 'book-1');
       check(saved?.ebookLocation).equals('chapter:1');
 
-      // Open appearance sheet.
+      // Go back to Chapter 1 via Previous button.
+      await tester.tap(find.text('Previous'));
+      await tester.pumpAndSettle();
+      check(find.text('Chapter 1 of 2').evaluate().length).equals(1);
+
+      // Open TOC drawer and jump to Chapter Two.
+      await tester.tap(find.byIcon(Icons.list_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chapter Two'));
+      await tester.pumpAndSettle();
+      check(find.text('Chapter 2 of 2').evaluate().length).equals(1);
+
+      // Open appearance sheet and switch themes.
       await tester.tap(find.byIcon(Icons.text_fields_rounded));
       await tester.pumpAndSettle();
       check(find.text('Reader appearance').evaluate().length).equals(1);
+      await tester.tap(find.text('Paper'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dark'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('AMOLED'));
+      await tester.pumpAndSettle();
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -275,4 +301,91 @@ void main() {
       await db.close();
     },
   );
+
+  testWidgets('EbookReaderScreen shows error state when parser throws', (
+    tester,
+  ) async {
+    final tempDir = Directory.systemTemp.createTempSync('shelf_plus_err_ui_');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    final cachedFile = File('${tempDir.path}${Platform.pathSeparator}bad.epub')
+      ..writeAsBytesSync(const <int>[1, 2, 3]);
+
+    final db = AppDatabase.inMemory();
+    final logger = AppLogger();
+    const session = ServerSession(
+      serverId: 'srv-1',
+      baseUrl: 'https://abs.example.com',
+      displayName: 'ABS',
+      userId: 'u1',
+      username: 'alice',
+      supportsRefreshTokens: false,
+    );
+    final authController = AuthController(
+      authRepository: FakeAuthRepository(activeSession: session),
+    );
+    await authController.initialize();
+    final apiClient = AbsApiClient.create(
+      loadBaseUrl: () async => session.baseUrl,
+      loadTokens: () async => const AuthTokens(accessToken: 'tok'),
+      saveTokens: (_) async {},
+      loadCustomHeaders: () async => const <String, String>{},
+      onSessionExpired: () async {},
+      logger: logger,
+    );
+    final book = BookSummary(
+      id: 'book-bad',
+      serverId: 'srv-1',
+      libraryId: 'lib-1',
+      title: 'Broken Book',
+      authorsDisplay: 'Author',
+      authorNames: const <String>['Author'],
+      narratorsDisplay: '',
+      narratorNames: const <String>[],
+      seriesRefs: const <SeriesRef>[],
+      genres: const <String>[],
+      durationSec: 100,
+      numChapters: 1,
+      hasCover: false,
+      addedAtMs: 1000,
+      ebookFormat: 'epub',
+      ebookLocalPath: cachedFile.path,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(useGoogleFonts: false),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: EbookReaderScreen(
+          itemId: 'book-bad',
+          libraryRepository: FakeLibraryRepository(books: <BookSummary>[book]),
+          authController: authController,
+          downloadService: EbookDownloadService(
+            apiClient: apiClient,
+            database: db,
+            getEbooksRoot: () async => tempDir,
+          ),
+          database: db,
+          apiClient: apiClient,
+          logger: logger,
+          parser: _ThrowingEpubParser(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    check(find.text('Could not open e-book.').evaluate().length).equals(1);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    authController.dispose();
+    await db.close();
+  });
+}
+
+class _ThrowingEpubParser implements EbookDocumentParser {
+  @override
+  Future<EbookDocument> parseEpubFile(String filePath) {
+    throw const FormatException('corrupt epub');
+  }
 }

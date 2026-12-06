@@ -166,10 +166,38 @@ void main() {
     check(find.text('Episode 2: Podcasts').evaluate().length).equals(1);
     check(find.text('Episode 1: Foundations').evaluate()).isEmpty;
 
-    // Open per-show podcast settings sheet.
+    // Exercise In progress, Downloaded, All filters and sort toggle.
+    await tester.tap(find.text('In progress'));
+    await tester.pumpAndSettle();
+    check(find.text('No episodes match this filter.').evaluate().length)
+        .equals(1);
+
+    await tester.tap(find.text('Downloaded'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('All'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Newest'));
+    await tester.pumpAndSettle();
+    check(find.text('Oldest').evaluate().length).equals(1);
+
+    // Open per-show podcast settings sheet and change overrides.
     await tester.tap(find.byIcon(Icons.tune_rounded));
     await tester.pumpAndSettle();
     check(find.text('Podcast settings').evaluate().length).equals(1);
+    await tester.tap(find.text('Latest 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auto-delete played episodes'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+
+    // Mark episode as played via popup menu.
+    await tester.tap(find.byType(PopupMenuButton<String>).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark as unplayed'));
+    await tester.pumpAndSettle();
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
