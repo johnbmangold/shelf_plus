@@ -328,5 +328,6 @@
   "playerAudioDspReset": "重置音频效果",
   "settingsAudioDspTitle": "音频与均衡器",
   "settingsAudioDspOff": "关闭",
-  "settingsAudioDspActiveSummary": "增强 +{db} dB · {preset}"
+  "settingsAudioDspActiveSummary": "增强 +{db} dB · {preset}",
+  "librarySelectItemPrompt": "选择有声书或播客以查看详情"
 }

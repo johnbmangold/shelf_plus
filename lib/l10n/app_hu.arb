@@ -328,5 +328,6 @@
   "playerAudioDspReset": "Hangeffektek visszaállítása",
   "settingsAudioDspTitle": "Hang és hangszínszabályzó",
   "settingsAudioDspOff": "Ki",
-  "settingsAudioDspActiveSummary": "Kiemelés +{db} dB · {preset}"
+  "settingsAudioDspActiveSummary": "Kiemelés +{db} dB · {preset}",
+  "librarySelectItemPrompt": "Válassz egy könyvet vagy podcastot a részletekhez"
 }

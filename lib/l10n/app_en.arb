@@ -1477,5 +1477,9 @@
         "type": "String"
       }
     }
+  },
+  "librarySelectItemPrompt": "Select a book or podcast to view details",
+  "@librarySelectItemPrompt": {
+    "description": "Placeholder text in the split-pane detail view before an item is selected."
   }
 }

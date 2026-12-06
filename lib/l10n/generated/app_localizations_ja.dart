@@ -1074,4 +1074,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String settingsAudioDspActiveSummary(String db, String preset) {
     return 'ブースト +$db dB · $preset';
   }
+
+  @override
+  String get librarySelectItemPrompt => '詳細を表示する本またはポッドキャストを選択してください';
 }

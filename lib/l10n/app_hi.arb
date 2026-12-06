@@ -328,5 +328,6 @@
   "playerAudioDspReset": "ऑडियो प्रभाव रीसेट करें",
   "settingsAudioDspTitle": "ऑडियो और इक्वलाइज़र",
   "settingsAudioDspOff": "बंद",
-  "settingsAudioDspActiveSummary": "बूस्ट +{db} dB · {preset}"
+  "settingsAudioDspActiveSummary": "बूस्ट +{db} dB · {preset}",
+  "librarySelectItemPrompt": "विवरण देखने के लिए कोई पुस्तक या पॉडकास्ट चुनें"
 }

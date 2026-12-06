@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/core/database/app_database.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
+import 'package:shelf_plus/core/widgets/adaptive_layout.dart';
 import 'package:shelf_plus/core/widgets/book_cover_image.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/domain/download_models.dart';
@@ -149,161 +150,163 @@ class DownloadsScreen extends StatelessWidget {
                 ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            children: <Widget>[
-              if (conflicts.isNotEmpty) ...<Widget>[
-                Card(
-                  key: const Key('downloads_conflict_banner'),
-                  color: theme.colorScheme.errorContainer,
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.sync_problem_rounded,
-                      color: theme.colorScheme.onErrorContainer,
-                    ),
-                    title: Text(
-                      l10n.syncConflictBannerTitle,
-                      style: TextStyle(
-                        color: theme.colorScheme.onErrorContainer,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    subtitle: Text(
-                      l10n.syncConflictBannerSubtitle(conflicts.length),
-                      style: TextStyle(
+          body: AdaptiveCenteredBody(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: <Widget>[
+                if (conflicts.isNotEmpty) ...<Widget>[
+                  Card(
+                    key: const Key('downloads_conflict_banner'),
+                    color: theme.colorScheme.errorContainer,
+                    child: ListTile(
+                      leading: Icon(
+                        Icons.sync_problem_rounded,
                         color: theme.colorScheme.onErrorContainer,
                       ),
-                    ),
-                    trailing: FilledButton(
-                      key: const Key('downloads_conflict_resolve_button'),
-                      onPressed: () {
-                        unawaited(
-                          showSyncConflictSheet(
-                            context: context,
-                            syncController: syncController,
-                          ),
-                        );
-                      },
-                      child: Text(l10n.syncConflictResolve),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-              Card(
-                child: Column(
-                  children: <Widget>[
-                    ListTile(
-                      leading: const Icon(Icons.storage_outlined),
                       title: Text(
-                        l10n.downloadsStorageUsed(
-                          ByteFormatter.format(
-                            downloadController.totalBytesUsed,
-                          ),
+                        l10n.syncConflictBannerTitle,
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      subtitle: pendingCount > 0
-                          ? Text(l10n.syncPendingBadge(pendingCount))
-                          : null,
-                      trailing: FilledButton.tonal(
-                        key: const Key('downloads_sync_now_button'),
-                        onPressed: syncController.isFlushing
-                            ? null
-                            : () {
-                                unawaited(
-                                  syncController.flushPendingMutations(),
-                                );
-                              },
-                        child: Text(l10n.syncNow),
+                      subtitle: Text(
+                        l10n.syncConflictBannerSubtitle(conflicts.length),
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                      trailing: FilledButton(
+                        key: const Key('downloads_conflict_resolve_button'),
+                        onPressed: () {
+                          unawaited(
+                            showSyncConflictSheet(
+                              context: context,
+                              syncController: syncController,
+                            ),
+                          );
+                        },
+                        child: Text(l10n.syncConflictResolve),
                       ),
                     ),
-                    const Divider(),
-                    SwitchListTile(
-                      key: const Key('downloads_wifi_only_switch'),
-                      title: Text(l10n.downloadsWifiOnlyTitle),
-                      subtitle: Text(l10n.downloadsWifiOnlySubtitle),
-                      value: downloadController.wifiOnly,
-                      onChanged: (value) {
-                        unawaited(downloadController.setWifiOnly(value));
-                      },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Card(
+                  child: Column(
+                    children: <Widget>[
+                      ListTile(
+                        leading: const Icon(Icons.storage_outlined),
+                        title: Text(
+                          l10n.downloadsStorageUsed(
+                            ByteFormatter.format(
+                              downloadController.totalBytesUsed,
+                            ),
+                          ),
+                        ),
+                        subtitle: pendingCount > 0
+                            ? Text(l10n.syncPendingBadge(pendingCount))
+                            : null,
+                        trailing: FilledButton.tonal(
+                          key: const Key('downloads_sync_now_button'),
+                          onPressed: syncController.isFlushing
+                              ? null
+                              : () {
+                                  unawaited(
+                                    syncController.flushPendingMutations(),
+                                  );
+                                },
+                          child: Text(l10n.syncNow),
+                        ),
+                      ),
+                      const Divider(),
+                      SwitchListTile(
+                        key: const Key('downloads_wifi_only_switch'),
+                        title: Text(l10n.downloadsWifiOnlyTitle),
+                        subtitle: Text(l10n.downloadsWifiOnlySubtitle),
+                        value: downloadController.wifiOnly,
+                        onChanged: (value) {
+                          unawaited(downloadController.setWifiOnly(value));
+                        },
+                      ),
+                      const Divider(),
+                      SwitchListTile(
+                        key: const Key('downloads_auto_delete_switch'),
+                        title: Text(l10n.downloadsAutoDeleteTitle),
+                        subtitle: Text(l10n.downloadsAutoDeleteSubtitle),
+                        value: downloadController.autoDeleteFinished,
+                        onChanged: (value) {
+                          unawaited(
+                            downloadController.setAutoDeleteFinished(value),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (items.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.download_for_offline_outlined,
+                            size: 40,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.downloadsEmptyTitle,
+                            style: theme.textTheme.headlineSmall,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l10n.downloadsEmptySubtitle,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: tokens.subtleMetaText,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
-                    const Divider(),
-                    SwitchListTile(
-                      key: const Key('downloads_auto_delete_switch'),
-                      title: Text(l10n.downloadsAutoDeleteTitle),
-                      subtitle: Text(l10n.downloadsAutoDeleteSubtitle),
-                      value: downloadController.autoDeleteFinished,
-                      onChanged: (value) {
+                  )
+                else
+                  for (final row in items)
+                    _DownloadBookCard(
+                      row: row,
+                      baseUrl: authController.session?.baseUrl ?? '',
+                      loadImageHeaders: loadImageHeaders,
+                      enableNetworkImages: enableNetworkImages,
+                      onPlay: () {
+                        unawaited(_playDownloadedBook(context, row));
+                      },
+                      onPause: () {
                         unawaited(
-                          downloadController.setAutoDeleteFinished(value),
+                          downloadController.pauseDownload(
+                            row.task.libraryItemId,
+                          ),
+                        );
+                      },
+                      onResume: () {
+                        unawaited(
+                          downloadController.resumeDownload(
+                            row.task.libraryItemId,
+                          ),
+                        );
+                      },
+                      onDelete: () {
+                        unawaited(
+                          _confirmDeleteBook(context, row.task.libraryItemId),
                         );
                       },
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (items.isEmpty)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Icon(
-                          Icons.download_for_offline_outlined,
-                          size: 40,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          l10n.downloadsEmptyTitle,
-                          style: theme.textTheme.headlineSmall,
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          l10n.downloadsEmptySubtitle,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: tokens.subtleMetaText,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else
-                for (final row in items)
-                  _DownloadBookCard(
-                    row: row,
-                    baseUrl: authController.session?.baseUrl ?? '',
-                    loadImageHeaders: loadImageHeaders,
-                    enableNetworkImages: enableNetworkImages,
-                    onPlay: () {
-                      unawaited(_playDownloadedBook(context, row));
-                    },
-                    onPause: () {
-                      unawaited(
-                        downloadController.pauseDownload(
-                          row.task.libraryItemId,
-                        ),
-                      );
-                    },
-                    onResume: () {
-                      unawaited(
-                        downloadController.resumeDownload(
-                          row.task.libraryItemId,
-                        ),
-                      );
-                    },
-                    onDelete: () {
-                      unawaited(
-                        _confirmDeleteBook(context, row.task.libraryItemId),
-                      );
-                    },
-                  ),
-            ],
+              ],
+            ),
           ),
         );
       },

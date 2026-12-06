@@ -1062,4 +1062,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String settingsAudioDspActiveSummary(String db, String preset) {
     return '增强 +$db dB · $preset';
   }
+
+  @override
+  String get librarySelectItemPrompt => '选择有声书或播客以查看详情';
 }

@@ -328,5 +328,6 @@
   "playerAudioDspReset": "Redefinir efeitos de áudio",
   "settingsAudioDspTitle": "Áudio e equalizador",
   "settingsAudioDspOff": "Desativado",
-  "settingsAudioDspActiveSummary": "Reforço +{db} dB · {preset}"
+  "settingsAudioDspActiveSummary": "Reforço +{db} dB · {preset}",
+  "librarySelectItemPrompt": "Selecione um livro ou podcast para ver os detalhes"
 }

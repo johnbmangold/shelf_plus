@@ -6,6 +6,7 @@ import 'package:shelf_plus/core/network/abs_playback_models.dart';
 import 'package:shelf_plus/core/theme/app_theme.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
+import 'package:shelf_plus/core/widgets/adaptive_layout.dart';
 import 'package:shelf_plus/core/widgets/book_cover_image.dart';
 import 'package:shelf_plus/features/integrations/presentation/cast_controller.dart';
 import 'package:shelf_plus/features/integrations/presentation/output_route_button.dart';
@@ -376,323 +377,375 @@ class _ActivePlayerBody extends StatelessWidget {
     return SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final artworkSize = math
-              .min(constraints.maxWidth * 0.56, constraints.maxHeight * 0.34)
-              .clamp(120.0, 250.0);
+          final isWide = AdaptiveLayout.useWidePlayer(context);
+          final artworkSize = isWide
+              ? math
+                    .min(
+                      constraints.maxWidth * 0.34,
+                      constraints.maxHeight * 0.52,
+                    )
+                    .clamp(140.0, 280.0)
+              : math
+                    .min(
+                      constraints.maxWidth * 0.56,
+                      constraints.maxHeight * 0.34,
+                    )
+                    .clamp(120.0, 250.0);
+
+          final metadataSection = <Widget>[
+            Center(
+              child: BookCoverImage(
+                title: book.title,
+                size: artworkSize,
+                coverUrl: controller.activeCoverUrl,
+                localCoverPath: controller.activeLocalCoverPath,
+                headers: controller.activeCoverHeaders,
+                enableNetworkImage: enableNetworkImages,
+                borderRadius: 18,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              controller.activeDisplayTitle,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              controller.activeDisplaySubtitle,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: tokens.subtleMetaText,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (chapter != null) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                chapter.title,
+                key: const Key('player_current_chapter'),
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+            if (controller.lastSmartRewindSeconds != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Center(
+                child: Chip(
+                  key: const Key('player_smart_rewind_badge'),
+                  avatar: const Icon(Icons.replay_rounded, size: 16),
+                  label: Text(
+                    l10n.playerSmartRewindApplied(
+                      controller.lastSmartRewindSeconds!,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+            if (sleepTimer.isFadeOrGraceActive) ...<Widget>[
+              const SizedBox(height: 10),
+              Card(
+                key: const Key('player_sleep_grace_banner'),
+                color: theme.colorScheme.tertiaryContainer,
+                child: ListTile(
+                  dense: true,
+                  leading: Icon(
+                    Icons.vibration_rounded,
+                    color: theme.colorScheme.onTertiaryContainer,
+                  ),
+                  title: Text(
+                    l10n.playerSleepGraceHint(
+                      sleepTimer.defaultExtendDuration.inMinutes,
+                    ),
+                    style: TextStyle(
+                      color: theme.colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                  trailing: TextButton(
+                    onPressed: () {
+                      unawaited(sleepTimer.extend());
+                    },
+                    child: Text(
+                      '+${sleepTimer.defaultExtendDuration.inMinutes}m',
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ];
+
+          final controlsSection = <Widget>[
+            if (controller.errorMessage != null) ...<Widget>[
+              const SizedBox(height: 10),
+              MaterialBanner(
+                content: Text(controller.errorMessage!),
+                actions: const <Widget>[SizedBox.shrink()],
+              ),
+            ],
+            if (!isWide) const SizedBox(height: 14),
+            Center(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<PlayerScrubberMode>(
+                  key: const Key('player_scrubber_mode'),
+                  segments: <ButtonSegment<PlayerScrubberMode>>[
+                    ButtonSegment<PlayerScrubberMode>(
+                      value: PlayerScrubberMode.book,
+                      label: Text(l10n.playerScrubBook),
+                    ),
+                    ButtonSegment<PlayerScrubberMode>(
+                      value: PlayerScrubberMode.chapter,
+                      enabled: chapter != null,
+                      label: Text(l10n.playerScrubChapter),
+                    ),
+                  ],
+                  selected: <PlayerScrubberMode>{
+                    if (hasChapterSpan)
+                      PlayerScrubberMode.chapter
+                    else
+                      PlayerScrubberMode.book,
+                  },
+                  onSelectionChanged: (selection) {
+                    onScrubModeChanged(selection.first);
+                  },
+                ),
+              ),
+            ),
+            Semantics(
+              label: hasChapterSpan
+                  ? l10n.playerScrubChapter
+                  : l10n.playerScrubBook,
+              child: Slider(
+                key: const Key('player_timeline_slider'),
+                value: activeRatio,
+                semanticFormatterCallback: (value) =>
+                    DurationFormatter.formatTimestamp(value * rangeSpanSec),
+                onChanged: onScrubChanged,
+                onChangeEnd: (value) {
+                  onScrubCommitted(value, rangeStartSec, rangeSpanSec);
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Flexible(
+                    child: Text(
+                      DurationFormatter.formatTimestamp(displayElapsedSec),
+                      key: const Key('player_elapsed_text'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: tokens.subtleMetaText,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      remainingLabel,
+                      key: const Key('player_remaining_text'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: tokens.subtleMetaText,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: <Widget>[
+                IconButton(
+                  key: const Key('player_prev_chapter_button'),
+                  tooltip: l10n.playerPreviousChapter,
+                  onPressed: controller.chapters.isEmpty
+                      ? null
+                      : () {
+                          unawaited(controller.previousChapter());
+                        },
+                  icon: const Icon(Icons.skip_previous_rounded, size: 30),
+                ),
+                IconButton(
+                  key: const Key('player_rewind_button'),
+                  tooltip: l10n.playerRewindSeconds(
+                    controller.skipBackwardSeconds,
+                  ),
+                  onPressed: () {
+                    unawaited(controller.rewind());
+                  },
+                  icon: Icon(
+                    controller.skipBackwardSeconds == 30
+                        ? Icons.replay_30_rounded
+                        : Icons.replay_10_rounded,
+                    size: 34,
+                  ),
+                ),
+                SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: Tooltip(
+                    message: controller.isPlaying
+                        ? l10n.playerPause
+                        : l10n.playerPlay,
+                    child: FilledButton(
+                      key: const Key('player_play_pause_button'),
+                      style: FilledButton.styleFrom(
+                        shape: const CircleBorder(),
+                        padding: EdgeInsets.zero,
+                      ),
+                      onPressed: () {
+                        unawaited(controller.togglePlayPause());
+                      },
+                      child: controller.isBusy
+                          ? SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: theme.colorScheme.onPrimary,
+                              ),
+                            )
+                          : Icon(
+                              controller.isPlaying
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              size: 38,
+                              semanticLabel: controller.isPlaying
+                                  ? l10n.playerPause
+                                  : l10n.playerPlay,
+                            ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const Key('player_forward_button'),
+                  tooltip: l10n.playerForwardSeconds(
+                    controller.skipForwardSeconds,
+                  ),
+                  onPressed: () {
+                    unawaited(controller.forward());
+                  },
+                  icon: Icon(
+                    controller.skipForwardSeconds == 10
+                        ? Icons.forward_10_rounded
+                        : Icons.forward_30_rounded,
+                    size: 34,
+                  ),
+                ),
+                IconButton(
+                  key: const Key('player_next_chapter_button'),
+                  tooltip: l10n.playerNextChapter,
+                  onPressed: controller.chapters.isEmpty
+                      ? null
+                      : () {
+                          unawaited(controller.nextChapter());
+                        },
+                  icon: const Icon(Icons.skip_next_rounded, size: 30),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: 8,
+              runSpacing: 8,
+              children: <Widget>[
+                _PlayerToolButton(
+                  buttonKey: const Key('player_speed_button'),
+                  icon: Icons.speed_rounded,
+                  label: l10n.playerSpeedLabel(
+                    controller.speed.toStringAsFixed(2),
+                  ),
+                  onPressed: () => _showSpeedSheet(context, controller),
+                ),
+                _PlayerToolButton(
+                  buttonKey: const Key('player_sleep_button'),
+                  icon: Icons.bedtime_outlined,
+                  label: sleepTimer.phase == SleepTimerPhase.off
+                      ? l10n.playerSleepTimerLabel
+                      : DurationFormatter.formatTimestamp(
+                          sleepTimer.remaining.inSeconds.toDouble(),
+                        ),
+                  onPressed: () => _showSleepTimerSheet(context, controller),
+                ),
+                _PlayerToolButton(
+                  buttonKey: const Key('player_chapters_button'),
+                  icon: Icons.format_list_bulleted_rounded,
+                  label: l10n.playerChaptersLabel,
+                  onPressed: () => _showChaptersSheet(context, controller),
+                ),
+                _PlayerToolButton(
+                  buttonKey: const Key('player_bookmarks_button'),
+                  icon: Icons.bookmark_outline_rounded,
+                  label: l10n.playerBookmarksLabel,
+                  onPressed: () => _showBookmarksSheet(context, controller),
+                ),
+                _PlayerToolButton(
+                  buttonKey: const Key('player_history_button'),
+                  icon: Icons.history_rounded,
+                  label: l10n.playerHistoryLabel,
+                  onPressed: () => _showHistorySheet(context, controller),
+                ),
+              ],
+            ),
+          ];
+
+          if (isWide) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              child: Row(
+                key: const Key('player_wide_layout'),
+                children: <Widget>[
+                  Expanded(
+                    flex: 5,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: metadataSection,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 28),
+                  Expanded(
+                    flex: 6,
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: controlsSection,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+
           return SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Center(
-                  child: BookCoverImage(
-                    title: book.title,
-                    size: artworkSize,
-                    coverUrl: controller.activeCoverUrl,
-                    localCoverPath: controller.activeLocalCoverPath,
-                    headers: controller.activeCoverHeaders,
-                    enableNetworkImage: enableNetworkImages,
-                    borderRadius: 18,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  controller.activeDisplayTitle,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  controller.activeDisplaySubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: tokens.subtleMetaText,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (chapter != null) ...<Widget>[
-                  const SizedBox(height: 6),
-                  Text(
-                    chapter.title,
-                    key: const Key('player_current_chapter'),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-                if (controller.lastSmartRewindSeconds != null) ...<Widget>[
-                  const SizedBox(height: 10),
-                  Center(
-                    child: Chip(
-                      key: const Key('player_smart_rewind_badge'),
-                      avatar: const Icon(Icons.replay_rounded, size: 16),
-                      label: Text(
-                        l10n.playerSmartRewindApplied(
-                          controller.lastSmartRewindSeconds!,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                if (sleepTimer.isFadeOrGraceActive) ...<Widget>[
-                  const SizedBox(height: 10),
-                  Card(
-                    key: const Key('player_sleep_grace_banner'),
-                    color: theme.colorScheme.tertiaryContainer,
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(
-                        Icons.vibration_rounded,
-                        color: theme.colorScheme.onTertiaryContainer,
-                      ),
-                      title: Text(
-                        l10n.playerSleepGraceHint(
-                          sleepTimer.defaultExtendDuration.inMinutes,
-                        ),
-                        style: TextStyle(
-                          color: theme.colorScheme.onTertiaryContainer,
-                        ),
-                      ),
-                      trailing: TextButton(
-                        onPressed: () {
-                          unawaited(sleepTimer.extend());
-                        },
-                        child: Text(
-                          '+${sleepTimer.defaultExtendDuration.inMinutes}m',
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                if (controller.errorMessage != null) ...<Widget>[
-                  const SizedBox(height: 10),
-                  MaterialBanner(
-                    content: Text(controller.errorMessage!),
-                    actions: const <Widget>[SizedBox.shrink()],
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Center(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SegmentedButton<PlayerScrubberMode>(
-                      key: const Key('player_scrubber_mode'),
-                      segments: <ButtonSegment<PlayerScrubberMode>>[
-                        ButtonSegment<PlayerScrubberMode>(
-                          value: PlayerScrubberMode.book,
-                          label: Text(l10n.playerScrubBook),
-                        ),
-                        ButtonSegment<PlayerScrubberMode>(
-                          value: PlayerScrubberMode.chapter,
-                          enabled: chapter != null,
-                          label: Text(l10n.playerScrubChapter),
-                        ),
-                      ],
-                      selected: <PlayerScrubberMode>{
-                        if (hasChapterSpan)
-                          PlayerScrubberMode.chapter
-                        else
-                          PlayerScrubberMode.book,
-                      },
-                      onSelectionChanged: (selection) {
-                        onScrubModeChanged(selection.first);
-                      },
-                    ),
-                  ),
-                ),
-                Semantics(
-                  label: hasChapterSpan
-                      ? l10n.playerScrubChapter
-                      : l10n.playerScrubBook,
-                  child: Slider(
-                    key: const Key('player_timeline_slider'),
-                    value: activeRatio,
-                    semanticFormatterCallback: (value) =>
-                        DurationFormatter.formatTimestamp(value * rangeSpanSec),
-                    onChanged: onScrubChanged,
-                    onChangeEnd: (value) {
-                      onScrubCommitted(value, rangeStartSec, rangeSpanSec);
-                    },
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          DurationFormatter.formatTimestamp(displayElapsedSec),
-                          key: const Key('player_elapsed_text'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: tokens.subtleMetaText,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          remainingLabel,
-                          key: const Key('player_remaining_text'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: tokens.subtleMetaText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: <Widget>[
-                    IconButton(
-                      key: const Key('player_prev_chapter_button'),
-                      tooltip: l10n.playerPreviousChapter,
-                      onPressed: controller.chapters.isEmpty
-                          ? null
-                          : () {
-                              unawaited(controller.previousChapter());
-                            },
-                      icon: const Icon(Icons.skip_previous_rounded, size: 30),
-                    ),
-                    IconButton(
-                      key: const Key('player_rewind_button'),
-                      tooltip: l10n.playerRewindSeconds(
-                        controller.skipBackwardSeconds,
-                      ),
-                      onPressed: () {
-                        unawaited(controller.rewind());
-                      },
-                      icon: Icon(
-                        controller.skipBackwardSeconds == 30
-                            ? Icons.replay_30_rounded
-                            : Icons.replay_10_rounded,
-                        size: 34,
-                      ),
-                    ),
-                    SizedBox(
-                      width: 68,
-                      height: 68,
-                      child: Tooltip(
-                        message: controller.isPlaying
-                            ? l10n.playerPause
-                            : l10n.playerPlay,
-                        child: FilledButton(
-                          key: const Key('player_play_pause_button'),
-                          style: FilledButton.styleFrom(
-                            shape: const CircleBorder(),
-                            padding: EdgeInsets.zero,
-                          ),
-                          onPressed: () {
-                            unawaited(controller.togglePlayPause());
-                          },
-                          child: controller.isBusy
-                              ? SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: theme.colorScheme.onPrimary,
-                                  ),
-                                )
-                              : Icon(
-                                  controller.isPlaying
-                                      ? Icons.pause_rounded
-                                      : Icons.play_arrow_rounded,
-                                  size: 38,
-                                  semanticLabel: controller.isPlaying
-                                      ? l10n.playerPause
-                                      : l10n.playerPlay,
-                                ),
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('player_forward_button'),
-                      tooltip: l10n.playerForwardSeconds(
-                        controller.skipForwardSeconds,
-                      ),
-                      onPressed: () {
-                        unawaited(controller.forward());
-                      },
-                      icon: Icon(
-                        controller.skipForwardSeconds == 10
-                            ? Icons.forward_10_rounded
-                            : Icons.forward_30_rounded,
-                        size: 34,
-                      ),
-                    ),
-                    IconButton(
-                      key: const Key('player_next_chapter_button'),
-                      tooltip: l10n.playerNextChapter,
-                      onPressed: controller.chapters.isEmpty
-                          ? null
-                          : () {
-                              unawaited(controller.nextChapter());
-                            },
-                      icon: const Icon(Icons.skip_next_rounded, size: 30),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.spaceEvenly,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    _PlayerToolButton(
-                      buttonKey: const Key('player_speed_button'),
-                      icon: Icons.speed_rounded,
-                      label: l10n.playerSpeedLabel(
-                        controller.speed.toStringAsFixed(2),
-                      ),
-                      onPressed: () => _showSpeedSheet(context, controller),
-                    ),
-                    _PlayerToolButton(
-                      buttonKey: const Key('player_sleep_button'),
-                      icon: Icons.bedtime_outlined,
-                      label: sleepTimer.phase == SleepTimerPhase.off
-                          ? l10n.playerSleepTimerLabel
-                          : DurationFormatter.formatTimestamp(
-                              sleepTimer.remaining.inSeconds.toDouble(),
-                            ),
-                      onPressed: () =>
-                          _showSleepTimerSheet(context, controller),
-                    ),
-                    _PlayerToolButton(
-                      buttonKey: const Key('player_chapters_button'),
-                      icon: Icons.format_list_bulleted_rounded,
-                      label: l10n.playerChaptersLabel,
-                      onPressed: () => _showChaptersSheet(context, controller),
-                    ),
-                    _PlayerToolButton(
-                      buttonKey: const Key('player_bookmarks_button'),
-                      icon: Icons.bookmark_outline_rounded,
-                      label: l10n.playerBookmarksLabel,
-                      onPressed: () => _showBookmarksSheet(context, controller),
-                    ),
-                    _PlayerToolButton(
-                      buttonKey: const Key('player_history_button'),
-                      icon: Icons.history_rounded,
-                      label: l10n.playerHistoryLabel,
-                      onPressed: () => _showHistorySheet(context, controller),
-                    ),
-                  ],
-                ),
-              ],
+              children: <Widget>[...metadataSection, ...controlsSection],
             ),
           );
         },

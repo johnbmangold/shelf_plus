@@ -8,6 +8,7 @@ import 'package:shelf_plus/core/network/server_connection_controller.dart';
 import 'package:shelf_plus/core/theme/app_theme_mode.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
 import 'package:shelf_plus/core/theme/theme_controller.dart';
+import 'package:shelf_plus/core/widgets/adaptive_layout.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
@@ -213,132 +214,137 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navSettings)),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            _ServerSection(
-              authController: widget.authController,
-              serverConnectionController: widget.serverConnectionController,
-              addServerRoute: widget.addServerRoute,
-              onSignOutTap: () => unawaited(_confirmSignOut(context)),
-              onRemoveServerTap: (target) =>
-                  unawaited(_confirmRemoveServer(context, target)),
-              onSwitchServerTap: (target) =>
-                  unawaited(_switchServer(context, target)),
-            ),
-            Text(l10n.settingsAppearance, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: ListenableBuilder(
-                  listenable: widget.themeController,
-                  builder: (context, _) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          l10n.settingsThemeLabel,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: tokens.subtleMetaText,
+      body: AdaptiveCenteredBody(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _ServerSection(
+                authController: widget.authController,
+                serverConnectionController: widget.serverConnectionController,
+                addServerRoute: widget.addServerRoute,
+                onSignOutTap: () => unawaited(_confirmSignOut(context)),
+                onRemoveServerTap: (target) =>
+                    unawaited(_confirmRemoveServer(context, target)),
+                onSwitchServerTap: (target) =>
+                    unawaited(_switchServer(context, target)),
+              ),
+              Text(l10n.settingsAppearance, style: theme.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ListenableBuilder(
+                    listenable: widget.themeController,
+                    builder: (context, _) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            l10n.settingsThemeLabel,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: tokens.subtleMetaText,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        SizedBox(
-                          width: double.infinity,
-                          child: SegmentedButton<AppThemeMode>(
-                            showSelectedIcon: false,
-                            segments: <ButtonSegment<AppThemeMode>>[
-                              ButtonSegment<AppThemeMode>(
-                                value: AppThemeMode.system,
-                                label: Text(l10n.themeSystem),
-                              ),
-                              ButtonSegment<AppThemeMode>(
-                                value: AppThemeMode.light,
-                                label: Text(l10n.themeLight),
-                              ),
-                              ButtonSegment<AppThemeMode>(
-                                value: AppThemeMode.dark,
-                                label: Text(l10n.themeDark),
-                              ),
-                              ButtonSegment<AppThemeMode>(
-                                value: AppThemeMode.amoled,
-                                label: Text(l10n.themeAmoled),
-                              ),
-                            ],
-                            selected: <AppThemeMode>{
-                              widget.themeController.mode,
-                            },
-                            onSelectionChanged: (selected) {
-                              widget.themeController.setMode(selected.first);
-                            },
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: SegmentedButton<AppThemeMode>(
+                              showSelectedIcon: false,
+                              segments: <ButtonSegment<AppThemeMode>>[
+                                ButtonSegment<AppThemeMode>(
+                                  value: AppThemeMode.system,
+                                  label: Text(l10n.themeSystem),
+                                ),
+                                ButtonSegment<AppThemeMode>(
+                                  value: AppThemeMode.light,
+                                  label: Text(l10n.themeLight),
+                                ),
+                                ButtonSegment<AppThemeMode>(
+                                  value: AppThemeMode.dark,
+                                  label: Text(l10n.themeDark),
+                                ),
+                                ButtonSegment<AppThemeMode>(
+                                  value: AppThemeMode.amoled,
+                                  label: Text(l10n.themeAmoled),
+                                ),
+                              ],
+                              selected: <AppThemeMode>{
+                                widget.themeController.mode,
+                              },
+                              onSelectionChanged: (selected) {
+                                widget.themeController.setMode(selected.first);
+                              },
+                            ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-            if (widget.playbackPreferences != null) ...<Widget>[
+              if (widget.playbackPreferences != null) ...<Widget>[
+                const SizedBox(height: 24),
+                _PlaybackSection(
+                  preferences: widget.playbackPreferences!,
+                  supportsAudioDsp:
+                      widget.supportsAudioDsp ??
+                      (defaultTargetPlatform == TargetPlatform.android ||
+                          defaultTargetPlatform == TargetPlatform.iOS),
+                ),
+              ],
+              if (widget.downloadController != null ||
+                  widget.cacheStorageService != null) ...<Widget>[
+                const SizedBox(height: 24),
+                _StorageSection(
+                  downloadController: widget.downloadController,
+                  playbackPreferences: widget.playbackPreferences,
+                  localLibraryController: widget.localLibraryController,
+                  authController: widget.authController,
+                  cacheStorageService: widget.cacheStorageService,
+                  cacheBytes: _cacheBytes,
+                  clearingCache: _clearingCache,
+                  onClearCache: _clearCache,
+                  formatBytes: _formatBytes,
+                ),
+              ],
               const SizedBox(height: 24),
-              _PlaybackSection(
-                preferences: widget.playbackPreferences!,
-                supportsAudioDsp:
-                    widget.supportsAudioDsp ??
-                    (defaultTargetPlatform == TargetPlatform.android ||
-                        defaultTargetPlatform == TargetPlatform.iOS),
+              Text(
+                l10n.settingsEnvironment,
+                style: theme.textTheme.titleMedium,
               ),
-            ],
-            if (widget.downloadController != null ||
-                widget.cacheStorageService != null) ...<Widget>[
-              const SizedBox(height: 24),
-              _StorageSection(
-                downloadController: widget.downloadController,
-                playbackPreferences: widget.playbackPreferences,
-                localLibraryController: widget.localLibraryController,
-                authController: widget.authController,
-                cacheStorageService: widget.cacheStorageService,
-                cacheBytes: _cacheBytes,
-                clearingCache: _clearingCache,
-                onClearCache: _clearCache,
-                formatBytes: _formatBytes,
-              ),
-            ],
-            const SizedBox(height: 24),
-            Text(l10n.settingsEnvironment, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Card(
-              child: Column(
-                children: <Widget>[
-                  ListTile(
-                    key: const Key('settings_diagnostics_tile'),
-                    leading: const Icon(Icons.article_outlined),
-                    title: Text(l10n.settingsDiagnosticsTitle),
-                    subtitle: Text(l10n.settingsDiagnosticsSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        unawaited(context.push(widget.diagnosticsRoute)),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    title: Text(l10n.settingsFlavorLabel),
-                    trailing: Text(
-                      widget.flavorConfig.flavor.name.toUpperCase(),
-                      style: theme.textTheme.labelLarge,
+              const SizedBox(height: 8),
+              Card(
+                child: Column(
+                  children: <Widget>[
+                    ListTile(
+                      key: const Key('settings_diagnostics_tile'),
+                      leading: const Icon(Icons.article_outlined),
+                      title: Text(l10n.settingsDiagnosticsTitle),
+                      subtitle: Text(l10n.settingsDiagnosticsSubtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          unawaited(context.push(widget.diagnosticsRoute)),
                     ),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    title: Text(l10n.settingsBundleIdLabel),
-                    subtitle: Text(widget.flavorConfig.applicationId),
-                  ),
-                ],
+                    const Divider(),
+                    ListTile(
+                      title: Text(l10n.settingsFlavorLabel),
+                      trailing: Text(
+                        widget.flavorConfig.flavor.name.toUpperCase(),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                    ),
+                    const Divider(),
+                    ListTile(
+                      title: Text(l10n.settingsBundleIdLabel),
+                      subtitle: Text(widget.flavorConfig.applicationId),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

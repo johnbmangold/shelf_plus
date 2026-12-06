@@ -36,6 +36,7 @@ class BookDetailScreen extends StatefulWidget {
     this.onOpenEbook,
     this.enableNetworkImages = true,
     this.autoFetchDetail = true,
+    this.embedded = false,
     super.key,
   });
 
@@ -80,6 +81,9 @@ class BookDetailScreen extends StatefulWidget {
 
   /// Whether expanded chapters should be fetched automatically when missing.
   final bool autoFetchDetail;
+
+  /// Whether this screen is embedded inside a split-pane detail panel.
+  final bool embedded;
 
   @override
   State<BookDetailScreen> createState() => _BookDetailScreenState();
@@ -165,7 +169,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
 
     if (vm == null) {
       return Scaffold(
-        appBar: AppBar(),
+        appBar: AppBar(automaticallyImplyLeading: !widget.embedded),
         body: Center(child: Text(l10n.bookDetailNotFound)),
       );
     }
@@ -181,13 +185,13 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
               final detail = vm.detail;
               if (!vm.hasLoadedInitial) {
                 return Scaffold(
-                  appBar: AppBar(),
+                  appBar: AppBar(automaticallyImplyLeading: !widget.embedded),
                   body: const Center(child: CircularProgressIndicator()),
                 );
               }
               if (detail == null) {
                 return Scaffold(
-                  appBar: AppBar(),
+                  appBar: AppBar(automaticallyImplyLeading: !widget.embedded),
                   body: Center(child: Text(l10n.bookDetailNotFound)),
                 );
               }
@@ -197,6 +201,7 @@ class _BookDetailScreenState extends State<BookDetailScreen> {
                 headers: vm.imageHeaders,
                 enableNetworkImages: widget.enableNetworkImages,
                 isLoadingDetail: vm.isLoadingDetail,
+                embedded: widget.embedded,
                 playerController: widget.playerController,
                 downloadController: widget.downloadController,
                 listeningQueueController: widget.listeningQueueController,
@@ -220,6 +225,7 @@ class _BookDetailView extends StatelessWidget {
     required this.headers,
     required this.enableNetworkImages,
     required this.isLoadingDetail,
+    this.embedded = false,
     this.playerController,
     this.downloadController,
     this.listeningQueueController,
@@ -234,6 +240,7 @@ class _BookDetailView extends StatelessWidget {
   final Map<String, String> headers;
   final bool enableNetworkImages;
   final bool isLoadingDetail;
+  final bool embedded;
   final PlayerController? playerController;
   final DownloadController? downloadController;
   final ListeningQueueController? listeningQueueController;
@@ -312,6 +319,7 @@ class _BookDetailView extends StatelessWidget {
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: !embedded,
           title: Text(book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: <Widget>[
             PopupMenuButton<String>(

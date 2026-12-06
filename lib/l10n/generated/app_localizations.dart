@@ -2089,6 +2089,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Boost +{db} dB · {preset}'**
   String settingsAudioDspActiveSummary(String db, String preset);
+
+  /// Placeholder text in the split-pane detail view before an item is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a book or podcast to view details'**
+  String get librarySelectItemPrompt;
 }
 
 class _AppLocalizationsDelegate

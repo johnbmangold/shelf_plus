@@ -32,6 +32,7 @@ class PodcastDetailScreen extends StatefulWidget {
     required this.onOpenPlayer,
     this.enableNetworkImages = true,
     this.autoFetchDetail = true,
+    this.embedded = false,
     super.key,
   });
 
@@ -67,6 +68,9 @@ class PodcastDetailScreen extends StatefulWidget {
 
   /// Whether to automatically fetch expanded show details on open.
   final bool autoFetchDetail;
+
+  /// Whether this screen is embedded inside a split-pane detail panel.
+  final bool embedded;
 
   @override
   State<PodcastDetailScreen> createState() => _PodcastDetailScreenState();
@@ -210,6 +214,7 @@ class _PodcastDetailScreenState extends State<PodcastDetailScreen> {
 
         return Scaffold(
           appBar: AppBar(
+            automaticallyImplyLeading: !widget.embedded,
             title: Text(show?.title ?? l10n.podcastShowsTab),
             actions: <Widget>[
               IconButton(

@@ -328,5 +328,6 @@
   "playerAudioDspReset": "Restablecer efectos de audio",
   "settingsAudioDspTitle": "Audio y ecualizador",
   "settingsAudioDspOff": "Desactivado",
-  "settingsAudioDspActiveSummary": "Amplificador +{db} dB · {preset}"
+  "settingsAudioDspActiveSummary": "Amplificador +{db} dB · {preset}",
+  "librarySelectItemPrompt": "Selecciona un libro o pódcast para ver los detalles"
 }

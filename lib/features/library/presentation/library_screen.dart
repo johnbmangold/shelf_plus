@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/core/theme/app_theme.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
+import 'package:shelf_plus/core/widgets/adaptive_layout.dart';
 import 'package:shelf_plus/core/widgets/book_cover_image.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
@@ -22,6 +23,7 @@ class LibraryScreen extends StatefulWidget {
     required this.loadImageHeaders,
     required this.bookDetailRouteBuilder,
     this.podcastDetailRouteBuilder,
+    this.detailPaneBuilder,
     this.localLibraryController,
     this.enableNetworkImages = true,
     super.key,
@@ -42,6 +44,10 @@ class LibraryScreen extends StatefulWidget {
   /// Builds the route path for opening a podcast detail page.
   final String Function(String itemId)? podcastDetailRouteBuilder;
 
+  /// Optional builder rendering an inline detail pane on wide screens.
+  final Widget Function(BuildContext context, String itemId, bool isPodcast)?
+  detailPaneBuilder;
+
   /// Optional controller for importing local folders in Local Device Mode.
   final LocalLibraryController? localLibraryController;
 
@@ -56,6 +62,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
   final TextEditingController _searchController = TextEditingController();
   LibraryViewModel? _viewModel;
   String? _boundServerId;
+  String? _selectedItemId;
+  bool _selectedIsPodcast = false;
 
   @override
   void initState() {
@@ -79,6 +87,8 @@ class _LibraryScreenState extends State<LibraryScreen> {
     _viewModel?.dispose();
     _viewModel = null;
     _boundServerId = session?.serverId;
+    _selectedItemId = null;
+    _selectedIsPodcast = false;
 
     if (session != null) {
       _viewModel = LibraryViewModel(
@@ -267,78 +277,134 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
               ],
             ),
-            body: Column(
-              children: <Widget>[
-                if (selectedGroup == null) ...<Widget>[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-                    child: TextField(
-                      key: const Key('library_search_field'),
-                      controller: _searchController,
-                      onChanged: (value) =>
-                          unawaited(vm.updateSearchQuery(value)),
-                      decoration: InputDecoration(
-                        hintText: l10n.librarySearchHint,
-                        prefixIcon: const Icon(Icons.search),
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                        suffixIcon: vm.isSearching
-                            ? IconButton(
-                                key: const Key('library_clear_search_button'),
-                                tooltip: l10n.libraryClearSearchTooltip,
-                                onPressed: () {
-                                  _searchController.clear();
-                                  unawaited(vm.updateSearchQuery(''));
-                                },
-                                icon: const Icon(Icons.clear),
-                              )
-                            : null,
-                      ),
-                    ),
-                  ),
-                  if (!vm.isSearching && !vm.isSelectedLibraryPodcast)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: <Widget>[
-                            for (final entry in <(LibraryBrowseMode, String)>[
-                              (LibraryBrowseMode.books, l10n.libraryTabBooks),
-                              (LibraryBrowseMode.series, l10n.libraryTabSeries),
-                              (
-                                LibraryBrowseMode.authors,
-                                l10n.libraryTabAuthors,
-                              ),
-                              (
-                                LibraryBrowseMode.narrators,
-                                l10n.libraryTabNarrators,
-                              ),
-                              (
-                                LibraryBrowseMode.collections,
-                                l10n.libraryTabCollections,
-                              ),
-                              (
-                                LibraryBrowseMode.playlists,
-                                l10n.libraryTabPlaylists,
-                              ),
-                            ])
-                              Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text(entry.$2),
-                                  selected: vm.browseMode == entry.$1,
-                                  showCheckmark: false,
-                                  onSelected: (_) => vm.setBrowseMode(entry.$1),
-                                ),
-                              ),
-                          ],
+            body: LayoutBuilder(
+              builder: (context, constraints) {
+                final primaryColumn = Column(
+                  children: <Widget>[
+                    if (selectedGroup == null) ...<Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                        child: TextField(
+                          key: const Key('library_search_field'),
+                          controller: _searchController,
+                          onChanged: (value) =>
+                              unawaited(vm.updateSearchQuery(value)),
+                          decoration: InputDecoration(
+                            hintText: l10n.librarySearchHint,
+                            prefixIcon: const Icon(Icons.search),
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                            suffixIcon: vm.isSearching
+                                ? IconButton(
+                                    key: const Key(
+                                      'library_clear_search_button',
+                                    ),
+                                    tooltip: l10n.libraryClearSearchTooltip,
+                                    onPressed: () {
+                                      _searchController.clear();
+                                      unawaited(vm.updateSearchQuery(''));
+                                    },
+                                    icon: const Icon(Icons.clear),
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
+                      if (!vm.isSearching && !vm.isSelectedLibraryPodcast)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: <Widget>[
+                                for (final entry
+                                    in <(LibraryBrowseMode, String)>[
+                                      (
+                                        LibraryBrowseMode.books,
+                                        l10n.libraryTabBooks,
+                                      ),
+                                      (
+                                        LibraryBrowseMode.series,
+                                        l10n.libraryTabSeries,
+                                      ),
+                                      (
+                                        LibraryBrowseMode.authors,
+                                        l10n.libraryTabAuthors,
+                                      ),
+                                      (
+                                        LibraryBrowseMode.narrators,
+                                        l10n.libraryTabNarrators,
+                                      ),
+                                      (
+                                        LibraryBrowseMode.collections,
+                                        l10n.libraryTabCollections,
+                                      ),
+                                      (
+                                        LibraryBrowseMode.playlists,
+                                        l10n.libraryTabPlaylists,
+                                      ),
+                                    ])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: ChoiceChip(
+                                      label: Text(entry.$2),
+                                      selected: vm.browseMode == entry.$1,
+                                      showCheckmark: false,
+                                      onSelected: (_) =>
+                                          vm.setBrowseMode(entry.$1),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                    Expanded(child: _buildBody(context, vm)),
+                  ],
+                );
+
+                final useSplit =
+                    AdaptiveLayout.useSplitPane(context) &&
+                    widget.detailPaneBuilder != null;
+                if (!useSplit) {
+                  return primaryColumn;
+                }
+
+                final primaryWidth = AdaptiveLayout.splitPanePrimaryWidth(
+                  context,
+                  availableWidth: constraints.maxWidth,
+                );
+                final hinge = AdaptiveLayout.verticalHingeBoundsOf(context);
+                final dividerWidth = hinge != null && hinge.width > 1
+                    ? hinge.width
+                    : 1.0;
+
+                return Row(
+                  key: const Key('library_split_pane'),
+                  children: <Widget>[
+                    SizedBox(width: primaryWidth, child: primaryColumn),
+                    if (dividerWidth > 1)
+                      SizedBox(width: dividerWidth)
+                    else
+                      const VerticalDivider(width: 1, thickness: 1),
+                    Expanded(
+                      key: const Key('library_detail_pane'),
+                      child: _selectedItemId != null
+                          ? KeyedSubtree(
+                              key: ValueKey<String>(_selectedItemId!),
+                              child: widget.detailPaneBuilder!(
+                                context,
+                                _selectedItemId!,
+                                _selectedIsPodcast,
+                              ),
+                            )
+                          : _EmptyDetailPane(
+                              message: l10n.librarySelectItemPrompt,
+                            ),
                     ),
-                ],
-                Expanded(child: _buildBody(context, vm)),
-              ],
+                  ],
+                );
+              },
             ),
             floatingActionButton: _buildFab(context, vm),
           ),
@@ -441,6 +507,21 @@ class _LibraryScreenState extends State<LibraryScreen> {
     }
   }
 
+  void _openItem(BuildContext context, String id, {required bool isPodcast}) {
+    if (AdaptiveLayout.useSplitPane(context) &&
+        widget.detailPaneBuilder != null) {
+      setState(() {
+        _selectedItemId = id;
+        _selectedIsPodcast = isPodcast;
+      });
+      return;
+    }
+    final builder = isPodcast
+        ? (widget.podcastDetailRouteBuilder ?? widget.bookDetailRouteBuilder)
+        : widget.bookDetailRouteBuilder;
+    unawaited(context.push(builder(id)));
+  }
+
   Widget _buildBody(BuildContext context, LibraryViewModel vm) {
     final l10n = AppLocalizations.of(context);
     final groupBooks = vm.selectedGroupBooks;
@@ -449,8 +530,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         books: groupBooks,
         viewModel: vm,
         enableNetworkImages: widget.enableNetworkImages,
-        onOpenBook: (id) =>
-            unawaited(context.push(widget.bookDetailRouteBuilder(id))),
+        onOpenBook: (id) => _openItem(context, id, isPodcast: false),
       );
     }
 
@@ -475,11 +555,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           final isPod =
               vm.isSelectedLibraryPodcast ||
               books.any((b) => b.id == id && b.isPodcast);
-          final builder = isPod
-              ? (widget.podcastDetailRouteBuilder ??
-                    widget.bookDetailRouteBuilder)
-              : widget.bookDetailRouteBuilder;
-          unawaited(context.push(builder(id)));
+          _openItem(context, id, isPodcast: isPod);
         },
       );
     }
@@ -908,6 +984,41 @@ class _EmptyMessageCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyDetailPane extends StatelessWidget {
+  const new({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = context.shelfTokens;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              Icons.menu_book_outlined,
+              size: 56,
+              color: tokens.subtleMetaText,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: tokens.subtleMetaText,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
         ),
       ),
     );

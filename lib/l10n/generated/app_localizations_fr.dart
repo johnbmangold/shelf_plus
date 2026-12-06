@@ -1102,4 +1102,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String settingsAudioDspActiveSummary(String db, String preset) {
     return 'Amplification +$db dB · $preset';
   }
+
+  @override
+  String get librarySelectItemPrompt =>
+      'Sélectionnez un livre ou un podcast pour voir les détails';
 }

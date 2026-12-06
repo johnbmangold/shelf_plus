@@ -25,7 +25,7 @@
 | **Phase 8** | v1.2 | Hands-Free & OS Ecosystem Integrations (CarPlay, Android Auto, Widgets, Cast) | `[x]` Done (iOS signing/entitlements in Phase 12) |
 | **Phase 9** | v1.3 | Multi-Server, OIDC/SSO & Power-User Library Features | `[x]` Done |
 | **Phase 10** | v2.0 | Expanded Media Types (Podcasts, E-books) & Standalone Local Mode | `[x]` Done |
-| **Phase 11** | v2.1 | Audio DSP, iOS Feature Parity & Adaptive Form Factors | `[ ]` Planned |
+| **Phase 11** | v2.1 | Audio DSP, iOS Feature Parity & Adaptive Form Factors | `[x]` Done |
 | **Phase 12** | TBD (iOS Release) | iOS Signing, TestFlight & App Store Release | `[ ]` Planned |
 
 ---
@@ -107,10 +107,10 @@
 - [x] **E-Book Companion Reader:** Basic EPUB/PDF reader for ABS libraries that pair e-books with audiobooks.
 - [x] **Local Device Files Mode:** Allow importing and playing local `.m4b` / `.mp3` folders with chapter/progress tracking without requiring an Audiobookshelf server.
 
-### Phase 11 — Audio DSP, iOS Feature Parity & Adaptive Form Factors (`v2.1`)
-- [ ] **iOS Skip Silence Parity:** Implement custom native `AVAudioEngine` silence-detection tap on iOS behind `AudioEngineCapabilities.supportsSkipSilence` (completing the Android/iOS parity item deferred from v1).
-- [ ] **Audio DSP:** Volume boost / loudness normalization and parametric or preset equalizer.
-- [ ] **Adaptive Tablet, Foldable & Desktop Layouts:** Responsive `NavigationRail`, split-pane Library/Book Detail, and landscape/side-by-side Player layouts.
+### Phase 11 — Audio DSP, iOS Feature Parity & Adaptive Form Factors (`v2.1`) `[x]`
+- [x] **iOS Skip Silence Parity:** Implement custom native `AVAudioEngine` silence-detection tap on iOS behind `AudioEngineCapabilities.supportsSkipSilence` (completing the Android/iOS parity item deferred from v1).
+- [x] **Audio DSP:** Volume boost / loudness normalization and parametric or preset equalizer.
+- [x] **Adaptive Tablet, Foldable & Desktop Layouts:** Responsive `NavigationRail`, split-pane Library/Book Detail, and landscape/side-by-side Player layouts.
 
 ### Phase 12 — iOS Signing, TestFlight & App Store Release (`TBD`)
 - [ ] **Apple Developer & Signing Setup:** Configure Apple distribution certificates, provisioning profiles, App Store Connect API keys, and GitHub Actions repository secrets.

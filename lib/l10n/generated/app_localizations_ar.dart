@@ -1094,4 +1094,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String settingsAudioDspActiveSummary(String db, String preset) {
     return 'تعزيز +$db ديسيبل · $preset';
   }
+
+  @override
+  String get librarySelectItemPrompt => 'اختر كتابًا أو بودكاست لعرض التفاصيل';
 }

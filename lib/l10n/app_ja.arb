@@ -328,5 +328,6 @@
   "playerAudioDspReset": "オーディオ効果をリセット",
   "settingsAudioDspTitle": "オーディオとイコライザー",
   "settingsAudioDspOff": "オフ",
-  "settingsAudioDspActiveSummary": "ブースト +{db} dB · {preset}"
+  "settingsAudioDspActiveSummary": "ブースト +{db} dB · {preset}",
+  "librarySelectItemPrompt": "詳細を表示する本またはポッドキャストを選択してください"
 }

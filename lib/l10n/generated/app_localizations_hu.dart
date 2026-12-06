@@ -1097,4 +1097,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String settingsAudioDspActiveSummary(String db, String preset) {
     return 'Kiemelés +$db dB · $preset';
   }
+
+  @override
+  String get librarySelectItemPrompt =>
+      'Válassz egy könyvet vagy podcastot a részletekhez';
 }

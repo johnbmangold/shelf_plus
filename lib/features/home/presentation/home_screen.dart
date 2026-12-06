@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/theme/app_theme.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
+import 'package:shelf_plus/core/widgets/adaptive_layout.dart';
 import 'package:shelf_plus/core/widgets/book_cover_image.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/home/presentation/home_view_model.dart';
@@ -140,19 +141,22 @@ class _HomeScreenState extends State<HomeScreen> {
             onRefresh: vm.refresh,
             child: vm.isEmpty
                 ? _HomeEmptyState(isSyncing: vm.isSyncing)
-                : _HomeContent(
-                    viewModel: vm,
-                    enableNetworkImages: widget.enableNetworkImages,
-                    onOpenBook: (id) {
-                      final isPod = vm.recentlyAddedBooks.any(
-                        (b) => b.id == id && b.isPodcast,
-                      );
-                      final builder = isPod
-                          ? (widget.podcastDetailRouteBuilder ??
-                                widget.bookDetailRouteBuilder)
-                          : widget.bookDetailRouteBuilder;
-                      unawaited(context.push(builder(id)));
-                    },
+                : AdaptiveCenteredBody(
+                    maxWidth: 1080,
+                    child: _HomeContent(
+                      viewModel: vm,
+                      enableNetworkImages: widget.enableNetworkImages,
+                      onOpenBook: (id) {
+                        final isPod = vm.recentlyAddedBooks.any(
+                          (b) => b.id == id && b.isPodcast,
+                        );
+                        final builder = isPod
+                            ? (widget.podcastDetailRouteBuilder ??
+                                  widget.bookDetailRouteBuilder)
+                            : widget.bookDetailRouteBuilder;
+                        unawaited(context.push(builder(id)));
+                      },
+                    ),
                   ),
           ),
         );

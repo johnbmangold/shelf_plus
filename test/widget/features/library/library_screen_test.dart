@@ -75,11 +75,15 @@ void main() {
         await tester.pumpAndSettle();
         check(find.text('Susanna Clarke').evaluate().length).equals(1);
 
+        await tester.ensureVisible(find.text('Collections'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Collections'));
         await tester.pumpAndSettle();
         check(find.text('Favorites').evaluate().length).equals(1);
 
         // Switch back to Books and filter via Sort & Filter sheet.
+        await tester.ensureVisible(find.text('Books'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Books'));
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('library_sort_filter_button')));

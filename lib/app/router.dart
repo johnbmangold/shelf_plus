@@ -233,6 +233,44 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                       dependencies.credentialsStore.loadActiveRequestHeaders,
                   bookDetailRouteBuilder: AppRoutes.bookDetailPath,
                   podcastDetailRouteBuilder: AppRoutes.podcastDetailPath,
+                  detailPaneBuilder: (context, itemId, isPodcast) => isPodcast
+                      ? PodcastDetailScreen(
+                          itemId: itemId,
+                          libraryRepository: dependencies.libraryRepository,
+                          authController: authController,
+                          downloadController: dependencies.downloadController,
+                          playerController: dependencies.playerController,
+                          playbackPreferences: dependencies.playbackPreferences,
+                          loadImageHeaders: dependencies
+                              .credentialsStore
+                              .loadActiveRequestHeaders,
+                          logger: dependencies.logger,
+                          onOpenPlayer: () => context.push(AppRoutes.player),
+                          enableNetworkImages: dependencies.enableNetworkImages,
+                          autoFetchDetail: dependencies.autoSyncOnStart,
+                          embedded: true,
+                        )
+                      : BookDetailScreen(
+                          itemId: itemId,
+                          libraryRepository: dependencies.libraryRepository,
+                          authController: authController,
+                          coverThemeExtractor: dependencies.coverThemeExtractor,
+                          themeController: dependencies.themeController,
+                          loadImageHeaders: dependencies
+                              .credentialsStore
+                              .loadActiveRequestHeaders,
+                          logger: dependencies.logger,
+                          playerController: dependencies.playerController,
+                          downloadController: dependencies.downloadController,
+                          listeningQueueController:
+                              dependencies.listeningQueueController,
+                          onOpenPlayer: () => context.push(AppRoutes.player),
+                          onOpenEbook: () =>
+                              context.push(AppRoutes.ebookReaderPath(itemId)),
+                          enableNetworkImages: dependencies.enableNetworkImages,
+                          autoFetchDetail: dependencies.autoSyncOnStart,
+                          embedded: true,
+                        ),
                   localLibraryController: dependencies.localLibraryController,
                   enableNetworkImages: dependencies.enableNetworkImages,
                 ),

@@ -1072,4 +1072,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String settingsAudioDspActiveSummary(String db, String preset) {
     return '부스트 +$db dB · $preset';
   }
+
+  @override
+  String get librarySelectItemPrompt => '세부 정보를 볼 책이나 팟캐스트를 선택하세요';
 }

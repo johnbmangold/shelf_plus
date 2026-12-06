@@ -328,5 +328,6 @@
   "playerAudioDspReset": "إعادة ضبط مؤثرات الصوت",
   "settingsAudioDspTitle": "الصوت والمعادل",
   "settingsAudioDspOff": "متوقف",
-  "settingsAudioDspActiveSummary": "تعزيز +{db} ديسيبل · {preset}"
+  "settingsAudioDspActiveSummary": "تعزيز +{db} ديسيبل · {preset}",
+  "librarySelectItemPrompt": "اختر كتابًا أو بودكاست لعرض التفاصيل"
 }
