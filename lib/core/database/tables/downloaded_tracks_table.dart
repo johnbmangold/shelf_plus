@@ -8,6 +8,9 @@ class DownloadedTracks extends Table {
   /// Owning library item ID.
   TextColumn get libraryItemId => text()();
 
+  /// Podcast episode ID (`''` for audiobooks).
+  TextColumn get episodeId => text().withDefault(const Constant(''))();
+
   /// Zero-based track index within the audiobook.
   IntColumn get trackIndex => integer()();
 
@@ -42,6 +45,7 @@ class DownloadedTracks extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{
     serverId,
     libraryItemId,
+    episodeId,
     trackIndex,
   };
 }

@@ -402,6 +402,7 @@ class AuthRepositoryImpl implements AuthRepository {
       userType: profile.userType,
       defaultLibraryId: profile.defaultLibraryId,
       customHeaders: headers,
+      isLocal: profile.isLocal,
     );
   }
 

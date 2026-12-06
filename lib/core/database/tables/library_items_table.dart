@@ -71,6 +71,21 @@ class LibraryItems extends Table {
   /// Epoch milliseconds when the item metadata was last updated.
   IntColumn get updatedAtMs => integer().withDefault(const Constant(0))();
 
+  /// Server e-book file `ino` identifier, if a companion e-book is present.
+  TextColumn get ebookIno => text().nullable()();
+
+  /// Companion e-book format (`epub` or `pdf`), if present.
+  TextColumn get ebookFormat => text().nullable()();
+
+  /// Companion e-book file size in bytes, if reported by the server.
+  IntColumn get ebookSizeBytes => integer().nullable()();
+
+  /// Local cached file path for a downloaded companion e-book.
+  TextColumn get ebookLocalPath => text().nullable()();
+
+  /// Local cover image file path for standalone local device items.
+  TextColumn get localCoverPath => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => <Column<Object>>{serverId, id};
 }

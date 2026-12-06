@@ -111,7 +111,11 @@ void main() {
 
       await tester.drag(find.byType(ListView), const Offset(0, 400));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('30d'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('30d')),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('30d'));
       await tester.pumpAndSettle();
 

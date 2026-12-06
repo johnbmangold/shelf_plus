@@ -123,6 +123,21 @@ class $ServerProfilesTable extends ServerProfiles
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isLocalMeta = const VerificationMeta(
+    'isLocal',
+  );
+  @override
+  late final GeneratedColumn<bool> isLocal = GeneratedColumn<bool>(
+    'is_local',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_local" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _lastConnectedAtMeta = const VerificationMeta(
     'lastConnectedAt',
   );
@@ -147,6 +162,7 @@ class $ServerProfilesTable extends ServerProfiles
     defaultLibraryId,
     supportsRefreshTokens,
     isActive,
+    isLocal,
     lastConnectedAt,
   ];
   @override
@@ -240,6 +256,12 @@ class $ServerProfilesTable extends ServerProfiles
         isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
       );
     }
+    if (data.containsKey('is_local')) {
+      context.handle(
+        _isLocalMeta,
+        isLocal.isAcceptableOrUnknown(data['is_local']!, _isLocalMeta),
+      );
+    }
     if (data.containsKey('last_connected_at')) {
       context.handle(
         _lastConnectedAtMeta,
@@ -300,6 +322,10 @@ class $ServerProfilesTable extends ServerProfiles
         DriftSqlType.bool,
         data['${effectivePrefix}is_active'],
       )!,
+      isLocal: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_local'],
+      )!,
       lastConnectedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_connected_at'],
@@ -344,6 +370,9 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
   /// Whether this profile is the currently active server.
   final bool isActive;
 
+  /// Whether this profile represents standalone local device files mode.
+  final bool isLocal;
+
   /// UTC timestamp of the most recent successful connection.
   final DateTime lastConnectedAt;
   const ServerProfile({
@@ -357,6 +386,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     this.defaultLibraryId,
     required this.supportsRefreshTokens,
     required this.isActive,
+    required this.isLocal,
     required this.lastConnectedAt,
   });
   @override
@@ -378,6 +408,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     }
     map['supports_refresh_tokens'] = Variable<bool>(supportsRefreshTokens);
     map['is_active'] = Variable<bool>(isActive);
+    map['is_local'] = Variable<bool>(isLocal);
     map['last_connected_at'] = Variable<DateTime>(lastConnectedAt);
     return map;
   }
@@ -400,6 +431,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
           : Value(defaultLibraryId),
       supportsRefreshTokens: Value(supportsRefreshTokens),
       isActive: Value(isActive),
+      isLocal: Value(isLocal),
       lastConnectedAt: Value(lastConnectedAt),
     );
   }
@@ -422,6 +454,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
         json['supportsRefreshTokens'],
       ),
       isActive: serializer.fromJson<bool>(json['isActive']),
+      isLocal: serializer.fromJson<bool>(json['isLocal']),
       lastConnectedAt: serializer.fromJson<DateTime>(json['lastConnectedAt']),
     );
   }
@@ -439,6 +472,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
       'defaultLibraryId': serializer.toJson<String?>(defaultLibraryId),
       'supportsRefreshTokens': serializer.toJson<bool>(supportsRefreshTokens),
       'isActive': serializer.toJson<bool>(isActive),
+      'isLocal': serializer.toJson<bool>(isLocal),
       'lastConnectedAt': serializer.toJson<DateTime>(lastConnectedAt),
     };
   }
@@ -454,6 +488,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     Value<String?> defaultLibraryId = const Value.absent(),
     bool? supportsRefreshTokens,
     bool? isActive,
+    bool? isLocal,
     DateTime? lastConnectedAt,
   }) => ServerProfile(
     id: id ?? this.id,
@@ -470,6 +505,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
         : this.defaultLibraryId,
     supportsRefreshTokens: supportsRefreshTokens ?? this.supportsRefreshTokens,
     isActive: isActive ?? this.isActive,
+    isLocal: isLocal ?? this.isLocal,
     lastConnectedAt: lastConnectedAt ?? this.lastConnectedAt,
   );
   ServerProfile copyWithCompanion(ServerProfilesCompanion data) {
@@ -492,6 +528,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
           ? data.supportsRefreshTokens.value
           : this.supportsRefreshTokens,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      isLocal: data.isLocal.present ? data.isLocal.value : this.isLocal,
       lastConnectedAt: data.lastConnectedAt.present
           ? data.lastConnectedAt.value
           : this.lastConnectedAt,
@@ -511,6 +548,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
           ..write('defaultLibraryId: $defaultLibraryId, ')
           ..write('supportsRefreshTokens: $supportsRefreshTokens, ')
           ..write('isActive: $isActive, ')
+          ..write('isLocal: $isLocal, ')
           ..write('lastConnectedAt: $lastConnectedAt')
           ..write(')'))
         .toString();
@@ -528,6 +566,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     defaultLibraryId,
     supportsRefreshTokens,
     isActive,
+    isLocal,
     lastConnectedAt,
   );
   @override
@@ -544,6 +583,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
           other.defaultLibraryId == this.defaultLibraryId &&
           other.supportsRefreshTokens == this.supportsRefreshTokens &&
           other.isActive == this.isActive &&
+          other.isLocal == this.isLocal &&
           other.lastConnectedAt == this.lastConnectedAt);
 }
 
@@ -558,6 +598,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
   final Value<String?> defaultLibraryId;
   final Value<bool> supportsRefreshTokens;
   final Value<bool> isActive;
+  final Value<bool> isLocal;
   final Value<DateTime> lastConnectedAt;
   final Value<int> rowid;
   const ServerProfilesCompanion({
@@ -571,6 +612,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     this.defaultLibraryId = const Value.absent(),
     this.supportsRefreshTokens = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.isLocal = const Value.absent(),
     this.lastConnectedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -585,6 +627,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     this.defaultLibraryId = const Value.absent(),
     this.supportsRefreshTokens = const Value.absent(),
     this.isActive = const Value.absent(),
+    this.isLocal = const Value.absent(),
     required DateTime lastConnectedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -604,6 +647,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     Expression<String>? defaultLibraryId,
     Expression<bool>? supportsRefreshTokens,
     Expression<bool>? isActive,
+    Expression<bool>? isLocal,
     Expression<DateTime>? lastConnectedAt,
     Expression<int>? rowid,
   }) {
@@ -619,6 +663,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
       if (supportsRefreshTokens != null)
         'supports_refresh_tokens': supportsRefreshTokens,
       if (isActive != null) 'is_active': isActive,
+      if (isLocal != null) 'is_local': isLocal,
       if (lastConnectedAt != null) 'last_connected_at': lastConnectedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -635,6 +680,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     Value<String?>? defaultLibraryId,
     Value<bool>? supportsRefreshTokens,
     Value<bool>? isActive,
+    Value<bool>? isLocal,
     Value<DateTime>? lastConnectedAt,
     Value<int>? rowid,
   }) {
@@ -650,6 +696,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
       supportsRefreshTokens:
           supportsRefreshTokens ?? this.supportsRefreshTokens,
       isActive: isActive ?? this.isActive,
+      isLocal: isLocal ?? this.isLocal,
       lastConnectedAt: lastConnectedAt ?? this.lastConnectedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -690,6 +737,9 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
     }
+    if (isLocal.present) {
+      map['is_local'] = Variable<bool>(isLocal.value);
+    }
     if (lastConnectedAt.present) {
       map['last_connected_at'] = Variable<DateTime>(lastConnectedAt.value);
     }
@@ -712,6 +762,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
           ..write('defaultLibraryId: $defaultLibraryId, ')
           ..write('supportsRefreshTokens: $supportsRefreshTokens, ')
           ..write('isActive: $isActive, ')
+          ..write('isLocal: $isLocal, ')
           ..write('lastConnectedAt: $lastConnectedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1469,6 +1520,61 @@ class $LibraryItemsTable extends LibraryItems
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _ebookInoMeta = const VerificationMeta(
+    'ebookIno',
+  );
+  @override
+  late final GeneratedColumn<String> ebookIno = GeneratedColumn<String>(
+    'ebook_ino',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ebookFormatMeta = const VerificationMeta(
+    'ebookFormat',
+  );
+  @override
+  late final GeneratedColumn<String> ebookFormat = GeneratedColumn<String>(
+    'ebook_format',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ebookSizeBytesMeta = const VerificationMeta(
+    'ebookSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> ebookSizeBytes = GeneratedColumn<int>(
+    'ebook_size_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ebookLocalPathMeta = const VerificationMeta(
+    'ebookLocalPath',
+  );
+  @override
+  late final GeneratedColumn<String> ebookLocalPath = GeneratedColumn<String>(
+    'ebook_local_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _localCoverPathMeta = const VerificationMeta(
+    'localCoverPath',
+  );
+  @override
+  late final GeneratedColumn<String> localCoverPath = GeneratedColumn<String>(
+    'local_cover_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     serverId,
@@ -1494,6 +1600,11 @@ class $LibraryItemsTable extends LibraryItems
     hasCover,
     addedAtMs,
     updatedAtMs,
+    ebookIno,
+    ebookFormat,
+    ebookSizeBytes,
+    ebookLocalPath,
+    localCoverPath,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1674,6 +1785,48 @@ class $LibraryItemsTable extends LibraryItems
         ),
       );
     }
+    if (data.containsKey('ebook_ino')) {
+      context.handle(
+        _ebookInoMeta,
+        ebookIno.isAcceptableOrUnknown(data['ebook_ino']!, _ebookInoMeta),
+      );
+    }
+    if (data.containsKey('ebook_format')) {
+      context.handle(
+        _ebookFormatMeta,
+        ebookFormat.isAcceptableOrUnknown(
+          data['ebook_format']!,
+          _ebookFormatMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ebook_size_bytes')) {
+      context.handle(
+        _ebookSizeBytesMeta,
+        ebookSizeBytes.isAcceptableOrUnknown(
+          data['ebook_size_bytes']!,
+          _ebookSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ebook_local_path')) {
+      context.handle(
+        _ebookLocalPathMeta,
+        ebookLocalPath.isAcceptableOrUnknown(
+          data['ebook_local_path']!,
+          _ebookLocalPathMeta,
+        ),
+      );
+    }
+    if (data.containsKey('local_cover_path')) {
+      context.handle(
+        _localCoverPathMeta,
+        localCoverPath.isAcceptableOrUnknown(
+          data['local_cover_path']!,
+          _localCoverPathMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1775,6 +1928,26 @@ class $LibraryItemsTable extends LibraryItems
         DriftSqlType.int,
         data['${effectivePrefix}updated_at_ms'],
       )!,
+      ebookIno: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ebook_ino'],
+      ),
+      ebookFormat: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ebook_format'],
+      ),
+      ebookSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ebook_size_bytes'],
+      ),
+      ebookLocalPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ebook_local_path'],
+      ),
+      localCoverPath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}local_cover_path'],
+      ),
     );
   }
 
@@ -1853,6 +2026,21 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
 
   /// Epoch milliseconds when the item metadata was last updated.
   final int updatedAtMs;
+
+  /// Server e-book file `ino` identifier, if a companion e-book is present.
+  final String? ebookIno;
+
+  /// Companion e-book format (`epub` or `pdf`), if present.
+  final String? ebookFormat;
+
+  /// Companion e-book file size in bytes, if reported by the server.
+  final int? ebookSizeBytes;
+
+  /// Local cached file path for a downloaded companion e-book.
+  final String? ebookLocalPath;
+
+  /// Local cover image file path for standalone local device items.
+  final String? localCoverPath;
   const LibraryItem({
     required this.serverId,
     required this.id,
@@ -1877,6 +2065,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     required this.hasCover,
     required this.addedAtMs,
     required this.updatedAtMs,
+    this.ebookIno,
+    this.ebookFormat,
+    this.ebookSizeBytes,
+    this.ebookLocalPath,
+    this.localCoverPath,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1916,6 +2109,21 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     map['has_cover'] = Variable<bool>(hasCover);
     map['added_at_ms'] = Variable<int>(addedAtMs);
     map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    if (!nullToAbsent || ebookIno != null) {
+      map['ebook_ino'] = Variable<String>(ebookIno);
+    }
+    if (!nullToAbsent || ebookFormat != null) {
+      map['ebook_format'] = Variable<String>(ebookFormat);
+    }
+    if (!nullToAbsent || ebookSizeBytes != null) {
+      map['ebook_size_bytes'] = Variable<int>(ebookSizeBytes);
+    }
+    if (!nullToAbsent || ebookLocalPath != null) {
+      map['ebook_local_path'] = Variable<String>(ebookLocalPath);
+    }
+    if (!nullToAbsent || localCoverPath != null) {
+      map['local_cover_path'] = Variable<String>(localCoverPath);
+    }
     return map;
   }
 
@@ -1956,6 +2164,21 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       hasCover: Value(hasCover),
       addedAtMs: Value(addedAtMs),
       updatedAtMs: Value(updatedAtMs),
+      ebookIno: ebookIno == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ebookIno),
+      ebookFormat: ebookFormat == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ebookFormat),
+      ebookSizeBytes: ebookSizeBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ebookSizeBytes),
+      ebookLocalPath: ebookLocalPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ebookLocalPath),
+      localCoverPath: localCoverPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(localCoverPath),
     );
   }
 
@@ -1988,6 +2211,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       hasCover: serializer.fromJson<bool>(json['hasCover']),
       addedAtMs: serializer.fromJson<int>(json['addedAtMs']),
       updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      ebookIno: serializer.fromJson<String?>(json['ebookIno']),
+      ebookFormat: serializer.fromJson<String?>(json['ebookFormat']),
+      ebookSizeBytes: serializer.fromJson<int?>(json['ebookSizeBytes']),
+      ebookLocalPath: serializer.fromJson<String?>(json['ebookLocalPath']),
+      localCoverPath: serializer.fromJson<String?>(json['localCoverPath']),
     );
   }
   @override
@@ -2017,6 +2245,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       'hasCover': serializer.toJson<bool>(hasCover),
       'addedAtMs': serializer.toJson<int>(addedAtMs),
       'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'ebookIno': serializer.toJson<String?>(ebookIno),
+      'ebookFormat': serializer.toJson<String?>(ebookFormat),
+      'ebookSizeBytes': serializer.toJson<int?>(ebookSizeBytes),
+      'ebookLocalPath': serializer.toJson<String?>(ebookLocalPath),
+      'localCoverPath': serializer.toJson<String?>(localCoverPath),
     };
   }
 
@@ -2044,6 +2277,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     bool? hasCover,
     int? addedAtMs,
     int? updatedAtMs,
+    Value<String?> ebookIno = const Value.absent(),
+    Value<String?> ebookFormat = const Value.absent(),
+    Value<int?> ebookSizeBytes = const Value.absent(),
+    Value<String?> ebookLocalPath = const Value.absent(),
+    Value<String?> localCoverPath = const Value.absent(),
   }) => LibraryItem(
     serverId: serverId ?? this.serverId,
     id: id ?? this.id,
@@ -2072,6 +2310,17 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     hasCover: hasCover ?? this.hasCover,
     addedAtMs: addedAtMs ?? this.addedAtMs,
     updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    ebookIno: ebookIno.present ? ebookIno.value : this.ebookIno,
+    ebookFormat: ebookFormat.present ? ebookFormat.value : this.ebookFormat,
+    ebookSizeBytes: ebookSizeBytes.present
+        ? ebookSizeBytes.value
+        : this.ebookSizeBytes,
+    ebookLocalPath: ebookLocalPath.present
+        ? ebookLocalPath.value
+        : this.ebookLocalPath,
+    localCoverPath: localCoverPath.present
+        ? localCoverPath.value
+        : this.localCoverPath,
   );
   LibraryItem copyWithCompanion(LibraryItemsCompanion data) {
     return LibraryItem(
@@ -2120,6 +2369,19 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       updatedAtMs: data.updatedAtMs.present
           ? data.updatedAtMs.value
           : this.updatedAtMs,
+      ebookIno: data.ebookIno.present ? data.ebookIno.value : this.ebookIno,
+      ebookFormat: data.ebookFormat.present
+          ? data.ebookFormat.value
+          : this.ebookFormat,
+      ebookSizeBytes: data.ebookSizeBytes.present
+          ? data.ebookSizeBytes.value
+          : this.ebookSizeBytes,
+      ebookLocalPath: data.ebookLocalPath.present
+          ? data.ebookLocalPath.value
+          : this.ebookLocalPath,
+      localCoverPath: data.localCoverPath.present
+          ? data.localCoverPath.value
+          : this.localCoverPath,
     );
   }
 
@@ -2148,7 +2410,12 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
           ..write('numChapters: $numChapters, ')
           ..write('hasCover: $hasCover, ')
           ..write('addedAtMs: $addedAtMs, ')
-          ..write('updatedAtMs: $updatedAtMs')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('ebookIno: $ebookIno, ')
+          ..write('ebookFormat: $ebookFormat, ')
+          ..write('ebookSizeBytes: $ebookSizeBytes, ')
+          ..write('ebookLocalPath: $ebookLocalPath, ')
+          ..write('localCoverPath: $localCoverPath')
           ..write(')'))
         .toString();
   }
@@ -2178,6 +2445,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     hasCover,
     addedAtMs,
     updatedAtMs,
+    ebookIno,
+    ebookFormat,
+    ebookSizeBytes,
+    ebookLocalPath,
+    localCoverPath,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2205,7 +2477,12 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
           other.numChapters == this.numChapters &&
           other.hasCover == this.hasCover &&
           other.addedAtMs == this.addedAtMs &&
-          other.updatedAtMs == this.updatedAtMs);
+          other.updatedAtMs == this.updatedAtMs &&
+          other.ebookIno == this.ebookIno &&
+          other.ebookFormat == this.ebookFormat &&
+          other.ebookSizeBytes == this.ebookSizeBytes &&
+          other.ebookLocalPath == this.ebookLocalPath &&
+          other.localCoverPath == this.localCoverPath);
 }
 
 class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
@@ -2232,6 +2509,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
   final Value<bool> hasCover;
   final Value<int> addedAtMs;
   final Value<int> updatedAtMs;
+  final Value<String?> ebookIno;
+  final Value<String?> ebookFormat;
+  final Value<int?> ebookSizeBytes;
+  final Value<String?> ebookLocalPath;
+  final Value<String?> localCoverPath;
   final Value<int> rowid;
   const LibraryItemsCompanion({
     this.serverId = const Value.absent(),
@@ -2257,6 +2539,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     this.hasCover = const Value.absent(),
     this.addedAtMs = const Value.absent(),
     this.updatedAtMs = const Value.absent(),
+    this.ebookIno = const Value.absent(),
+    this.ebookFormat = const Value.absent(),
+    this.ebookSizeBytes = const Value.absent(),
+    this.ebookLocalPath = const Value.absent(),
+    this.localCoverPath = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   LibraryItemsCompanion.insert({
@@ -2283,6 +2570,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     this.hasCover = const Value.absent(),
     this.addedAtMs = const Value.absent(),
     this.updatedAtMs = const Value.absent(),
+    this.ebookIno = const Value.absent(),
+    this.ebookFormat = const Value.absent(),
+    this.ebookSizeBytes = const Value.absent(),
+    this.ebookLocalPath = const Value.absent(),
+    this.localCoverPath = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : serverId = Value(serverId),
        id = Value(id),
@@ -2312,6 +2604,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     Expression<bool>? hasCover,
     Expression<int>? addedAtMs,
     Expression<int>? updatedAtMs,
+    Expression<String>? ebookIno,
+    Expression<String>? ebookFormat,
+    Expression<int>? ebookSizeBytes,
+    Expression<String>? ebookLocalPath,
+    Expression<String>? localCoverPath,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2338,6 +2635,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
       if (hasCover != null) 'has_cover': hasCover,
       if (addedAtMs != null) 'added_at_ms': addedAtMs,
       if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (ebookIno != null) 'ebook_ino': ebookIno,
+      if (ebookFormat != null) 'ebook_format': ebookFormat,
+      if (ebookSizeBytes != null) 'ebook_size_bytes': ebookSizeBytes,
+      if (ebookLocalPath != null) 'ebook_local_path': ebookLocalPath,
+      if (localCoverPath != null) 'local_cover_path': localCoverPath,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2366,6 +2668,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     Value<bool>? hasCover,
     Value<int>? addedAtMs,
     Value<int>? updatedAtMs,
+    Value<String?>? ebookIno,
+    Value<String?>? ebookFormat,
+    Value<int?>? ebookSizeBytes,
+    Value<String?>? ebookLocalPath,
+    Value<String?>? localCoverPath,
     Value<int>? rowid,
   }) {
     return LibraryItemsCompanion(
@@ -2392,6 +2699,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
       hasCover: hasCover ?? this.hasCover,
       addedAtMs: addedAtMs ?? this.addedAtMs,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      ebookIno: ebookIno ?? this.ebookIno,
+      ebookFormat: ebookFormat ?? this.ebookFormat,
+      ebookSizeBytes: ebookSizeBytes ?? this.ebookSizeBytes,
+      ebookLocalPath: ebookLocalPath ?? this.ebookLocalPath,
+      localCoverPath: localCoverPath ?? this.localCoverPath,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2468,6 +2780,21 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     if (updatedAtMs.present) {
       map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
     }
+    if (ebookIno.present) {
+      map['ebook_ino'] = Variable<String>(ebookIno.value);
+    }
+    if (ebookFormat.present) {
+      map['ebook_format'] = Variable<String>(ebookFormat.value);
+    }
+    if (ebookSizeBytes.present) {
+      map['ebook_size_bytes'] = Variable<int>(ebookSizeBytes.value);
+    }
+    if (ebookLocalPath.present) {
+      map['ebook_local_path'] = Variable<String>(ebookLocalPath.value);
+    }
+    if (localCoverPath.present) {
+      map['local_cover_path'] = Variable<String>(localCoverPath.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2500,6 +2827,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
           ..write('hasCover: $hasCover, ')
           ..write('addedAtMs: $addedAtMs, ')
           ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('ebookIno: $ebookIno, ')
+          ..write('ebookFormat: $ebookFormat, ')
+          ..write('ebookSizeBytes: $ebookSizeBytes, ')
+          ..write('ebookLocalPath: $ebookLocalPath, ')
+          ..write('localCoverPath: $localCoverPath, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2975,6 +3307,18 @@ class $MediaProgressEntriesTable extends MediaProgressEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _durationSecMeta = const VerificationMeta(
     'durationSec',
   );
@@ -3106,6 +3450,7 @@ class $MediaProgressEntriesTable extends MediaProgressEntries
   List<GeneratedColumn> get $columns => [
     serverId,
     libraryItemId,
+    episodeId,
     durationSec,
     localPositionSec,
     serverPositionSec,
@@ -3147,6 +3492,12 @@ class $MediaProgressEntriesTable extends MediaProgressEntries
       );
     } else if (isInserting) {
       context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
     }
     if (data.containsKey('duration_sec')) {
       context.handle(
@@ -3233,7 +3584,7 @@ class $MediaProgressEntriesTable extends MediaProgressEntries
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId};
+  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId, episodeId};
   @override
   MediaProgressEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -3245,6 +3596,10 @@ class $MediaProgressEntriesTable extends MediaProgressEntries
       libraryItemId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}library_item_id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
       )!,
       durationSec: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
@@ -3303,6 +3658,9 @@ class MediaProgressEntry extends DataClass
   /// Owning library item ID.
   final String libraryItemId;
 
+  /// Podcast episode ID (`''` for audiobooks).
+  final String episodeId;
+
   /// Media duration in seconds.
   final double durationSec;
 
@@ -3335,6 +3693,7 @@ class MediaProgressEntry extends DataClass
   const MediaProgressEntry({
     required this.serverId,
     required this.libraryItemId,
+    required this.episodeId,
     required this.durationSec,
     required this.localPositionSec,
     required this.serverPositionSec,
@@ -3351,6 +3710,7 @@ class MediaProgressEntry extends DataClass
     final map = <String, Expression>{};
     map['server_id'] = Variable<String>(serverId);
     map['library_item_id'] = Variable<String>(libraryItemId);
+    map['episode_id'] = Variable<String>(episodeId);
     map['duration_sec'] = Variable<double>(durationSec);
     map['local_position_sec'] = Variable<double>(localPositionSec);
     map['server_position_sec'] = Variable<double>(serverPositionSec);
@@ -3370,6 +3730,7 @@ class MediaProgressEntry extends DataClass
     return MediaProgressEntriesCompanion(
       serverId: Value(serverId),
       libraryItemId: Value(libraryItemId),
+      episodeId: Value(episodeId),
       durationSec: Value(durationSec),
       localPositionSec: Value(localPositionSec),
       serverPositionSec: Value(serverPositionSec),
@@ -3391,6 +3752,7 @@ class MediaProgressEntry extends DataClass
     return MediaProgressEntry(
       serverId: serializer.fromJson<String>(json['serverId']),
       libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      episodeId: serializer.fromJson<String>(json['episodeId']),
       durationSec: serializer.fromJson<double>(json['durationSec']),
       localPositionSec: serializer.fromJson<double>(json['localPositionSec']),
       serverPositionSec: serializer.fromJson<double>(json['serverPositionSec']),
@@ -3413,6 +3775,7 @@ class MediaProgressEntry extends DataClass
     return <String, dynamic>{
       'serverId': serializer.toJson<String>(serverId),
       'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'episodeId': serializer.toJson<String>(episodeId),
       'durationSec': serializer.toJson<double>(durationSec),
       'localPositionSec': serializer.toJson<double>(localPositionSec),
       'serverPositionSec': serializer.toJson<double>(serverPositionSec),
@@ -3431,6 +3794,7 @@ class MediaProgressEntry extends DataClass
   MediaProgressEntry copyWith({
     String? serverId,
     String? libraryItemId,
+    String? episodeId,
     double? durationSec,
     double? localPositionSec,
     double? serverPositionSec,
@@ -3444,6 +3808,7 @@ class MediaProgressEntry extends DataClass
   }) => MediaProgressEntry(
     serverId: serverId ?? this.serverId,
     libraryItemId: libraryItemId ?? this.libraryItemId,
+    episodeId: episodeId ?? this.episodeId,
     durationSec: durationSec ?? this.durationSec,
     localPositionSec: localPositionSec ?? this.localPositionSec,
     serverPositionSec: serverPositionSec ?? this.serverPositionSec,
@@ -3462,6 +3827,7 @@ class MediaProgressEntry extends DataClass
       libraryItemId: data.libraryItemId.present
           ? data.libraryItemId.value
           : this.libraryItemId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
       durationSec: data.durationSec.present
           ? data.durationSec.value
           : this.durationSec,
@@ -3496,6 +3862,7 @@ class MediaProgressEntry extends DataClass
     return (StringBuffer('MediaProgressEntry(')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('durationSec: $durationSec, ')
           ..write('localPositionSec: $localPositionSec, ')
           ..write('serverPositionSec: $serverPositionSec, ')
@@ -3514,6 +3881,7 @@ class MediaProgressEntry extends DataClass
   int get hashCode => Object.hash(
     serverId,
     libraryItemId,
+    episodeId,
     durationSec,
     localPositionSec,
     serverPositionSec,
@@ -3531,6 +3899,7 @@ class MediaProgressEntry extends DataClass
       (other is MediaProgressEntry &&
           other.serverId == this.serverId &&
           other.libraryItemId == this.libraryItemId &&
+          other.episodeId == this.episodeId &&
           other.durationSec == this.durationSec &&
           other.localPositionSec == this.localPositionSec &&
           other.serverPositionSec == this.serverPositionSec &&
@@ -3547,6 +3916,7 @@ class MediaProgressEntriesCompanion
     extends UpdateCompanion<MediaProgressEntry> {
   final Value<String> serverId;
   final Value<String> libraryItemId;
+  final Value<String> episodeId;
   final Value<double> durationSec;
   final Value<double> localPositionSec;
   final Value<double> serverPositionSec;
@@ -3561,6 +3931,7 @@ class MediaProgressEntriesCompanion
   const MediaProgressEntriesCompanion({
     this.serverId = const Value.absent(),
     this.libraryItemId = const Value.absent(),
+    this.episodeId = const Value.absent(),
     this.durationSec = const Value.absent(),
     this.localPositionSec = const Value.absent(),
     this.serverPositionSec = const Value.absent(),
@@ -3576,6 +3947,7 @@ class MediaProgressEntriesCompanion
   MediaProgressEntriesCompanion.insert({
     required String serverId,
     required String libraryItemId,
+    this.episodeId = const Value.absent(),
     this.durationSec = const Value.absent(),
     this.localPositionSec = const Value.absent(),
     this.serverPositionSec = const Value.absent(),
@@ -3592,6 +3964,7 @@ class MediaProgressEntriesCompanion
   static Insertable<MediaProgressEntry> custom({
     Expression<String>? serverId,
     Expression<String>? libraryItemId,
+    Expression<String>? episodeId,
     Expression<double>? durationSec,
     Expression<double>? localPositionSec,
     Expression<double>? serverPositionSec,
@@ -3607,6 +3980,7 @@ class MediaProgressEntriesCompanion
     return RawValuesInsertable({
       if (serverId != null) 'server_id': serverId,
       if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (episodeId != null) 'episode_id': episodeId,
       if (durationSec != null) 'duration_sec': durationSec,
       if (localPositionSec != null) 'local_position_sec': localPositionSec,
       if (serverPositionSec != null) 'server_position_sec': serverPositionSec,
@@ -3626,6 +4000,7 @@ class MediaProgressEntriesCompanion
   MediaProgressEntriesCompanion copyWith({
     Value<String>? serverId,
     Value<String>? libraryItemId,
+    Value<String>? episodeId,
     Value<double>? durationSec,
     Value<double>? localPositionSec,
     Value<double>? serverPositionSec,
@@ -3641,6 +4016,7 @@ class MediaProgressEntriesCompanion
     return MediaProgressEntriesCompanion(
       serverId: serverId ?? this.serverId,
       libraryItemId: libraryItemId ?? this.libraryItemId,
+      episodeId: episodeId ?? this.episodeId,
       durationSec: durationSec ?? this.durationSec,
       localPositionSec: localPositionSec ?? this.localPositionSec,
       serverPositionSec: serverPositionSec ?? this.serverPositionSec,
@@ -3665,6 +4041,9 @@ class MediaProgressEntriesCompanion
     }
     if (libraryItemId.present) {
       map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
     }
     if (durationSec.present) {
       map['duration_sec'] = Variable<double>(durationSec.value);
@@ -3711,6 +4090,7 @@ class MediaProgressEntriesCompanion
     return (StringBuffer('MediaProgressEntriesCompanion(')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('durationSec: $durationSec, ')
           ..write('localPositionSec: $localPositionSec, ')
           ..write('serverPositionSec: $serverPositionSec, ')
@@ -4684,6 +5064,18 @@ class $PlaybackHistoryEntriesTable extends PlaybackHistoryEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _positionSecMeta = const VerificationMeta(
     'positionSec',
   );
@@ -4720,6 +5112,7 @@ class $PlaybackHistoryEntriesTable extends PlaybackHistoryEntries
     id,
     serverId,
     libraryItemId,
+    episodeId,
     positionSec,
     reason,
     createdAtMs,
@@ -4757,6 +5150,12 @@ class $PlaybackHistoryEntriesTable extends PlaybackHistoryEntries
       );
     } else if (isInserting) {
       context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
     }
     if (data.containsKey('position_sec')) {
       context.handle(
@@ -4809,6 +5208,10 @@ class $PlaybackHistoryEntriesTable extends PlaybackHistoryEntries
         DriftSqlType.string,
         data['${effectivePrefix}library_item_id'],
       )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
+      )!,
       positionSec: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}position_sec'],
@@ -4841,6 +5244,9 @@ class PlaybackHistoryEntry extends DataClass
   /// Owning library item ID.
   final String libraryItemId;
 
+  /// Podcast episode ID (`''` for audiobooks).
+  final String episodeId;
+
   /// Playback position in seconds when the entry was recorded.
   final double positionSec;
 
@@ -4853,6 +5259,7 @@ class PlaybackHistoryEntry extends DataClass
     required this.id,
     required this.serverId,
     required this.libraryItemId,
+    required this.episodeId,
     required this.positionSec,
     required this.reason,
     required this.createdAtMs,
@@ -4863,6 +5270,7 @@ class PlaybackHistoryEntry extends DataClass
     map['id'] = Variable<int>(id);
     map['server_id'] = Variable<String>(serverId);
     map['library_item_id'] = Variable<String>(libraryItemId);
+    map['episode_id'] = Variable<String>(episodeId);
     map['position_sec'] = Variable<double>(positionSec);
     map['reason'] = Variable<String>(reason);
     map['created_at_ms'] = Variable<int>(createdAtMs);
@@ -4874,6 +5282,7 @@ class PlaybackHistoryEntry extends DataClass
       id: Value(id),
       serverId: Value(serverId),
       libraryItemId: Value(libraryItemId),
+      episodeId: Value(episodeId),
       positionSec: Value(positionSec),
       reason: Value(reason),
       createdAtMs: Value(createdAtMs),
@@ -4889,6 +5298,7 @@ class PlaybackHistoryEntry extends DataClass
       id: serializer.fromJson<int>(json['id']),
       serverId: serializer.fromJson<String>(json['serverId']),
       libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      episodeId: serializer.fromJson<String>(json['episodeId']),
       positionSec: serializer.fromJson<double>(json['positionSec']),
       reason: serializer.fromJson<String>(json['reason']),
       createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
@@ -4901,6 +5311,7 @@ class PlaybackHistoryEntry extends DataClass
       'id': serializer.toJson<int>(id),
       'serverId': serializer.toJson<String>(serverId),
       'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'episodeId': serializer.toJson<String>(episodeId),
       'positionSec': serializer.toJson<double>(positionSec),
       'reason': serializer.toJson<String>(reason),
       'createdAtMs': serializer.toJson<int>(createdAtMs),
@@ -4911,6 +5322,7 @@ class PlaybackHistoryEntry extends DataClass
     int? id,
     String? serverId,
     String? libraryItemId,
+    String? episodeId,
     double? positionSec,
     String? reason,
     int? createdAtMs,
@@ -4918,6 +5330,7 @@ class PlaybackHistoryEntry extends DataClass
     id: id ?? this.id,
     serverId: serverId ?? this.serverId,
     libraryItemId: libraryItemId ?? this.libraryItemId,
+    episodeId: episodeId ?? this.episodeId,
     positionSec: positionSec ?? this.positionSec,
     reason: reason ?? this.reason,
     createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -4929,6 +5342,7 @@ class PlaybackHistoryEntry extends DataClass
       libraryItemId: data.libraryItemId.present
           ? data.libraryItemId.value
           : this.libraryItemId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
       positionSec: data.positionSec.present
           ? data.positionSec.value
           : this.positionSec,
@@ -4945,6 +5359,7 @@ class PlaybackHistoryEntry extends DataClass
           ..write('id: $id, ')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('positionSec: $positionSec, ')
           ..write('reason: $reason, ')
           ..write('createdAtMs: $createdAtMs')
@@ -4957,6 +5372,7 @@ class PlaybackHistoryEntry extends DataClass
     id,
     serverId,
     libraryItemId,
+    episodeId,
     positionSec,
     reason,
     createdAtMs,
@@ -4968,6 +5384,7 @@ class PlaybackHistoryEntry extends DataClass
           other.id == this.id &&
           other.serverId == this.serverId &&
           other.libraryItemId == this.libraryItemId &&
+          other.episodeId == this.episodeId &&
           other.positionSec == this.positionSec &&
           other.reason == this.reason &&
           other.createdAtMs == this.createdAtMs);
@@ -4978,6 +5395,7 @@ class PlaybackHistoryEntriesCompanion
   final Value<int> id;
   final Value<String> serverId;
   final Value<String> libraryItemId;
+  final Value<String> episodeId;
   final Value<double> positionSec;
   final Value<String> reason;
   final Value<int> createdAtMs;
@@ -4985,6 +5403,7 @@ class PlaybackHistoryEntriesCompanion
     this.id = const Value.absent(),
     this.serverId = const Value.absent(),
     this.libraryItemId = const Value.absent(),
+    this.episodeId = const Value.absent(),
     this.positionSec = const Value.absent(),
     this.reason = const Value.absent(),
     this.createdAtMs = const Value.absent(),
@@ -4993,6 +5412,7 @@ class PlaybackHistoryEntriesCompanion
     this.id = const Value.absent(),
     required String serverId,
     required String libraryItemId,
+    this.episodeId = const Value.absent(),
     required double positionSec,
     required String reason,
     required int createdAtMs,
@@ -5005,6 +5425,7 @@ class PlaybackHistoryEntriesCompanion
     Expression<int>? id,
     Expression<String>? serverId,
     Expression<String>? libraryItemId,
+    Expression<String>? episodeId,
     Expression<double>? positionSec,
     Expression<String>? reason,
     Expression<int>? createdAtMs,
@@ -5013,6 +5434,7 @@ class PlaybackHistoryEntriesCompanion
       if (id != null) 'id': id,
       if (serverId != null) 'server_id': serverId,
       if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (episodeId != null) 'episode_id': episodeId,
       if (positionSec != null) 'position_sec': positionSec,
       if (reason != null) 'reason': reason,
       if (createdAtMs != null) 'created_at_ms': createdAtMs,
@@ -5023,6 +5445,7 @@ class PlaybackHistoryEntriesCompanion
     Value<int>? id,
     Value<String>? serverId,
     Value<String>? libraryItemId,
+    Value<String>? episodeId,
     Value<double>? positionSec,
     Value<String>? reason,
     Value<int>? createdAtMs,
@@ -5031,6 +5454,7 @@ class PlaybackHistoryEntriesCompanion
       id: id ?? this.id,
       serverId: serverId ?? this.serverId,
       libraryItemId: libraryItemId ?? this.libraryItemId,
+      episodeId: episodeId ?? this.episodeId,
       positionSec: positionSec ?? this.positionSec,
       reason: reason ?? this.reason,
       createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -5048,6 +5472,9 @@ class PlaybackHistoryEntriesCompanion
     }
     if (libraryItemId.present) {
       map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
     }
     if (positionSec.present) {
       map['position_sec'] = Variable<double>(positionSec.value);
@@ -5067,6 +5494,7 @@ class PlaybackHistoryEntriesCompanion
           ..write('id: $id, ')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('positionSec: $positionSec, ')
           ..write('reason: $reason, ')
           ..write('createdAtMs: $createdAtMs')
@@ -5102,6 +5530,18 @@ class $DownloadTasksTable extends DownloadTasks
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
@@ -5197,6 +5637,7 @@ class $DownloadTasksTable extends DownloadTasks
   List<GeneratedColumn> get $columns => [
     serverId,
     libraryItemId,
+    episodeId,
     status,
     bytesDownloaded,
     totalBytes,
@@ -5236,6 +5677,12 @@ class $DownloadTasksTable extends DownloadTasks
       );
     } else if (isInserting) {
       context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
     }
     if (data.containsKey('status')) {
       context.handle(
@@ -5310,7 +5757,7 @@ class $DownloadTasksTable extends DownloadTasks
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId};
+  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId, episodeId};
   @override
   DownloadTask map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -5322,6 +5769,10 @@ class $DownloadTasksTable extends DownloadTasks
       libraryItemId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}library_item_id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
       )!,
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -5371,6 +5822,9 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   /// Owning library item ID.
   final String libraryItemId;
 
+  /// Podcast episode ID (`''` for audiobooks).
+  final String episodeId;
+
   /// Status (`queued`, `downloading`, `paused`, `completed`, `failed`).
   final String status;
 
@@ -5397,6 +5851,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   const DownloadTask({
     required this.serverId,
     required this.libraryItemId,
+    required this.episodeId,
     required this.status,
     required this.bytesDownloaded,
     required this.totalBytes,
@@ -5411,6 +5866,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     final map = <String, Expression>{};
     map['server_id'] = Variable<String>(serverId);
     map['library_item_id'] = Variable<String>(libraryItemId);
+    map['episode_id'] = Variable<String>(episodeId);
     map['status'] = Variable<String>(status);
     map['bytes_downloaded'] = Variable<int>(bytesDownloaded);
     map['total_bytes'] = Variable<int>(totalBytes);
@@ -5428,6 +5884,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     return DownloadTasksCompanion(
       serverId: Value(serverId),
       libraryItemId: Value(libraryItemId),
+      episodeId: Value(episodeId),
       status: Value(status),
       bytesDownloaded: Value(bytesDownloaded),
       totalBytes: Value(totalBytes),
@@ -5449,6 +5906,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     return DownloadTask(
       serverId: serializer.fromJson<String>(json['serverId']),
       libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      episodeId: serializer.fromJson<String>(json['episodeId']),
       status: serializer.fromJson<String>(json['status']),
       bytesDownloaded: serializer.fromJson<int>(json['bytesDownloaded']),
       totalBytes: serializer.fromJson<int>(json['totalBytes']),
@@ -5465,6 +5923,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     return <String, dynamic>{
       'serverId': serializer.toJson<String>(serverId),
       'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'episodeId': serializer.toJson<String>(episodeId),
       'status': serializer.toJson<String>(status),
       'bytesDownloaded': serializer.toJson<int>(bytesDownloaded),
       'totalBytes': serializer.toJson<int>(totalBytes),
@@ -5479,6 +5938,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   DownloadTask copyWith({
     String? serverId,
     String? libraryItemId,
+    String? episodeId,
     String? status,
     int? bytesDownloaded,
     int? totalBytes,
@@ -5490,6 +5950,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   }) => DownloadTask(
     serverId: serverId ?? this.serverId,
     libraryItemId: libraryItemId ?? this.libraryItemId,
+    episodeId: episodeId ?? this.episodeId,
     status: status ?? this.status,
     bytesDownloaded: bytesDownloaded ?? this.bytesDownloaded,
     totalBytes: totalBytes ?? this.totalBytes,
@@ -5505,6 +5966,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
       libraryItemId: data.libraryItemId.present
           ? data.libraryItemId.value
           : this.libraryItemId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
       status: data.status.present ? data.status.value : this.status,
       bytesDownloaded: data.bytesDownloaded.present
           ? data.bytesDownloaded.value
@@ -5535,6 +5997,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
     return (StringBuffer('DownloadTask(')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('status: $status, ')
           ..write('bytesDownloaded: $bytesDownloaded, ')
           ..write('totalBytes: $totalBytes, ')
@@ -5551,6 +6014,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
   int get hashCode => Object.hash(
     serverId,
     libraryItemId,
+    episodeId,
     status,
     bytesDownloaded,
     totalBytes,
@@ -5566,6 +6030,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
       (other is DownloadTask &&
           other.serverId == this.serverId &&
           other.libraryItemId == this.libraryItemId &&
+          other.episodeId == this.episodeId &&
           other.status == this.status &&
           other.bytesDownloaded == this.bytesDownloaded &&
           other.totalBytes == this.totalBytes &&
@@ -5579,6 +6044,7 @@ class DownloadTask extends DataClass implements Insertable<DownloadTask> {
 class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   final Value<String> serverId;
   final Value<String> libraryItemId;
+  final Value<String> episodeId;
   final Value<String> status;
   final Value<int> bytesDownloaded;
   final Value<int> totalBytes;
@@ -5591,6 +6057,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   const DownloadTasksCompanion({
     this.serverId = const Value.absent(),
     this.libraryItemId = const Value.absent(),
+    this.episodeId = const Value.absent(),
     this.status = const Value.absent(),
     this.bytesDownloaded = const Value.absent(),
     this.totalBytes = const Value.absent(),
@@ -5604,6 +6071,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   DownloadTasksCompanion.insert({
     required String serverId,
     required String libraryItemId,
+    this.episodeId = const Value.absent(),
     required String status,
     this.bytesDownloaded = const Value.absent(),
     this.totalBytes = const Value.absent(),
@@ -5621,6 +6089,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   static Insertable<DownloadTask> custom({
     Expression<String>? serverId,
     Expression<String>? libraryItemId,
+    Expression<String>? episodeId,
     Expression<String>? status,
     Expression<int>? bytesDownloaded,
     Expression<int>? totalBytes,
@@ -5634,6 +6103,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
     return RawValuesInsertable({
       if (serverId != null) 'server_id': serverId,
       if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (episodeId != null) 'episode_id': episodeId,
       if (status != null) 'status': status,
       if (bytesDownloaded != null) 'bytes_downloaded': bytesDownloaded,
       if (totalBytes != null) 'total_bytes': totalBytes,
@@ -5649,6 +6119,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
   DownloadTasksCompanion copyWith({
     Value<String>? serverId,
     Value<String>? libraryItemId,
+    Value<String>? episodeId,
     Value<String>? status,
     Value<int>? bytesDownloaded,
     Value<int>? totalBytes,
@@ -5662,6 +6133,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
     return DownloadTasksCompanion(
       serverId: serverId ?? this.serverId,
       libraryItemId: libraryItemId ?? this.libraryItemId,
+      episodeId: episodeId ?? this.episodeId,
       status: status ?? this.status,
       bytesDownloaded: bytesDownloaded ?? this.bytesDownloaded,
       totalBytes: totalBytes ?? this.totalBytes,
@@ -5682,6 +6154,9 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
     }
     if (libraryItemId.present) {
       map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
@@ -5718,6 +6193,7 @@ class DownloadTasksCompanion extends UpdateCompanion<DownloadTask> {
     return (StringBuffer('DownloadTasksCompanion(')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('status: $status, ')
           ..write('bytesDownloaded: $bytesDownloaded, ')
           ..write('totalBytes: $totalBytes, ')
@@ -5759,6 +6235,18 @@ class $DownloadedTracksTable extends DownloadedTracks
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _trackIndexMeta = const VerificationMeta(
     'trackIndex',
@@ -5878,6 +6366,7 @@ class $DownloadedTracksTable extends DownloadedTracks
   List<GeneratedColumn> get $columns => [
     serverId,
     libraryItemId,
+    episodeId,
     trackIndex,
     ino,
     title,
@@ -5919,6 +6408,12 @@ class $DownloadedTracksTable extends DownloadedTracks
       );
     } else if (isInserting) {
       context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
     }
     if (data.containsKey('track_index')) {
       context.handle(
@@ -6006,7 +6501,12 @@ class $DownloadedTracksTable extends DownloadedTracks
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId, trackIndex};
+  Set<GeneratedColumn> get $primaryKey => {
+    serverId,
+    libraryItemId,
+    episodeId,
+    trackIndex,
+  };
   @override
   DownloadedTrack map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -6018,6 +6518,10 @@ class $DownloadedTracksTable extends DownloadedTracks
       libraryItemId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}library_item_id'],
+      )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
       )!,
       trackIndex: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -6075,6 +6579,9 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
   /// Owning library item ID.
   final String libraryItemId;
 
+  /// Podcast episode ID (`''` for audiobooks).
+  final String episodeId;
+
   /// Zero-based track index within the audiobook.
   final int trackIndex;
 
@@ -6107,6 +6614,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
   const DownloadedTrack({
     required this.serverId,
     required this.libraryItemId,
+    required this.episodeId,
     required this.trackIndex,
     required this.ino,
     required this.title,
@@ -6123,6 +6631,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
     final map = <String, Expression>{};
     map['server_id'] = Variable<String>(serverId);
     map['library_item_id'] = Variable<String>(libraryItemId);
+    map['episode_id'] = Variable<String>(episodeId);
     map['track_index'] = Variable<int>(trackIndex);
     map['ino'] = Variable<String>(ino);
     map['title'] = Variable<String>(title);
@@ -6140,6 +6649,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
     return DownloadedTracksCompanion(
       serverId: Value(serverId),
       libraryItemId: Value(libraryItemId),
+      episodeId: Value(episodeId),
       trackIndex: Value(trackIndex),
       ino: Value(ino),
       title: Value(title),
@@ -6161,6 +6671,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
     return DownloadedTrack(
       serverId: serializer.fromJson<String>(json['serverId']),
       libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      episodeId: serializer.fromJson<String>(json['episodeId']),
       trackIndex: serializer.fromJson<int>(json['trackIndex']),
       ino: serializer.fromJson<String>(json['ino']),
       title: serializer.fromJson<String>(json['title']),
@@ -6179,6 +6690,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
     return <String, dynamic>{
       'serverId': serializer.toJson<String>(serverId),
       'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'episodeId': serializer.toJson<String>(episodeId),
       'trackIndex': serializer.toJson<int>(trackIndex),
       'ino': serializer.toJson<String>(ino),
       'title': serializer.toJson<String>(title),
@@ -6195,6 +6707,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
   DownloadedTrack copyWith({
     String? serverId,
     String? libraryItemId,
+    String? episodeId,
     int? trackIndex,
     String? ino,
     String? title,
@@ -6208,6 +6721,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
   }) => DownloadedTrack(
     serverId: serverId ?? this.serverId,
     libraryItemId: libraryItemId ?? this.libraryItemId,
+    episodeId: episodeId ?? this.episodeId,
     trackIndex: trackIndex ?? this.trackIndex,
     ino: ino ?? this.ino,
     title: title ?? this.title,
@@ -6225,6 +6739,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
       libraryItemId: data.libraryItemId.present
           ? data.libraryItemId.value
           : this.libraryItemId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
       trackIndex: data.trackIndex.present
           ? data.trackIndex.value
           : this.trackIndex,
@@ -6257,6 +6772,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
     return (StringBuffer('DownloadedTrack(')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('trackIndex: $trackIndex, ')
           ..write('ino: $ino, ')
           ..write('title: $title, ')
@@ -6275,6 +6791,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
   int get hashCode => Object.hash(
     serverId,
     libraryItemId,
+    episodeId,
     trackIndex,
     ino,
     title,
@@ -6292,6 +6809,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
       (other is DownloadedTrack &&
           other.serverId == this.serverId &&
           other.libraryItemId == this.libraryItemId &&
+          other.episodeId == this.episodeId &&
           other.trackIndex == this.trackIndex &&
           other.ino == this.ino &&
           other.title == this.title &&
@@ -6307,6 +6825,7 @@ class DownloadedTrack extends DataClass implements Insertable<DownloadedTrack> {
 class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
   final Value<String> serverId;
   final Value<String> libraryItemId;
+  final Value<String> episodeId;
   final Value<int> trackIndex;
   final Value<String> ino;
   final Value<String> title;
@@ -6321,6 +6840,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
   const DownloadedTracksCompanion({
     this.serverId = const Value.absent(),
     this.libraryItemId = const Value.absent(),
+    this.episodeId = const Value.absent(),
     this.trackIndex = const Value.absent(),
     this.ino = const Value.absent(),
     this.title = const Value.absent(),
@@ -6336,6 +6856,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
   DownloadedTracksCompanion.insert({
     required String serverId,
     required String libraryItemId,
+    this.episodeId = const Value.absent(),
     required int trackIndex,
     required String ino,
     required String title,
@@ -6357,6 +6878,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
   static Insertable<DownloadedTrack> custom({
     Expression<String>? serverId,
     Expression<String>? libraryItemId,
+    Expression<String>? episodeId,
     Expression<int>? trackIndex,
     Expression<String>? ino,
     Expression<String>? title,
@@ -6372,6 +6894,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
     return RawValuesInsertable({
       if (serverId != null) 'server_id': serverId,
       if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (episodeId != null) 'episode_id': episodeId,
       if (trackIndex != null) 'track_index': trackIndex,
       if (ino != null) 'ino': ino,
       if (title != null) 'title': title,
@@ -6389,6 +6912,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
   DownloadedTracksCompanion copyWith({
     Value<String>? serverId,
     Value<String>? libraryItemId,
+    Value<String>? episodeId,
     Value<int>? trackIndex,
     Value<String>? ino,
     Value<String>? title,
@@ -6404,6 +6928,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
     return DownloadedTracksCompanion(
       serverId: serverId ?? this.serverId,
       libraryItemId: libraryItemId ?? this.libraryItemId,
+      episodeId: episodeId ?? this.episodeId,
       trackIndex: trackIndex ?? this.trackIndex,
       ino: ino ?? this.ino,
       title: title ?? this.title,
@@ -6426,6 +6951,9 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
     }
     if (libraryItemId.present) {
       map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
     }
     if (trackIndex.present) {
       map['track_index'] = Variable<int>(trackIndex.value);
@@ -6468,6 +6996,7 @@ class DownloadedTracksCompanion extends UpdateCompanion<DownloadedTrack> {
     return (StringBuffer('DownloadedTracksCompanion(')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('trackIndex: $trackIndex, ')
           ..write('ino: $ino, ')
           ..write('title: $title, ')
@@ -6524,6 +7053,18 @@ class $PendingSyncMutationsTable extends PendingSyncMutations
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
   );
   static const VerificationMeta _mutationTypeMeta = const VerificationMeta(
     'mutationType',
@@ -6586,6 +7127,7 @@ class $PendingSyncMutationsTable extends PendingSyncMutations
     id,
     serverId,
     libraryItemId,
+    episodeId,
     mutationType,
     payloadJson,
     createdAtMs,
@@ -6625,6 +7167,12 @@ class $PendingSyncMutationsTable extends PendingSyncMutations
       );
     } else if (isInserting) {
       context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
     }
     if (data.containsKey('mutation_type')) {
       context.handle(
@@ -6692,6 +7240,10 @@ class $PendingSyncMutationsTable extends PendingSyncMutations
         DriftSqlType.string,
         data['${effectivePrefix}library_item_id'],
       )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
+      )!,
       mutationType: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}mutation_type'],
@@ -6732,6 +7284,9 @@ class PendingSyncMutation extends DataClass
   /// Owning library item ID.
   final String libraryItemId;
 
+  /// Podcast episode ID (`''` for audiobooks).
+  final String episodeId;
+
   /// Mutation kind (`progress`, `bookmarkCreate`, `bookmarkDelete`).
   final String mutationType;
 
@@ -6750,6 +7305,7 @@ class PendingSyncMutation extends DataClass
     required this.id,
     required this.serverId,
     required this.libraryItemId,
+    required this.episodeId,
     required this.mutationType,
     required this.payloadJson,
     required this.createdAtMs,
@@ -6762,6 +7318,7 @@ class PendingSyncMutation extends DataClass
     map['id'] = Variable<int>(id);
     map['server_id'] = Variable<String>(serverId);
     map['library_item_id'] = Variable<String>(libraryItemId);
+    map['episode_id'] = Variable<String>(episodeId);
     map['mutation_type'] = Variable<String>(mutationType);
     map['payload_json'] = Variable<String>(payloadJson);
     map['created_at_ms'] = Variable<int>(createdAtMs);
@@ -6777,6 +7334,7 @@ class PendingSyncMutation extends DataClass
       id: Value(id),
       serverId: Value(serverId),
       libraryItemId: Value(libraryItemId),
+      episodeId: Value(episodeId),
       mutationType: Value(mutationType),
       payloadJson: Value(payloadJson),
       createdAtMs: Value(createdAtMs),
@@ -6796,6 +7354,7 @@ class PendingSyncMutation extends DataClass
       id: serializer.fromJson<int>(json['id']),
       serverId: serializer.fromJson<String>(json['serverId']),
       libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      episodeId: serializer.fromJson<String>(json['episodeId']),
       mutationType: serializer.fromJson<String>(json['mutationType']),
       payloadJson: serializer.fromJson<String>(json['payloadJson']),
       createdAtMs: serializer.fromJson<int>(json['createdAtMs']),
@@ -6810,6 +7369,7 @@ class PendingSyncMutation extends DataClass
       'id': serializer.toJson<int>(id),
       'serverId': serializer.toJson<String>(serverId),
       'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'episodeId': serializer.toJson<String>(episodeId),
       'mutationType': serializer.toJson<String>(mutationType),
       'payloadJson': serializer.toJson<String>(payloadJson),
       'createdAtMs': serializer.toJson<int>(createdAtMs),
@@ -6822,6 +7382,7 @@ class PendingSyncMutation extends DataClass
     int? id,
     String? serverId,
     String? libraryItemId,
+    String? episodeId,
     String? mutationType,
     String? payloadJson,
     int? createdAtMs,
@@ -6831,6 +7392,7 @@ class PendingSyncMutation extends DataClass
     id: id ?? this.id,
     serverId: serverId ?? this.serverId,
     libraryItemId: libraryItemId ?? this.libraryItemId,
+    episodeId: episodeId ?? this.episodeId,
     mutationType: mutationType ?? this.mutationType,
     payloadJson: payloadJson ?? this.payloadJson,
     createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -6844,6 +7406,7 @@ class PendingSyncMutation extends DataClass
       libraryItemId: data.libraryItemId.present
           ? data.libraryItemId.value
           : this.libraryItemId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
       mutationType: data.mutationType.present
           ? data.mutationType.value
           : this.mutationType,
@@ -6866,6 +7429,7 @@ class PendingSyncMutation extends DataClass
           ..write('id: $id, ')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('mutationType: $mutationType, ')
           ..write('payloadJson: $payloadJson, ')
           ..write('createdAtMs: $createdAtMs, ')
@@ -6880,6 +7444,7 @@ class PendingSyncMutation extends DataClass
     id,
     serverId,
     libraryItemId,
+    episodeId,
     mutationType,
     payloadJson,
     createdAtMs,
@@ -6893,6 +7458,7 @@ class PendingSyncMutation extends DataClass
           other.id == this.id &&
           other.serverId == this.serverId &&
           other.libraryItemId == this.libraryItemId &&
+          other.episodeId == this.episodeId &&
           other.mutationType == this.mutationType &&
           other.payloadJson == this.payloadJson &&
           other.createdAtMs == this.createdAtMs &&
@@ -6905,6 +7471,7 @@ class PendingSyncMutationsCompanion
   final Value<int> id;
   final Value<String> serverId;
   final Value<String> libraryItemId;
+  final Value<String> episodeId;
   final Value<String> mutationType;
   final Value<String> payloadJson;
   final Value<int> createdAtMs;
@@ -6914,6 +7481,7 @@ class PendingSyncMutationsCompanion
     this.id = const Value.absent(),
     this.serverId = const Value.absent(),
     this.libraryItemId = const Value.absent(),
+    this.episodeId = const Value.absent(),
     this.mutationType = const Value.absent(),
     this.payloadJson = const Value.absent(),
     this.createdAtMs = const Value.absent(),
@@ -6924,6 +7492,7 @@ class PendingSyncMutationsCompanion
     this.id = const Value.absent(),
     required String serverId,
     required String libraryItemId,
+    this.episodeId = const Value.absent(),
     required String mutationType,
     required String payloadJson,
     required int createdAtMs,
@@ -6938,6 +7507,7 @@ class PendingSyncMutationsCompanion
     Expression<int>? id,
     Expression<String>? serverId,
     Expression<String>? libraryItemId,
+    Expression<String>? episodeId,
     Expression<String>? mutationType,
     Expression<String>? payloadJson,
     Expression<int>? createdAtMs,
@@ -6948,6 +7518,7 @@ class PendingSyncMutationsCompanion
       if (id != null) 'id': id,
       if (serverId != null) 'server_id': serverId,
       if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (episodeId != null) 'episode_id': episodeId,
       if (mutationType != null) 'mutation_type': mutationType,
       if (payloadJson != null) 'payload_json': payloadJson,
       if (createdAtMs != null) 'created_at_ms': createdAtMs,
@@ -6960,6 +7531,7 @@ class PendingSyncMutationsCompanion
     Value<int>? id,
     Value<String>? serverId,
     Value<String>? libraryItemId,
+    Value<String>? episodeId,
     Value<String>? mutationType,
     Value<String>? payloadJson,
     Value<int>? createdAtMs,
@@ -6970,6 +7542,7 @@ class PendingSyncMutationsCompanion
       id: id ?? this.id,
       serverId: serverId ?? this.serverId,
       libraryItemId: libraryItemId ?? this.libraryItemId,
+      episodeId: episodeId ?? this.episodeId,
       mutationType: mutationType ?? this.mutationType,
       payloadJson: payloadJson ?? this.payloadJson,
       createdAtMs: createdAtMs ?? this.createdAtMs,
@@ -6989,6 +7562,9 @@ class PendingSyncMutationsCompanion
     }
     if (libraryItemId.present) {
       map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
     }
     if (mutationType.present) {
       map['mutation_type'] = Variable<String>(mutationType.value);
@@ -7014,6 +7590,7 @@ class PendingSyncMutationsCompanion
           ..write('id: $id, ')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('mutationType: $mutationType, ')
           ..write('payloadJson: $payloadJson, ')
           ..write('createdAtMs: $createdAtMs, ')
@@ -7276,6 +7853,18 @@ class $ListeningQueueEntriesTable extends ListeningQueueEntries
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _episodeIdMeta = const VerificationMeta(
+    'episodeId',
+  );
+  @override
+  late final GeneratedColumn<String> episodeId = GeneratedColumn<String>(
+    'episode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _sortOrderMeta = const VerificationMeta(
     'sortOrder',
   );
@@ -7303,6 +7892,7 @@ class $ListeningQueueEntriesTable extends ListeningQueueEntries
     id,
     serverId,
     libraryItemId,
+    episodeId,
     sortOrder,
     addedAtMs,
   ];
@@ -7339,6 +7929,12 @@ class $ListeningQueueEntriesTable extends ListeningQueueEntries
       );
     } else if (isInserting) {
       context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('episode_id')) {
+      context.handle(
+        _episodeIdMeta,
+        episodeId.isAcceptableOrUnknown(data['episode_id']!, _episodeIdMeta),
+      );
     }
     if (data.containsKey('sort_order')) {
       context.handle(
@@ -7377,6 +7973,10 @@ class $ListeningQueueEntriesTable extends ListeningQueueEntries
         DriftSqlType.string,
         data['${effectivePrefix}library_item_id'],
       )!,
+      episodeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_id'],
+      )!,
       sortOrder: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
@@ -7405,6 +8005,9 @@ class ListeningQueueEntry extends DataClass
   /// Queued library item ID.
   final String libraryItemId;
 
+  /// Podcast episode ID (`''` for audiobooks).
+  final String episodeId;
+
   /// Zero-based position in the Up Next queue.
   final int sortOrder;
 
@@ -7414,6 +8017,7 @@ class ListeningQueueEntry extends DataClass
     required this.id,
     required this.serverId,
     required this.libraryItemId,
+    required this.episodeId,
     required this.sortOrder,
     required this.addedAtMs,
   });
@@ -7423,6 +8027,7 @@ class ListeningQueueEntry extends DataClass
     map['id'] = Variable<int>(id);
     map['server_id'] = Variable<String>(serverId);
     map['library_item_id'] = Variable<String>(libraryItemId);
+    map['episode_id'] = Variable<String>(episodeId);
     map['sort_order'] = Variable<int>(sortOrder);
     map['added_at_ms'] = Variable<int>(addedAtMs);
     return map;
@@ -7433,6 +8038,7 @@ class ListeningQueueEntry extends DataClass
       id: Value(id),
       serverId: Value(serverId),
       libraryItemId: Value(libraryItemId),
+      episodeId: Value(episodeId),
       sortOrder: Value(sortOrder),
       addedAtMs: Value(addedAtMs),
     );
@@ -7447,6 +8053,7 @@ class ListeningQueueEntry extends DataClass
       id: serializer.fromJson<int>(json['id']),
       serverId: serializer.fromJson<String>(json['serverId']),
       libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      episodeId: serializer.fromJson<String>(json['episodeId']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       addedAtMs: serializer.fromJson<int>(json['addedAtMs']),
     );
@@ -7458,6 +8065,7 @@ class ListeningQueueEntry extends DataClass
       'id': serializer.toJson<int>(id),
       'serverId': serializer.toJson<String>(serverId),
       'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'episodeId': serializer.toJson<String>(episodeId),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'addedAtMs': serializer.toJson<int>(addedAtMs),
     };
@@ -7467,12 +8075,14 @@ class ListeningQueueEntry extends DataClass
     int? id,
     String? serverId,
     String? libraryItemId,
+    String? episodeId,
     int? sortOrder,
     int? addedAtMs,
   }) => ListeningQueueEntry(
     id: id ?? this.id,
     serverId: serverId ?? this.serverId,
     libraryItemId: libraryItemId ?? this.libraryItemId,
+    episodeId: episodeId ?? this.episodeId,
     sortOrder: sortOrder ?? this.sortOrder,
     addedAtMs: addedAtMs ?? this.addedAtMs,
   );
@@ -7483,6 +8093,7 @@ class ListeningQueueEntry extends DataClass
       libraryItemId: data.libraryItemId.present
           ? data.libraryItemId.value
           : this.libraryItemId,
+      episodeId: data.episodeId.present ? data.episodeId.value : this.episodeId,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       addedAtMs: data.addedAtMs.present ? data.addedAtMs.value : this.addedAtMs,
     );
@@ -7494,6 +8105,7 @@ class ListeningQueueEntry extends DataClass
           ..write('id: $id, ')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('addedAtMs: $addedAtMs')
           ..write(')'))
@@ -7502,7 +8114,7 @@ class ListeningQueueEntry extends DataClass
 
   @override
   int get hashCode =>
-      Object.hash(id, serverId, libraryItemId, sortOrder, addedAtMs);
+      Object.hash(id, serverId, libraryItemId, episodeId, sortOrder, addedAtMs);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7510,6 +8122,7 @@ class ListeningQueueEntry extends DataClass
           other.id == this.id &&
           other.serverId == this.serverId &&
           other.libraryItemId == this.libraryItemId &&
+          other.episodeId == this.episodeId &&
           other.sortOrder == this.sortOrder &&
           other.addedAtMs == this.addedAtMs);
 }
@@ -7519,12 +8132,14 @@ class ListeningQueueEntriesCompanion
   final Value<int> id;
   final Value<String> serverId;
   final Value<String> libraryItemId;
+  final Value<String> episodeId;
   final Value<int> sortOrder;
   final Value<int> addedAtMs;
   const ListeningQueueEntriesCompanion({
     this.id = const Value.absent(),
     this.serverId = const Value.absent(),
     this.libraryItemId = const Value.absent(),
+    this.episodeId = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.addedAtMs = const Value.absent(),
   });
@@ -7532,6 +8147,7 @@ class ListeningQueueEntriesCompanion
     this.id = const Value.absent(),
     required String serverId,
     required String libraryItemId,
+    this.episodeId = const Value.absent(),
     required int sortOrder,
     required int addedAtMs,
   }) : serverId = Value(serverId),
@@ -7542,6 +8158,7 @@ class ListeningQueueEntriesCompanion
     Expression<int>? id,
     Expression<String>? serverId,
     Expression<String>? libraryItemId,
+    Expression<String>? episodeId,
     Expression<int>? sortOrder,
     Expression<int>? addedAtMs,
   }) {
@@ -7549,6 +8166,7 @@ class ListeningQueueEntriesCompanion
       if (id != null) 'id': id,
       if (serverId != null) 'server_id': serverId,
       if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (episodeId != null) 'episode_id': episodeId,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (addedAtMs != null) 'added_at_ms': addedAtMs,
     });
@@ -7558,6 +8176,7 @@ class ListeningQueueEntriesCompanion
     Value<int>? id,
     Value<String>? serverId,
     Value<String>? libraryItemId,
+    Value<String>? episodeId,
     Value<int>? sortOrder,
     Value<int>? addedAtMs,
   }) {
@@ -7565,6 +8184,7 @@ class ListeningQueueEntriesCompanion
       id: id ?? this.id,
       serverId: serverId ?? this.serverId,
       libraryItemId: libraryItemId ?? this.libraryItemId,
+      episodeId: episodeId ?? this.episodeId,
       sortOrder: sortOrder ?? this.sortOrder,
       addedAtMs: addedAtMs ?? this.addedAtMs,
     );
@@ -7582,6 +8202,9 @@ class ListeningQueueEntriesCompanion
     if (libraryItemId.present) {
       map['library_item_id'] = Variable<String>(libraryItemId.value);
     }
+    if (episodeId.present) {
+      map['episode_id'] = Variable<String>(episodeId.value);
+    }
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
@@ -7597,6 +8220,7 @@ class ListeningQueueEntriesCompanion
           ..write('id: $id, ')
           ..write('serverId: $serverId, ')
           ..write('libraryItemId: $libraryItemId, ')
+          ..write('episodeId: $episodeId, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('addedAtMs: $addedAtMs')
           ..write(')'))
@@ -8086,6 +8710,2142 @@ class PlaylistsCompanion extends UpdateCompanion<Playlist> {
   }
 }
 
+class $PodcastEpisodesTable extends PodcastEpisodes
+    with TableInfo<$PodcastEpisodesTable, PodcastEpisode> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PodcastEpisodesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _libraryItemIdMeta = const VerificationMeta(
+    'libraryItemId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryItemId = GeneratedColumn<String>(
+    'library_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subtitleMeta = const VerificationMeta(
+    'subtitle',
+  );
+  @override
+  late final GeneratedColumn<String> subtitle = GeneratedColumn<String>(
+    'subtitle',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _seasonMeta = const VerificationMeta('season');
+  @override
+  late final GeneratedColumn<String> season = GeneratedColumn<String>(
+    'season',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _episodeNumberMeta = const VerificationMeta(
+    'episodeNumber',
+  );
+  @override
+  late final GeneratedColumn<String> episodeNumber = GeneratedColumn<String>(
+    'episode_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _publishedAtMsMeta = const VerificationMeta(
+    'publishedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> publishedAtMs = GeneratedColumn<int>(
+    'published_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _addedAtMsMeta = const VerificationMeta(
+    'addedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> addedAtMs = GeneratedColumn<int>(
+    'added_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _durationSecMeta = const VerificationMeta(
+    'durationSec',
+  );
+  @override
+  late final GeneratedColumn<double> durationSec = GeneratedColumn<double>(
+    'duration_sec',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _audioInoMeta = const VerificationMeta(
+    'audioIno',
+  );
+  @override
+  late final GeneratedColumn<String> audioIno = GeneratedColumn<String>(
+    'audio_ino',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _audioFilenameMeta = const VerificationMeta(
+    'audioFilename',
+  );
+  @override
+  late final GeneratedColumn<String> audioFilename = GeneratedColumn<String>(
+    'audio_filename',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _audioMimeTypeMeta = const VerificationMeta(
+    'audioMimeType',
+  );
+  @override
+  late final GeneratedColumn<String> audioMimeType = GeneratedColumn<String>(
+    'audio_mime_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _chaptersJsonMeta = const VerificationMeta(
+    'chaptersJson',
+  );
+  @override
+  late final GeneratedColumn<String> chaptersJson = GeneratedColumn<String>(
+    'chapters_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    serverId,
+    libraryItemId,
+    id,
+    title,
+    subtitle,
+    description,
+    season,
+    episodeNumber,
+    publishedAtMs,
+    addedAtMs,
+    durationSec,
+    sizeBytes,
+    audioIno,
+    audioFilename,
+    audioMimeType,
+    chaptersJson,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'podcast_episodes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PodcastEpisode> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('library_item_id')) {
+      context.handle(
+        _libraryItemIdMeta,
+        libraryItemId.isAcceptableOrUnknown(
+          data['library_item_id']!,
+          _libraryItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('subtitle')) {
+      context.handle(
+        _subtitleMeta,
+        subtitle.isAcceptableOrUnknown(data['subtitle']!, _subtitleMeta),
+      );
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('season')) {
+      context.handle(
+        _seasonMeta,
+        season.isAcceptableOrUnknown(data['season']!, _seasonMeta),
+      );
+    }
+    if (data.containsKey('episode_number')) {
+      context.handle(
+        _episodeNumberMeta,
+        episodeNumber.isAcceptableOrUnknown(
+          data['episode_number']!,
+          _episodeNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('published_at_ms')) {
+      context.handle(
+        _publishedAtMsMeta,
+        publishedAtMs.isAcceptableOrUnknown(
+          data['published_at_ms']!,
+          _publishedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('added_at_ms')) {
+      context.handle(
+        _addedAtMsMeta,
+        addedAtMs.isAcceptableOrUnknown(data['added_at_ms']!, _addedAtMsMeta),
+      );
+    }
+    if (data.containsKey('duration_sec')) {
+      context.handle(
+        _durationSecMeta,
+        durationSec.isAcceptableOrUnknown(
+          data['duration_sec']!,
+          _durationSecMeta,
+        ),
+      );
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    }
+    if (data.containsKey('audio_ino')) {
+      context.handle(
+        _audioInoMeta,
+        audioIno.isAcceptableOrUnknown(data['audio_ino']!, _audioInoMeta),
+      );
+    }
+    if (data.containsKey('audio_filename')) {
+      context.handle(
+        _audioFilenameMeta,
+        audioFilename.isAcceptableOrUnknown(
+          data['audio_filename']!,
+          _audioFilenameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('audio_mime_type')) {
+      context.handle(
+        _audioMimeTypeMeta,
+        audioMimeType.isAcceptableOrUnknown(
+          data['audio_mime_type']!,
+          _audioMimeTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('chapters_json')) {
+      context.handle(
+        _chaptersJsonMeta,
+        chaptersJson.isAcceptableOrUnknown(
+          data['chapters_json']!,
+          _chaptersJsonMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId, id};
+  @override
+  PodcastEpisode map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PodcastEpisode(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      libraryItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_item_id'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      subtitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle'],
+      ),
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      season: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}season'],
+      ),
+      episodeNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_number'],
+      ),
+      publishedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}published_at_ms'],
+      )!,
+      addedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}added_at_ms'],
+      )!,
+      durationSec: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}duration_sec'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      audioIno: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_ino'],
+      )!,
+      audioFilename: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_filename'],
+      )!,
+      audioMimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_mime_type'],
+      ),
+      chaptersJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chapters_json'],
+      )!,
+    );
+  }
+
+  @override
+  $PodcastEpisodesTable createAlias(String alias) {
+    return $PodcastEpisodesTable(attachedDatabase, alias);
+  }
+}
+
+class PodcastEpisode extends DataClass implements Insertable<PodcastEpisode> {
+  /// Owning server profile ID.
+  final String serverId;
+
+  /// Owning podcast library item ID.
+  final String libraryItemId;
+
+  /// Audiobookshelf episode ID.
+  final String id;
+
+  /// Episode title.
+  final String title;
+
+  /// Optional episode subtitle.
+  final String? subtitle;
+
+  /// Optional episode description/show notes.
+  final String? description;
+
+  /// Optional season identifier.
+  final String? season;
+
+  /// Optional episode number string.
+  final String? episodeNumber;
+
+  /// UTC epoch milliseconds when the episode was published.
+  final int publishedAtMs;
+
+  /// UTC epoch milliseconds when the episode was added to the server.
+  final int addedAtMs;
+
+  /// Audio duration in seconds.
+  final double durationSec;
+
+  /// Audio file size in bytes.
+  final int sizeBytes;
+
+  /// Server audio file `ino` identifier.
+  final String audioIno;
+
+  /// Original audio filename.
+  final String audioFilename;
+
+  /// Optional audio MIME type.
+  final String? audioMimeType;
+
+  /// JSON-encoded chapter list for this episode.
+  final String chaptersJson;
+  const PodcastEpisode({
+    required this.serverId,
+    required this.libraryItemId,
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.description,
+    this.season,
+    this.episodeNumber,
+    required this.publishedAtMs,
+    required this.addedAtMs,
+    required this.durationSec,
+    required this.sizeBytes,
+    required this.audioIno,
+    required this.audioFilename,
+    this.audioMimeType,
+    required this.chaptersJson,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    map['library_item_id'] = Variable<String>(libraryItemId);
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || subtitle != null) {
+      map['subtitle'] = Variable<String>(subtitle);
+    }
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || season != null) {
+      map['season'] = Variable<String>(season);
+    }
+    if (!nullToAbsent || episodeNumber != null) {
+      map['episode_number'] = Variable<String>(episodeNumber);
+    }
+    map['published_at_ms'] = Variable<int>(publishedAtMs);
+    map['added_at_ms'] = Variable<int>(addedAtMs);
+    map['duration_sec'] = Variable<double>(durationSec);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['audio_ino'] = Variable<String>(audioIno);
+    map['audio_filename'] = Variable<String>(audioFilename);
+    if (!nullToAbsent || audioMimeType != null) {
+      map['audio_mime_type'] = Variable<String>(audioMimeType);
+    }
+    map['chapters_json'] = Variable<String>(chaptersJson);
+    return map;
+  }
+
+  PodcastEpisodesCompanion toCompanion(bool nullToAbsent) {
+    return PodcastEpisodesCompanion(
+      serverId: Value(serverId),
+      libraryItemId: Value(libraryItemId),
+      id: Value(id),
+      title: Value(title),
+      subtitle: subtitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subtitle),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      season: season == null && nullToAbsent
+          ? const Value.absent()
+          : Value(season),
+      episodeNumber: episodeNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(episodeNumber),
+      publishedAtMs: Value(publishedAtMs),
+      addedAtMs: Value(addedAtMs),
+      durationSec: Value(durationSec),
+      sizeBytes: Value(sizeBytes),
+      audioIno: Value(audioIno),
+      audioFilename: Value(audioFilename),
+      audioMimeType: audioMimeType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(audioMimeType),
+      chaptersJson: Value(chaptersJson),
+    );
+  }
+
+  factory PodcastEpisode.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PodcastEpisode(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      subtitle: serializer.fromJson<String?>(json['subtitle']),
+      description: serializer.fromJson<String?>(json['description']),
+      season: serializer.fromJson<String?>(json['season']),
+      episodeNumber: serializer.fromJson<String?>(json['episodeNumber']),
+      publishedAtMs: serializer.fromJson<int>(json['publishedAtMs']),
+      addedAtMs: serializer.fromJson<int>(json['addedAtMs']),
+      durationSec: serializer.fromJson<double>(json['durationSec']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      audioIno: serializer.fromJson<String>(json['audioIno']),
+      audioFilename: serializer.fromJson<String>(json['audioFilename']),
+      audioMimeType: serializer.fromJson<String?>(json['audioMimeType']),
+      chaptersJson: serializer.fromJson<String>(json['chaptersJson']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'subtitle': serializer.toJson<String?>(subtitle),
+      'description': serializer.toJson<String?>(description),
+      'season': serializer.toJson<String?>(season),
+      'episodeNumber': serializer.toJson<String?>(episodeNumber),
+      'publishedAtMs': serializer.toJson<int>(publishedAtMs),
+      'addedAtMs': serializer.toJson<int>(addedAtMs),
+      'durationSec': serializer.toJson<double>(durationSec),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'audioIno': serializer.toJson<String>(audioIno),
+      'audioFilename': serializer.toJson<String>(audioFilename),
+      'audioMimeType': serializer.toJson<String?>(audioMimeType),
+      'chaptersJson': serializer.toJson<String>(chaptersJson),
+    };
+  }
+
+  PodcastEpisode copyWith({
+    String? serverId,
+    String? libraryItemId,
+    String? id,
+    String? title,
+    Value<String?> subtitle = const Value.absent(),
+    Value<String?> description = const Value.absent(),
+    Value<String?> season = const Value.absent(),
+    Value<String?> episodeNumber = const Value.absent(),
+    int? publishedAtMs,
+    int? addedAtMs,
+    double? durationSec,
+    int? sizeBytes,
+    String? audioIno,
+    String? audioFilename,
+    Value<String?> audioMimeType = const Value.absent(),
+    String? chaptersJson,
+  }) => PodcastEpisode(
+    serverId: serverId ?? this.serverId,
+    libraryItemId: libraryItemId ?? this.libraryItemId,
+    id: id ?? this.id,
+    title: title ?? this.title,
+    subtitle: subtitle.present ? subtitle.value : this.subtitle,
+    description: description.present ? description.value : this.description,
+    season: season.present ? season.value : this.season,
+    episodeNumber: episodeNumber.present
+        ? episodeNumber.value
+        : this.episodeNumber,
+    publishedAtMs: publishedAtMs ?? this.publishedAtMs,
+    addedAtMs: addedAtMs ?? this.addedAtMs,
+    durationSec: durationSec ?? this.durationSec,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    audioIno: audioIno ?? this.audioIno,
+    audioFilename: audioFilename ?? this.audioFilename,
+    audioMimeType: audioMimeType.present
+        ? audioMimeType.value
+        : this.audioMimeType,
+    chaptersJson: chaptersJson ?? this.chaptersJson,
+  );
+  PodcastEpisode copyWithCompanion(PodcastEpisodesCompanion data) {
+    return PodcastEpisode(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      libraryItemId: data.libraryItemId.present
+          ? data.libraryItemId.value
+          : this.libraryItemId,
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      subtitle: data.subtitle.present ? data.subtitle.value : this.subtitle,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      season: data.season.present ? data.season.value : this.season,
+      episodeNumber: data.episodeNumber.present
+          ? data.episodeNumber.value
+          : this.episodeNumber,
+      publishedAtMs: data.publishedAtMs.present
+          ? data.publishedAtMs.value
+          : this.publishedAtMs,
+      addedAtMs: data.addedAtMs.present ? data.addedAtMs.value : this.addedAtMs,
+      durationSec: data.durationSec.present
+          ? data.durationSec.value
+          : this.durationSec,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      audioIno: data.audioIno.present ? data.audioIno.value : this.audioIno,
+      audioFilename: data.audioFilename.present
+          ? data.audioFilename.value
+          : this.audioFilename,
+      audioMimeType: data.audioMimeType.present
+          ? data.audioMimeType.value
+          : this.audioMimeType,
+      chaptersJson: data.chaptersJson.present
+          ? data.chaptersJson.value
+          : this.chaptersJson,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PodcastEpisode(')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('description: $description, ')
+          ..write('season: $season, ')
+          ..write('episodeNumber: $episodeNumber, ')
+          ..write('publishedAtMs: $publishedAtMs, ')
+          ..write('addedAtMs: $addedAtMs, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('audioIno: $audioIno, ')
+          ..write('audioFilename: $audioFilename, ')
+          ..write('audioMimeType: $audioMimeType, ')
+          ..write('chaptersJson: $chaptersJson')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    serverId,
+    libraryItemId,
+    id,
+    title,
+    subtitle,
+    description,
+    season,
+    episodeNumber,
+    publishedAtMs,
+    addedAtMs,
+    durationSec,
+    sizeBytes,
+    audioIno,
+    audioFilename,
+    audioMimeType,
+    chaptersJson,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PodcastEpisode &&
+          other.serverId == this.serverId &&
+          other.libraryItemId == this.libraryItemId &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.subtitle == this.subtitle &&
+          other.description == this.description &&
+          other.season == this.season &&
+          other.episodeNumber == this.episodeNumber &&
+          other.publishedAtMs == this.publishedAtMs &&
+          other.addedAtMs == this.addedAtMs &&
+          other.durationSec == this.durationSec &&
+          other.sizeBytes == this.sizeBytes &&
+          other.audioIno == this.audioIno &&
+          other.audioFilename == this.audioFilename &&
+          other.audioMimeType == this.audioMimeType &&
+          other.chaptersJson == this.chaptersJson);
+}
+
+class PodcastEpisodesCompanion extends UpdateCompanion<PodcastEpisode> {
+  final Value<String> serverId;
+  final Value<String> libraryItemId;
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String?> subtitle;
+  final Value<String?> description;
+  final Value<String?> season;
+  final Value<String?> episodeNumber;
+  final Value<int> publishedAtMs;
+  final Value<int> addedAtMs;
+  final Value<double> durationSec;
+  final Value<int> sizeBytes;
+  final Value<String> audioIno;
+  final Value<String> audioFilename;
+  final Value<String?> audioMimeType;
+  final Value<String> chaptersJson;
+  final Value<int> rowid;
+  const PodcastEpisodesCompanion({
+    this.serverId = const Value.absent(),
+    this.libraryItemId = const Value.absent(),
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.subtitle = const Value.absent(),
+    this.description = const Value.absent(),
+    this.season = const Value.absent(),
+    this.episodeNumber = const Value.absent(),
+    this.publishedAtMs = const Value.absent(),
+    this.addedAtMs = const Value.absent(),
+    this.durationSec = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.audioIno = const Value.absent(),
+    this.audioFilename = const Value.absent(),
+    this.audioMimeType = const Value.absent(),
+    this.chaptersJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PodcastEpisodesCompanion.insert({
+    required String serverId,
+    required String libraryItemId,
+    required String id,
+    required String title,
+    this.subtitle = const Value.absent(),
+    this.description = const Value.absent(),
+    this.season = const Value.absent(),
+    this.episodeNumber = const Value.absent(),
+    this.publishedAtMs = const Value.absent(),
+    this.addedAtMs = const Value.absent(),
+    this.durationSec = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.audioIno = const Value.absent(),
+    this.audioFilename = const Value.absent(),
+    this.audioMimeType = const Value.absent(),
+    this.chaptersJson = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       libraryItemId = Value(libraryItemId),
+       id = Value(id),
+       title = Value(title);
+  static Insertable<PodcastEpisode> custom({
+    Expression<String>? serverId,
+    Expression<String>? libraryItemId,
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? subtitle,
+    Expression<String>? description,
+    Expression<String>? season,
+    Expression<String>? episodeNumber,
+    Expression<int>? publishedAtMs,
+    Expression<int>? addedAtMs,
+    Expression<double>? durationSec,
+    Expression<int>? sizeBytes,
+    Expression<String>? audioIno,
+    Expression<String>? audioFilename,
+    Expression<String>? audioMimeType,
+    Expression<String>? chaptersJson,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (subtitle != null) 'subtitle': subtitle,
+      if (description != null) 'description': description,
+      if (season != null) 'season': season,
+      if (episodeNumber != null) 'episode_number': episodeNumber,
+      if (publishedAtMs != null) 'published_at_ms': publishedAtMs,
+      if (addedAtMs != null) 'added_at_ms': addedAtMs,
+      if (durationSec != null) 'duration_sec': durationSec,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (audioIno != null) 'audio_ino': audioIno,
+      if (audioFilename != null) 'audio_filename': audioFilename,
+      if (audioMimeType != null) 'audio_mime_type': audioMimeType,
+      if (chaptersJson != null) 'chapters_json': chaptersJson,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PodcastEpisodesCompanion copyWith({
+    Value<String>? serverId,
+    Value<String>? libraryItemId,
+    Value<String>? id,
+    Value<String>? title,
+    Value<String?>? subtitle,
+    Value<String?>? description,
+    Value<String?>? season,
+    Value<String?>? episodeNumber,
+    Value<int>? publishedAtMs,
+    Value<int>? addedAtMs,
+    Value<double>? durationSec,
+    Value<int>? sizeBytes,
+    Value<String>? audioIno,
+    Value<String>? audioFilename,
+    Value<String?>? audioMimeType,
+    Value<String>? chaptersJson,
+    Value<int>? rowid,
+  }) {
+    return PodcastEpisodesCompanion(
+      serverId: serverId ?? this.serverId,
+      libraryItemId: libraryItemId ?? this.libraryItemId,
+      id: id ?? this.id,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      description: description ?? this.description,
+      season: season ?? this.season,
+      episodeNumber: episodeNumber ?? this.episodeNumber,
+      publishedAtMs: publishedAtMs ?? this.publishedAtMs,
+      addedAtMs: addedAtMs ?? this.addedAtMs,
+      durationSec: durationSec ?? this.durationSec,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      audioIno: audioIno ?? this.audioIno,
+      audioFilename: audioFilename ?? this.audioFilename,
+      audioMimeType: audioMimeType ?? this.audioMimeType,
+      chaptersJson: chaptersJson ?? this.chaptersJson,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (libraryItemId.present) {
+      map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (subtitle.present) {
+      map['subtitle'] = Variable<String>(subtitle.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (season.present) {
+      map['season'] = Variable<String>(season.value);
+    }
+    if (episodeNumber.present) {
+      map['episode_number'] = Variable<String>(episodeNumber.value);
+    }
+    if (publishedAtMs.present) {
+      map['published_at_ms'] = Variable<int>(publishedAtMs.value);
+    }
+    if (addedAtMs.present) {
+      map['added_at_ms'] = Variable<int>(addedAtMs.value);
+    }
+    if (durationSec.present) {
+      map['duration_sec'] = Variable<double>(durationSec.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (audioIno.present) {
+      map['audio_ino'] = Variable<String>(audioIno.value);
+    }
+    if (audioFilename.present) {
+      map['audio_filename'] = Variable<String>(audioFilename.value);
+    }
+    if (audioMimeType.present) {
+      map['audio_mime_type'] = Variable<String>(audioMimeType.value);
+    }
+    if (chaptersJson.present) {
+      map['chapters_json'] = Variable<String>(chaptersJson.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PodcastEpisodesCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('description: $description, ')
+          ..write('season: $season, ')
+          ..write('episodeNumber: $episodeNumber, ')
+          ..write('publishedAtMs: $publishedAtMs, ')
+          ..write('addedAtMs: $addedAtMs, ')
+          ..write('durationSec: $durationSec, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('audioIno: $audioIno, ')
+          ..write('audioFilename: $audioFilename, ')
+          ..write('audioMimeType: $audioMimeType, ')
+          ..write('chaptersJson: $chaptersJson, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PodcastSettingsTable extends PodcastSettings
+    with TableInfo<$PodcastSettingsTable, PodcastSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PodcastSettingsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _libraryItemIdMeta = const VerificationMeta(
+    'libraryItemId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryItemId = GeneratedColumn<String>(
+    'library_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _autoDownloadCountMeta = const VerificationMeta(
+    'autoDownloadCount',
+  );
+  @override
+  late final GeneratedColumn<int> autoDownloadCount = GeneratedColumn<int>(
+    'auto_download_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _autoDeletePlayedMeta = const VerificationMeta(
+    'autoDeletePlayed',
+  );
+  @override
+  late final GeneratedColumn<bool> autoDeletePlayed = GeneratedColumn<bool>(
+    'auto_delete_played',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_delete_played" IN (0, 1))',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    serverId,
+    libraryItemId,
+    autoDownloadCount,
+    autoDeletePlayed,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'podcast_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PodcastSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('library_item_id')) {
+      context.handle(
+        _libraryItemIdMeta,
+        libraryItemId.isAcceptableOrUnknown(
+          data['library_item_id']!,
+          _libraryItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('auto_download_count')) {
+      context.handle(
+        _autoDownloadCountMeta,
+        autoDownloadCount.isAcceptableOrUnknown(
+          data['auto_download_count']!,
+          _autoDownloadCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('auto_delete_played')) {
+      context.handle(
+        _autoDeletePlayedMeta,
+        autoDeletePlayed.isAcceptableOrUnknown(
+          data['auto_delete_played']!,
+          _autoDeletePlayedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId};
+  @override
+  PodcastSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PodcastSetting(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      libraryItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_item_id'],
+      )!,
+      autoDownloadCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}auto_download_count'],
+      ),
+      autoDeletePlayed: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_delete_played'],
+      ),
+    );
+  }
+
+  @override
+  $PodcastSettingsTable createAlias(String alias) {
+    return $PodcastSettingsTable(attachedDatabase, alias);
+  }
+}
+
+class PodcastSetting extends DataClass implements Insertable<PodcastSetting> {
+  /// Owning server profile ID.
+  final String serverId;
+
+  /// Owning podcast library item ID.
+  final String libraryItemId;
+
+  /// Optional override for how many latest unplayed episodes to auto-download.
+  final int? autoDownloadCount;
+
+  /// Optional override for deleting downloaded episodes once played.
+  final bool? autoDeletePlayed;
+  const PodcastSetting({
+    required this.serverId,
+    required this.libraryItemId,
+    this.autoDownloadCount,
+    this.autoDeletePlayed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    map['library_item_id'] = Variable<String>(libraryItemId);
+    if (!nullToAbsent || autoDownloadCount != null) {
+      map['auto_download_count'] = Variable<int>(autoDownloadCount);
+    }
+    if (!nullToAbsent || autoDeletePlayed != null) {
+      map['auto_delete_played'] = Variable<bool>(autoDeletePlayed);
+    }
+    return map;
+  }
+
+  PodcastSettingsCompanion toCompanion(bool nullToAbsent) {
+    return PodcastSettingsCompanion(
+      serverId: Value(serverId),
+      libraryItemId: Value(libraryItemId),
+      autoDownloadCount: autoDownloadCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(autoDownloadCount),
+      autoDeletePlayed: autoDeletePlayed == null && nullToAbsent
+          ? const Value.absent()
+          : Value(autoDeletePlayed),
+    );
+  }
+
+  factory PodcastSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PodcastSetting(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      autoDownloadCount: serializer.fromJson<int?>(json['autoDownloadCount']),
+      autoDeletePlayed: serializer.fromJson<bool?>(json['autoDeletePlayed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'autoDownloadCount': serializer.toJson<int?>(autoDownloadCount),
+      'autoDeletePlayed': serializer.toJson<bool?>(autoDeletePlayed),
+    };
+  }
+
+  PodcastSetting copyWith({
+    String? serverId,
+    String? libraryItemId,
+    Value<int?> autoDownloadCount = const Value.absent(),
+    Value<bool?> autoDeletePlayed = const Value.absent(),
+  }) => PodcastSetting(
+    serverId: serverId ?? this.serverId,
+    libraryItemId: libraryItemId ?? this.libraryItemId,
+    autoDownloadCount: autoDownloadCount.present
+        ? autoDownloadCount.value
+        : this.autoDownloadCount,
+    autoDeletePlayed: autoDeletePlayed.present
+        ? autoDeletePlayed.value
+        : this.autoDeletePlayed,
+  );
+  PodcastSetting copyWithCompanion(PodcastSettingsCompanion data) {
+    return PodcastSetting(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      libraryItemId: data.libraryItemId.present
+          ? data.libraryItemId.value
+          : this.libraryItemId,
+      autoDownloadCount: data.autoDownloadCount.present
+          ? data.autoDownloadCount.value
+          : this.autoDownloadCount,
+      autoDeletePlayed: data.autoDeletePlayed.present
+          ? data.autoDeletePlayed.value
+          : this.autoDeletePlayed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PodcastSetting(')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('autoDownloadCount: $autoDownloadCount, ')
+          ..write('autoDeletePlayed: $autoDeletePlayed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(serverId, libraryItemId, autoDownloadCount, autoDeletePlayed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PodcastSetting &&
+          other.serverId == this.serverId &&
+          other.libraryItemId == this.libraryItemId &&
+          other.autoDownloadCount == this.autoDownloadCount &&
+          other.autoDeletePlayed == this.autoDeletePlayed);
+}
+
+class PodcastSettingsCompanion extends UpdateCompanion<PodcastSetting> {
+  final Value<String> serverId;
+  final Value<String> libraryItemId;
+  final Value<int?> autoDownloadCount;
+  final Value<bool?> autoDeletePlayed;
+  final Value<int> rowid;
+  const PodcastSettingsCompanion({
+    this.serverId = const Value.absent(),
+    this.libraryItemId = const Value.absent(),
+    this.autoDownloadCount = const Value.absent(),
+    this.autoDeletePlayed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PodcastSettingsCompanion.insert({
+    required String serverId,
+    required String libraryItemId,
+    this.autoDownloadCount = const Value.absent(),
+    this.autoDeletePlayed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       libraryItemId = Value(libraryItemId);
+  static Insertable<PodcastSetting> custom({
+    Expression<String>? serverId,
+    Expression<String>? libraryItemId,
+    Expression<int>? autoDownloadCount,
+    Expression<bool>? autoDeletePlayed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (autoDownloadCount != null) 'auto_download_count': autoDownloadCount,
+      if (autoDeletePlayed != null) 'auto_delete_played': autoDeletePlayed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PodcastSettingsCompanion copyWith({
+    Value<String>? serverId,
+    Value<String>? libraryItemId,
+    Value<int?>? autoDownloadCount,
+    Value<bool?>? autoDeletePlayed,
+    Value<int>? rowid,
+  }) {
+    return PodcastSettingsCompanion(
+      serverId: serverId ?? this.serverId,
+      libraryItemId: libraryItemId ?? this.libraryItemId,
+      autoDownloadCount: autoDownloadCount ?? this.autoDownloadCount,
+      autoDeletePlayed: autoDeletePlayed ?? this.autoDeletePlayed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (libraryItemId.present) {
+      map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (autoDownloadCount.present) {
+      map['auto_download_count'] = Variable<int>(autoDownloadCount.value);
+    }
+    if (autoDeletePlayed.present) {
+      map['auto_delete_played'] = Variable<bool>(autoDeletePlayed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PodcastSettingsCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('autoDownloadCount: $autoDownloadCount, ')
+          ..write('autoDeletePlayed: $autoDeletePlayed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EbookProgressEntriesTable extends EbookProgressEntries
+    with TableInfo<$EbookProgressEntriesTable, EbookProgressEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EbookProgressEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _libraryItemIdMeta = const VerificationMeta(
+    'libraryItemId',
+  );
+  @override
+  late final GeneratedColumn<String> libraryItemId = GeneratedColumn<String>(
+    'library_item_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ebookLocationMeta = const VerificationMeta(
+    'ebookLocation',
+  );
+  @override
+  late final GeneratedColumn<String> ebookLocation = GeneratedColumn<String>(
+    'ebook_location',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _progressMeta = const VerificationMeta(
+    'progress',
+  );
+  @override
+  late final GeneratedColumn<double> progress = GeneratedColumn<double>(
+    'progress',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMsMeta = const VerificationMeta(
+    'updatedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMs = GeneratedColumn<int>(
+    'updated_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('synced'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    serverId,
+    libraryItemId,
+    ebookLocation,
+    progress,
+    updatedAtMs,
+    syncState,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ebook_progress_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EbookProgressEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('library_item_id')) {
+      context.handle(
+        _libraryItemIdMeta,
+        libraryItemId.isAcceptableOrUnknown(
+          data['library_item_id']!,
+          _libraryItemIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_libraryItemIdMeta);
+    }
+    if (data.containsKey('ebook_location')) {
+      context.handle(
+        _ebookLocationMeta,
+        ebookLocation.isAcceptableOrUnknown(
+          data['ebook_location']!,
+          _ebookLocationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('progress')) {
+      context.handle(
+        _progressMeta,
+        progress.isAcceptableOrUnknown(data['progress']!, _progressMeta),
+      );
+    }
+    if (data.containsKey('updated_at_ms')) {
+      context.handle(
+        _updatedAtMsMeta,
+        updatedAtMs.isAcceptableOrUnknown(
+          data['updated_at_ms']!,
+          _updatedAtMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId, libraryItemId};
+  @override
+  EbookProgressEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EbookProgressEntry(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      libraryItemId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}library_item_id'],
+      )!,
+      ebookLocation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ebook_location'],
+      )!,
+      progress: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}progress'],
+      )!,
+      updatedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_ms'],
+      )!,
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+    );
+  }
+
+  @override
+  $EbookProgressEntriesTable createAlias(String alias) {
+    return $EbookProgressEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class EbookProgressEntry extends DataClass
+    implements Insertable<EbookProgressEntry> {
+  /// Owning server profile ID.
+  final String serverId;
+
+  /// Owning library item ID.
+  final String libraryItemId;
+
+  /// Reader location token (EPUB CFI/chapter offset or PDF page index).
+  final String ebookLocation;
+
+  /// Normalized reading progress in `[0.0, 1.0]`.
+  final double progress;
+
+  /// UTC epoch milliseconds of the latest reading progress update.
+  final int updatedAtMs;
+
+  /// Sync status (`synced` or `pendingPush`).
+  final String syncState;
+  const EbookProgressEntry({
+    required this.serverId,
+    required this.libraryItemId,
+    required this.ebookLocation,
+    required this.progress,
+    required this.updatedAtMs,
+    required this.syncState,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    map['library_item_id'] = Variable<String>(libraryItemId);
+    map['ebook_location'] = Variable<String>(ebookLocation);
+    map['progress'] = Variable<double>(progress);
+    map['updated_at_ms'] = Variable<int>(updatedAtMs);
+    map['sync_state'] = Variable<String>(syncState);
+    return map;
+  }
+
+  EbookProgressEntriesCompanion toCompanion(bool nullToAbsent) {
+    return EbookProgressEntriesCompanion(
+      serverId: Value(serverId),
+      libraryItemId: Value(libraryItemId),
+      ebookLocation: Value(ebookLocation),
+      progress: Value(progress),
+      updatedAtMs: Value(updatedAtMs),
+      syncState: Value(syncState),
+    );
+  }
+
+  factory EbookProgressEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EbookProgressEntry(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      libraryItemId: serializer.fromJson<String>(json['libraryItemId']),
+      ebookLocation: serializer.fromJson<String>(json['ebookLocation']),
+      progress: serializer.fromJson<double>(json['progress']),
+      updatedAtMs: serializer.fromJson<int>(json['updatedAtMs']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'libraryItemId': serializer.toJson<String>(libraryItemId),
+      'ebookLocation': serializer.toJson<String>(ebookLocation),
+      'progress': serializer.toJson<double>(progress),
+      'updatedAtMs': serializer.toJson<int>(updatedAtMs),
+      'syncState': serializer.toJson<String>(syncState),
+    };
+  }
+
+  EbookProgressEntry copyWith({
+    String? serverId,
+    String? libraryItemId,
+    String? ebookLocation,
+    double? progress,
+    int? updatedAtMs,
+    String? syncState,
+  }) => EbookProgressEntry(
+    serverId: serverId ?? this.serverId,
+    libraryItemId: libraryItemId ?? this.libraryItemId,
+    ebookLocation: ebookLocation ?? this.ebookLocation,
+    progress: progress ?? this.progress,
+    updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+    syncState: syncState ?? this.syncState,
+  );
+  EbookProgressEntry copyWithCompanion(EbookProgressEntriesCompanion data) {
+    return EbookProgressEntry(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      libraryItemId: data.libraryItemId.present
+          ? data.libraryItemId.value
+          : this.libraryItemId,
+      ebookLocation: data.ebookLocation.present
+          ? data.ebookLocation.value
+          : this.ebookLocation,
+      progress: data.progress.present ? data.progress.value : this.progress,
+      updatedAtMs: data.updatedAtMs.present
+          ? data.updatedAtMs.value
+          : this.updatedAtMs,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EbookProgressEntry(')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('ebookLocation: $ebookLocation, ')
+          ..write('progress: $progress, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('syncState: $syncState')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    serverId,
+    libraryItemId,
+    ebookLocation,
+    progress,
+    updatedAtMs,
+    syncState,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EbookProgressEntry &&
+          other.serverId == this.serverId &&
+          other.libraryItemId == this.libraryItemId &&
+          other.ebookLocation == this.ebookLocation &&
+          other.progress == this.progress &&
+          other.updatedAtMs == this.updatedAtMs &&
+          other.syncState == this.syncState);
+}
+
+class EbookProgressEntriesCompanion
+    extends UpdateCompanion<EbookProgressEntry> {
+  final Value<String> serverId;
+  final Value<String> libraryItemId;
+  final Value<String> ebookLocation;
+  final Value<double> progress;
+  final Value<int> updatedAtMs;
+  final Value<String> syncState;
+  final Value<int> rowid;
+  const EbookProgressEntriesCompanion({
+    this.serverId = const Value.absent(),
+    this.libraryItemId = const Value.absent(),
+    this.ebookLocation = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EbookProgressEntriesCompanion.insert({
+    required String serverId,
+    required String libraryItemId,
+    this.ebookLocation = const Value.absent(),
+    this.progress = const Value.absent(),
+    this.updatedAtMs = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       libraryItemId = Value(libraryItemId);
+  static Insertable<EbookProgressEntry> custom({
+    Expression<String>? serverId,
+    Expression<String>? libraryItemId,
+    Expression<String>? ebookLocation,
+    Expression<double>? progress,
+    Expression<int>? updatedAtMs,
+    Expression<String>? syncState,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (libraryItemId != null) 'library_item_id': libraryItemId,
+      if (ebookLocation != null) 'ebook_location': ebookLocation,
+      if (progress != null) 'progress': progress,
+      if (updatedAtMs != null) 'updated_at_ms': updatedAtMs,
+      if (syncState != null) 'sync_state': syncState,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EbookProgressEntriesCompanion copyWith({
+    Value<String>? serverId,
+    Value<String>? libraryItemId,
+    Value<String>? ebookLocation,
+    Value<double>? progress,
+    Value<int>? updatedAtMs,
+    Value<String>? syncState,
+    Value<int>? rowid,
+  }) {
+    return EbookProgressEntriesCompanion(
+      serverId: serverId ?? this.serverId,
+      libraryItemId: libraryItemId ?? this.libraryItemId,
+      ebookLocation: ebookLocation ?? this.ebookLocation,
+      progress: progress ?? this.progress,
+      updatedAtMs: updatedAtMs ?? this.updatedAtMs,
+      syncState: syncState ?? this.syncState,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (libraryItemId.present) {
+      map['library_item_id'] = Variable<String>(libraryItemId.value);
+    }
+    if (ebookLocation.present) {
+      map['ebook_location'] = Variable<String>(ebookLocation.value);
+    }
+    if (progress.present) {
+      map['progress'] = Variable<double>(progress.value);
+    }
+    if (updatedAtMs.present) {
+      map['updated_at_ms'] = Variable<int>(updatedAtMs.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EbookProgressEntriesCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('libraryItemId: $libraryItemId, ')
+          ..write('ebookLocation: $ebookLocation, ')
+          ..write('progress: $progress, ')
+          ..write('updatedAtMs: $updatedAtMs, ')
+          ..write('syncState: $syncState, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalImportFoldersTable extends LocalImportFolders
+    with TableInfo<$LocalImportFoldersTable, LocalImportFolder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalImportFoldersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _displayNameMeta = const VerificationMeta(
+    'displayName',
+  );
+  @override
+  late final GeneratedColumn<String> displayName = GeneratedColumn<String>(
+    'display_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookmarkDataMeta = const VerificationMeta(
+    'bookmarkData',
+  );
+  @override
+  late final GeneratedColumn<String> bookmarkData = GeneratedColumn<String>(
+    'bookmark_data',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastScannedAtMsMeta = const VerificationMeta(
+    'lastScannedAtMs',
+  );
+  @override
+  late final GeneratedColumn<int> lastScannedAtMs = GeneratedColumn<int>(
+    'last_scanned_at_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    path,
+    displayName,
+    bookmarkData,
+    lastScannedAtMs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_import_folders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalImportFolder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('display_name')) {
+      context.handle(
+        _displayNameMeta,
+        displayName.isAcceptableOrUnknown(
+          data['display_name']!,
+          _displayNameMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_displayNameMeta);
+    }
+    if (data.containsKey('bookmark_data')) {
+      context.handle(
+        _bookmarkDataMeta,
+        bookmarkData.isAcceptableOrUnknown(
+          data['bookmark_data']!,
+          _bookmarkDataMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_scanned_at_ms')) {
+      context.handle(
+        _lastScannedAtMsMeta,
+        lastScannedAtMs.isAcceptableOrUnknown(
+          data['last_scanned_at_ms']!,
+          _lastScannedAtMsMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalImportFolder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalImportFolder(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      displayName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}display_name'],
+      )!,
+      bookmarkData: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bookmark_data'],
+      ),
+      lastScannedAtMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_scanned_at_ms'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalImportFoldersTable createAlias(String alias) {
+    return $LocalImportFoldersTable(attachedDatabase, alias);
+  }
+}
+
+class LocalImportFolder extends DataClass
+    implements Insertable<LocalImportFolder> {
+  /// Stable UUID identifying this imported folder.
+  final String id;
+
+  /// Absolute directory path (or platform URI) for the folder.
+  final String path;
+
+  /// User-facing folder display name.
+  final String displayName;
+
+  /// Optional platform bookmark data (iOS security-scoped bookmark / SAF URI).
+  final String? bookmarkData;
+
+  /// UTC epoch milliseconds when this folder was last scanned.
+  final int lastScannedAtMs;
+  const LocalImportFolder({
+    required this.id,
+    required this.path,
+    required this.displayName,
+    this.bookmarkData,
+    required this.lastScannedAtMs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['path'] = Variable<String>(path);
+    map['display_name'] = Variable<String>(displayName);
+    if (!nullToAbsent || bookmarkData != null) {
+      map['bookmark_data'] = Variable<String>(bookmarkData);
+    }
+    map['last_scanned_at_ms'] = Variable<int>(lastScannedAtMs);
+    return map;
+  }
+
+  LocalImportFoldersCompanion toCompanion(bool nullToAbsent) {
+    return LocalImportFoldersCompanion(
+      id: Value(id),
+      path: Value(path),
+      displayName: Value(displayName),
+      bookmarkData: bookmarkData == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookmarkData),
+      lastScannedAtMs: Value(lastScannedAtMs),
+    );
+  }
+
+  factory LocalImportFolder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalImportFolder(
+      id: serializer.fromJson<String>(json['id']),
+      path: serializer.fromJson<String>(json['path']),
+      displayName: serializer.fromJson<String>(json['displayName']),
+      bookmarkData: serializer.fromJson<String?>(json['bookmarkData']),
+      lastScannedAtMs: serializer.fromJson<int>(json['lastScannedAtMs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'path': serializer.toJson<String>(path),
+      'displayName': serializer.toJson<String>(displayName),
+      'bookmarkData': serializer.toJson<String?>(bookmarkData),
+      'lastScannedAtMs': serializer.toJson<int>(lastScannedAtMs),
+    };
+  }
+
+  LocalImportFolder copyWith({
+    String? id,
+    String? path,
+    String? displayName,
+    Value<String?> bookmarkData = const Value.absent(),
+    int? lastScannedAtMs,
+  }) => LocalImportFolder(
+    id: id ?? this.id,
+    path: path ?? this.path,
+    displayName: displayName ?? this.displayName,
+    bookmarkData: bookmarkData.present ? bookmarkData.value : this.bookmarkData,
+    lastScannedAtMs: lastScannedAtMs ?? this.lastScannedAtMs,
+  );
+  LocalImportFolder copyWithCompanion(LocalImportFoldersCompanion data) {
+    return LocalImportFolder(
+      id: data.id.present ? data.id.value : this.id,
+      path: data.path.present ? data.path.value : this.path,
+      displayName: data.displayName.present
+          ? data.displayName.value
+          : this.displayName,
+      bookmarkData: data.bookmarkData.present
+          ? data.bookmarkData.value
+          : this.bookmarkData,
+      lastScannedAtMs: data.lastScannedAtMs.present
+          ? data.lastScannedAtMs.value
+          : this.lastScannedAtMs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalImportFolder(')
+          ..write('id: $id, ')
+          ..write('path: $path, ')
+          ..write('displayName: $displayName, ')
+          ..write('bookmarkData: $bookmarkData, ')
+          ..write('lastScannedAtMs: $lastScannedAtMs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, path, displayName, bookmarkData, lastScannedAtMs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalImportFolder &&
+          other.id == this.id &&
+          other.path == this.path &&
+          other.displayName == this.displayName &&
+          other.bookmarkData == this.bookmarkData &&
+          other.lastScannedAtMs == this.lastScannedAtMs);
+}
+
+class LocalImportFoldersCompanion extends UpdateCompanion<LocalImportFolder> {
+  final Value<String> id;
+  final Value<String> path;
+  final Value<String> displayName;
+  final Value<String?> bookmarkData;
+  final Value<int> lastScannedAtMs;
+  final Value<int> rowid;
+  const LocalImportFoldersCompanion({
+    this.id = const Value.absent(),
+    this.path = const Value.absent(),
+    this.displayName = const Value.absent(),
+    this.bookmarkData = const Value.absent(),
+    this.lastScannedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalImportFoldersCompanion.insert({
+    required String id,
+    required String path,
+    required String displayName,
+    this.bookmarkData = const Value.absent(),
+    this.lastScannedAtMs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       path = Value(path),
+       displayName = Value(displayName);
+  static Insertable<LocalImportFolder> custom({
+    Expression<String>? id,
+    Expression<String>? path,
+    Expression<String>? displayName,
+    Expression<String>? bookmarkData,
+    Expression<int>? lastScannedAtMs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (path != null) 'path': path,
+      if (displayName != null) 'display_name': displayName,
+      if (bookmarkData != null) 'bookmark_data': bookmarkData,
+      if (lastScannedAtMs != null) 'last_scanned_at_ms': lastScannedAtMs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalImportFoldersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? path,
+    Value<String>? displayName,
+    Value<String?>? bookmarkData,
+    Value<int>? lastScannedAtMs,
+    Value<int>? rowid,
+  }) {
+    return LocalImportFoldersCompanion(
+      id: id ?? this.id,
+      path: path ?? this.path,
+      displayName: displayName ?? this.displayName,
+      bookmarkData: bookmarkData ?? this.bookmarkData,
+      lastScannedAtMs: lastScannedAtMs ?? this.lastScannedAtMs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (displayName.present) {
+      map['display_name'] = Variable<String>(displayName.value);
+    }
+    if (bookmarkData.present) {
+      map['bookmark_data'] = Variable<String>(bookmarkData.value);
+    }
+    if (lastScannedAtMs.present) {
+      map['last_scanned_at_ms'] = Variable<int>(lastScannedAtMs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalImportFoldersCompanion(')
+          ..write('id: $id, ')
+          ..write('path: $path, ')
+          ..write('displayName: $displayName, ')
+          ..write('bookmarkData: $bookmarkData, ')
+          ..write('lastScannedAtMs: $lastScannedAtMs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8109,6 +10869,16 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ListeningQueueEntriesTable listeningQueueEntries =
       $ListeningQueueEntriesTable(this);
   late final $PlaylistsTable playlists = $PlaylistsTable(this);
+  late final $PodcastEpisodesTable podcastEpisodes = $PodcastEpisodesTable(
+    this,
+  );
+  late final $PodcastSettingsTable podcastSettings = $PodcastSettingsTable(
+    this,
+  );
+  late final $EbookProgressEntriesTable ebookProgressEntries =
+      $EbookProgressEntriesTable(this);
+  late final $LocalImportFoldersTable localImportFolders =
+      $LocalImportFoldersTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8128,6 +10898,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     appPreferences,
     listeningQueueEntries,
     playlists,
+    podcastEpisodes,
+    podcastSettings,
+    ebookProgressEntries,
+    localImportFolders,
   ];
 }
 
@@ -8143,6 +10917,7 @@ typedef $$ServerProfilesTableCreateCompanionBuilder =
       Value<String?> defaultLibraryId,
       Value<bool> supportsRefreshTokens,
       Value<bool> isActive,
+      Value<bool> isLocal,
       required DateTime lastConnectedAt,
       Value<int> rowid,
     });
@@ -8158,6 +10933,7 @@ typedef $$ServerProfilesTableUpdateCompanionBuilder =
       Value<String?> defaultLibraryId,
       Value<bool> supportsRefreshTokens,
       Value<bool> isActive,
+      Value<bool> isLocal,
       Value<DateTime> lastConnectedAt,
       Value<int> rowid,
     });
@@ -8218,6 +10994,11 @@ class $$ServerProfilesTableFilterComposer
 
   ColumnFilters<bool> get isActive => $composableBuilder(
     column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isLocal => $composableBuilder(
+    column: $table.isLocal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8286,6 +11067,11 @@ class $$ServerProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isLocal => $composableBuilder(
+    column: $table.isLocal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get lastConnectedAt => $composableBuilder(
     column: $table.lastConnectedAt,
     builder: (column) => ColumnOrderings(column),
@@ -8339,6 +11125,9 @@ class $$ServerProfilesTableAnnotationComposer
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
 
+  GeneratedColumn<bool> get isLocal =>
+      $composableBuilder(column: $table.isLocal, builder: (column) => column);
+
   GeneratedColumn<DateTime> get lastConnectedAt => $composableBuilder(
     column: $table.lastConnectedAt,
     builder: (column) => column,
@@ -8388,6 +11177,7 @@ class $$ServerProfilesTableTableManager
                 Value<String?> defaultLibraryId = const Value.absent(),
                 Value<bool> supportsRefreshTokens = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<bool> isLocal = const Value.absent(),
                 Value<DateTime> lastConnectedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ServerProfilesCompanion(
@@ -8401,6 +11191,7 @@ class $$ServerProfilesTableTableManager
                 defaultLibraryId: defaultLibraryId,
                 supportsRefreshTokens: supportsRefreshTokens,
                 isActive: isActive,
+                isLocal: isLocal,
                 lastConnectedAt: lastConnectedAt,
                 rowid: rowid,
               ),
@@ -8416,6 +11207,7 @@ class $$ServerProfilesTableTableManager
                 Value<String?> defaultLibraryId = const Value.absent(),
                 Value<bool> supportsRefreshTokens = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
+                Value<bool> isLocal = const Value.absent(),
                 required DateTime lastConnectedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ServerProfilesCompanion.insert(
@@ -8429,6 +11221,7 @@ class $$ServerProfilesTableTableManager
                 defaultLibraryId: defaultLibraryId,
                 supportsRefreshTokens: supportsRefreshTokens,
                 isActive: isActive,
+                isLocal: isLocal,
                 lastConnectedAt: lastConnectedAt,
                 rowid: rowid,
               ),
@@ -8734,6 +11527,11 @@ typedef $$LibraryItemsTableCreateCompanionBuilder =
       Value<bool> hasCover,
       Value<int> addedAtMs,
       Value<int> updatedAtMs,
+      Value<String?> ebookIno,
+      Value<String?> ebookFormat,
+      Value<int?> ebookSizeBytes,
+      Value<String?> ebookLocalPath,
+      Value<String?> localCoverPath,
       Value<int> rowid,
     });
 typedef $$LibraryItemsTableUpdateCompanionBuilder =
@@ -8761,6 +11559,11 @@ typedef $$LibraryItemsTableUpdateCompanionBuilder =
       Value<bool> hasCover,
       Value<int> addedAtMs,
       Value<int> updatedAtMs,
+      Value<String?> ebookIno,
+      Value<String?> ebookFormat,
+      Value<int?> ebookSizeBytes,
+      Value<String?> ebookLocalPath,
+      Value<String?> localCoverPath,
       Value<int> rowid,
     });
 
@@ -8885,6 +11688,31 @@ class $$LibraryItemsTableFilterComposer
 
   ColumnFilters<int> get updatedAtMs => $composableBuilder(
     column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ebookIno => $composableBuilder(
+    column: $table.ebookIno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ebookFormat => $composableBuilder(
+    column: $table.ebookFormat,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ebookSizeBytes => $composableBuilder(
+    column: $table.ebookSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ebookLocalPath => $composableBuilder(
+    column: $table.ebookLocalPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get localCoverPath => $composableBuilder(
+    column: $table.localCoverPath,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -9012,6 +11840,31 @@ class $$LibraryItemsTableOrderingComposer
     column: $table.updatedAtMs,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get ebookIno => $composableBuilder(
+    column: $table.ebookIno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ebookFormat => $composableBuilder(
+    column: $table.ebookFormat,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ebookSizeBytes => $composableBuilder(
+    column: $table.ebookSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ebookLocalPath => $composableBuilder(
+    column: $table.ebookLocalPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get localCoverPath => $composableBuilder(
+    column: $table.localCoverPath,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$LibraryItemsTableAnnotationComposer
@@ -9113,6 +11966,29 @@ class $$LibraryItemsTableAnnotationComposer
     column: $table.updatedAtMs,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get ebookIno =>
+      $composableBuilder(column: $table.ebookIno, builder: (column) => column);
+
+  GeneratedColumn<String> get ebookFormat => $composableBuilder(
+    column: $table.ebookFormat,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get ebookSizeBytes => $composableBuilder(
+    column: $table.ebookSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ebookLocalPath => $composableBuilder(
+    column: $table.ebookLocalPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get localCoverPath => $composableBuilder(
+    column: $table.localCoverPath,
+    builder: (column) => column,
+  );
 }
 
 class $$LibraryItemsTableTableManager
@@ -9169,6 +12045,11 @@ class $$LibraryItemsTableTableManager
                 Value<bool> hasCover = const Value.absent(),
                 Value<int> addedAtMs = const Value.absent(),
                 Value<int> updatedAtMs = const Value.absent(),
+                Value<String?> ebookIno = const Value.absent(),
+                Value<String?> ebookFormat = const Value.absent(),
+                Value<int?> ebookSizeBytes = const Value.absent(),
+                Value<String?> ebookLocalPath = const Value.absent(),
+                Value<String?> localCoverPath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LibraryItemsCompanion(
                 serverId: serverId,
@@ -9194,6 +12075,11 @@ class $$LibraryItemsTableTableManager
                 hasCover: hasCover,
                 addedAtMs: addedAtMs,
                 updatedAtMs: updatedAtMs,
+                ebookIno: ebookIno,
+                ebookFormat: ebookFormat,
+                ebookSizeBytes: ebookSizeBytes,
+                ebookLocalPath: ebookLocalPath,
+                localCoverPath: localCoverPath,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9221,6 +12107,11 @@ class $$LibraryItemsTableTableManager
                 Value<bool> hasCover = const Value.absent(),
                 Value<int> addedAtMs = const Value.absent(),
                 Value<int> updatedAtMs = const Value.absent(),
+                Value<String?> ebookIno = const Value.absent(),
+                Value<String?> ebookFormat = const Value.absent(),
+                Value<int?> ebookSizeBytes = const Value.absent(),
+                Value<String?> ebookLocalPath = const Value.absent(),
+                Value<String?> localCoverPath = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => LibraryItemsCompanion.insert(
                 serverId: serverId,
@@ -9246,6 +12137,11 @@ class $$LibraryItemsTableTableManager
                 hasCover: hasCover,
                 addedAtMs: addedAtMs,
                 updatedAtMs: updatedAtMs,
+                ebookIno: ebookIno,
+                ebookFormat: ebookFormat,
+                ebookSizeBytes: ebookSizeBytes,
+                ebookLocalPath: ebookLocalPath,
+                localCoverPath: localCoverPath,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9510,6 +12406,7 @@ typedef $$MediaProgressEntriesTableCreateCompanionBuilder =
     MediaProgressEntriesCompanion Function({
       required String serverId,
       required String libraryItemId,
+      Value<String> episodeId,
       Value<double> durationSec,
       Value<double> localPositionSec,
       Value<double> serverPositionSec,
@@ -9526,6 +12423,7 @@ typedef $$MediaProgressEntriesTableUpdateCompanionBuilder =
     MediaProgressEntriesCompanion Function({
       Value<String> serverId,
       Value<String> libraryItemId,
+      Value<String> episodeId,
       Value<double> durationSec,
       Value<double> localPositionSec,
       Value<double> serverPositionSec,
@@ -9555,6 +12453,11 @@ class $$MediaProgressEntriesTableFilterComposer
 
   ColumnFilters<String> get libraryItemId => $composableBuilder(
     column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9628,6 +12531,11 @@ class $$MediaProgressEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get durationSec => $composableBuilder(
     column: $table.durationSec,
     builder: (column) => ColumnOrderings(column),
@@ -9695,6 +12603,9 @@ class $$MediaProgressEntriesTableAnnotationComposer
     column: $table.libraryItemId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
 
   GeneratedColumn<double> get durationSec => $composableBuilder(
     column: $table.durationSec,
@@ -9788,6 +12699,7 @@ class $$MediaProgressEntriesTableTableManager
               ({
                 Value<String> serverId = const Value.absent(),
                 Value<String> libraryItemId = const Value.absent(),
+                Value<String> episodeId = const Value.absent(),
                 Value<double> durationSec = const Value.absent(),
                 Value<double> localPositionSec = const Value.absent(),
                 Value<double> serverPositionSec = const Value.absent(),
@@ -9802,6 +12714,7 @@ class $$MediaProgressEntriesTableTableManager
               }) => MediaProgressEntriesCompanion(
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 durationSec: durationSec,
                 localPositionSec: localPositionSec,
                 serverPositionSec: serverPositionSec,
@@ -9818,6 +12731,7 @@ class $$MediaProgressEntriesTableTableManager
               ({
                 required String serverId,
                 required String libraryItemId,
+                Value<String> episodeId = const Value.absent(),
                 Value<double> durationSec = const Value.absent(),
                 Value<double> localPositionSec = const Value.absent(),
                 Value<double> serverPositionSec = const Value.absent(),
@@ -9832,6 +12746,7 @@ class $$MediaProgressEntriesTableTableManager
               }) => MediaProgressEntriesCompanion.insert(
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 durationSec: durationSec,
                 localPositionSec: localPositionSec,
                 serverPositionSec: serverPositionSec,
@@ -10366,6 +13281,7 @@ typedef $$PlaybackHistoryEntriesTableCreateCompanionBuilder =
       Value<int> id,
       required String serverId,
       required String libraryItemId,
+      Value<String> episodeId,
       required double positionSec,
       required String reason,
       required int createdAtMs,
@@ -10375,6 +13291,7 @@ typedef $$PlaybackHistoryEntriesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> serverId,
       Value<String> libraryItemId,
+      Value<String> episodeId,
       Value<double> positionSec,
       Value<String> reason,
       Value<int> createdAtMs,
@@ -10401,6 +13318,11 @@ class $$PlaybackHistoryEntriesTableFilterComposer
 
   ColumnFilters<String> get libraryItemId => $composableBuilder(
     column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10444,6 +13366,11 @@ class $$PlaybackHistoryEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get positionSec => $composableBuilder(
     column: $table.positionSec,
     builder: (column) => ColumnOrderings(column),
@@ -10479,6 +13406,9 @@ class $$PlaybackHistoryEntriesTableAnnotationComposer
     column: $table.libraryItemId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
 
   GeneratedColumn<double> get positionSec => $composableBuilder(
     column: $table.positionSec,
@@ -10543,6 +13473,7 @@ class $$PlaybackHistoryEntriesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> serverId = const Value.absent(),
                 Value<String> libraryItemId = const Value.absent(),
+                Value<String> episodeId = const Value.absent(),
                 Value<double> positionSec = const Value.absent(),
                 Value<String> reason = const Value.absent(),
                 Value<int> createdAtMs = const Value.absent(),
@@ -10550,6 +13481,7 @@ class $$PlaybackHistoryEntriesTableTableManager
                 id: id,
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 positionSec: positionSec,
                 reason: reason,
                 createdAtMs: createdAtMs,
@@ -10559,6 +13491,7 @@ class $$PlaybackHistoryEntriesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String serverId,
                 required String libraryItemId,
+                Value<String> episodeId = const Value.absent(),
                 required double positionSec,
                 required String reason,
                 required int createdAtMs,
@@ -10566,6 +13499,7 @@ class $$PlaybackHistoryEntriesTableTableManager
                 id: id,
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 positionSec: positionSec,
                 reason: reason,
                 createdAtMs: createdAtMs,
@@ -10615,6 +13549,7 @@ typedef $$DownloadTasksTableCreateCompanionBuilder =
     DownloadTasksCompanion Function({
       required String serverId,
       required String libraryItemId,
+      Value<String> episodeId,
       required String status,
       Value<int> bytesDownloaded,
       Value<int> totalBytes,
@@ -10629,6 +13564,7 @@ typedef $$DownloadTasksTableUpdateCompanionBuilder =
     DownloadTasksCompanion Function({
       Value<String> serverId,
       Value<String> libraryItemId,
+      Value<String> episodeId,
       Value<String> status,
       Value<int> bytesDownloaded,
       Value<int> totalBytes,
@@ -10656,6 +13592,11 @@ class $$DownloadTasksTableFilterComposer
 
   ColumnFilters<String> get libraryItemId => $composableBuilder(
     column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10719,6 +13660,11 @@ class $$DownloadTasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -10776,6 +13722,9 @@ class $$DownloadTasksTableAnnotationComposer
     column: $table.libraryItemId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
 
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
@@ -10849,6 +13798,7 @@ class $$DownloadTasksTableTableManager
               ({
                 Value<String> serverId = const Value.absent(),
                 Value<String> libraryItemId = const Value.absent(),
+                Value<String> episodeId = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int> bytesDownloaded = const Value.absent(),
                 Value<int> totalBytes = const Value.absent(),
@@ -10861,6 +13811,7 @@ class $$DownloadTasksTableTableManager
               }) => DownloadTasksCompanion(
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 status: status,
                 bytesDownloaded: bytesDownloaded,
                 totalBytes: totalBytes,
@@ -10875,6 +13826,7 @@ class $$DownloadTasksTableTableManager
               ({
                 required String serverId,
                 required String libraryItemId,
+                Value<String> episodeId = const Value.absent(),
                 required String status,
                 Value<int> bytesDownloaded = const Value.absent(),
                 Value<int> totalBytes = const Value.absent(),
@@ -10887,6 +13839,7 @@ class $$DownloadTasksTableTableManager
               }) => DownloadTasksCompanion.insert(
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 status: status,
                 bytesDownloaded: bytesDownloaded,
                 totalBytes: totalBytes,
@@ -10935,6 +13888,7 @@ typedef $$DownloadedTracksTableCreateCompanionBuilder =
     DownloadedTracksCompanion Function({
       required String serverId,
       required String libraryItemId,
+      Value<String> episodeId,
       required int trackIndex,
       required String ino,
       required String title,
@@ -10951,6 +13905,7 @@ typedef $$DownloadedTracksTableUpdateCompanionBuilder =
     DownloadedTracksCompanion Function({
       Value<String> serverId,
       Value<String> libraryItemId,
+      Value<String> episodeId,
       Value<int> trackIndex,
       Value<String> ino,
       Value<String> title,
@@ -10980,6 +13935,11 @@ class $$DownloadedTracksTableFilterComposer
 
   ColumnFilters<String> get libraryItemId => $composableBuilder(
     column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11053,6 +14013,11 @@ class $$DownloadedTracksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get trackIndex => $composableBuilder(
     column: $table.trackIndex,
     builder: (column) => ColumnOrderings(column),
@@ -11120,6 +14085,9 @@ class $$DownloadedTracksTableAnnotationComposer
     column: $table.libraryItemId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
 
   GeneratedColumn<int> get trackIndex => $composableBuilder(
     column: $table.trackIndex,
@@ -11205,6 +14173,7 @@ class $$DownloadedTracksTableTableManager
               ({
                 Value<String> serverId = const Value.absent(),
                 Value<String> libraryItemId = const Value.absent(),
+                Value<String> episodeId = const Value.absent(),
                 Value<int> trackIndex = const Value.absent(),
                 Value<String> ino = const Value.absent(),
                 Value<String> title = const Value.absent(),
@@ -11219,6 +14188,7 @@ class $$DownloadedTracksTableTableManager
               }) => DownloadedTracksCompanion(
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 trackIndex: trackIndex,
                 ino: ino,
                 title: title,
@@ -11235,6 +14205,7 @@ class $$DownloadedTracksTableTableManager
               ({
                 required String serverId,
                 required String libraryItemId,
+                Value<String> episodeId = const Value.absent(),
                 required int trackIndex,
                 required String ino,
                 required String title,
@@ -11249,6 +14220,7 @@ class $$DownloadedTracksTableTableManager
               }) => DownloadedTracksCompanion.insert(
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 trackIndex: trackIndex,
                 ino: ino,
                 title: title,
@@ -11300,6 +14272,7 @@ typedef $$PendingSyncMutationsTableCreateCompanionBuilder =
       Value<int> id,
       required String serverId,
       required String libraryItemId,
+      Value<String> episodeId,
       required String mutationType,
       required String payloadJson,
       required int createdAtMs,
@@ -11311,6 +14284,7 @@ typedef $$PendingSyncMutationsTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> serverId,
       Value<String> libraryItemId,
+      Value<String> episodeId,
       Value<String> mutationType,
       Value<String> payloadJson,
       Value<int> createdAtMs,
@@ -11339,6 +14313,11 @@ class $$PendingSyncMutationsTableFilterComposer
 
   ColumnFilters<String> get libraryItemId => $composableBuilder(
     column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11392,6 +14371,11 @@ class $$PendingSyncMutationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get mutationType => $composableBuilder(
     column: $table.mutationType,
     builder: (column) => ColumnOrderings(column),
@@ -11437,6 +14421,9 @@ class $$PendingSyncMutationsTableAnnotationComposer
     column: $table.libraryItemId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
 
   GeneratedColumn<String> get mutationType => $composableBuilder(
     column: $table.mutationType,
@@ -11508,6 +14495,7 @@ class $$PendingSyncMutationsTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> serverId = const Value.absent(),
                 Value<String> libraryItemId = const Value.absent(),
+                Value<String> episodeId = const Value.absent(),
                 Value<String> mutationType = const Value.absent(),
                 Value<String> payloadJson = const Value.absent(),
                 Value<int> createdAtMs = const Value.absent(),
@@ -11517,6 +14505,7 @@ class $$PendingSyncMutationsTableTableManager
                 id: id,
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 mutationType: mutationType,
                 payloadJson: payloadJson,
                 createdAtMs: createdAtMs,
@@ -11528,6 +14517,7 @@ class $$PendingSyncMutationsTableTableManager
                 Value<int> id = const Value.absent(),
                 required String serverId,
                 required String libraryItemId,
+                Value<String> episodeId = const Value.absent(),
                 required String mutationType,
                 required String payloadJson,
                 required int createdAtMs,
@@ -11537,6 +14527,7 @@ class $$PendingSyncMutationsTableTableManager
                 id: id,
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 mutationType: mutationType,
                 payloadJson: payloadJson,
                 createdAtMs: createdAtMs,
@@ -11737,6 +14728,7 @@ typedef $$ListeningQueueEntriesTableCreateCompanionBuilder =
       Value<int> id,
       required String serverId,
       required String libraryItemId,
+      Value<String> episodeId,
       required int sortOrder,
       required int addedAtMs,
     });
@@ -11745,6 +14737,7 @@ typedef $$ListeningQueueEntriesTableUpdateCompanionBuilder =
       Value<int> id,
       Value<String> serverId,
       Value<String> libraryItemId,
+      Value<String> episodeId,
       Value<int> sortOrder,
       Value<int> addedAtMs,
     });
@@ -11770,6 +14763,11 @@ class $$ListeningQueueEntriesTableFilterComposer
 
   ColumnFilters<String> get libraryItemId => $composableBuilder(
     column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -11808,6 +14806,11 @@ class $$ListeningQueueEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get episodeId => $composableBuilder(
+    column: $table.episodeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
     builder: (column) => ColumnOrderings(column),
@@ -11838,6 +14841,9 @@ class $$ListeningQueueEntriesTableAnnotationComposer
     column: $table.libraryItemId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get episodeId =>
+      $composableBuilder(column: $table.episodeId, builder: (column) => column);
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
@@ -11895,12 +14901,14 @@ class $$ListeningQueueEntriesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> serverId = const Value.absent(),
                 Value<String> libraryItemId = const Value.absent(),
+                Value<String> episodeId = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<int> addedAtMs = const Value.absent(),
               }) => ListeningQueueEntriesCompanion(
                 id: id,
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 sortOrder: sortOrder,
                 addedAtMs: addedAtMs,
               ),
@@ -11909,12 +14917,14 @@ class $$ListeningQueueEntriesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String serverId,
                 required String libraryItemId,
+                Value<String> episodeId = const Value.absent(),
                 required int sortOrder,
                 required int addedAtMs,
               }) => ListeningQueueEntriesCompanion.insert(
                 id: id,
                 serverId: serverId,
                 libraryItemId: libraryItemId,
+                episodeId: episodeId,
                 sortOrder: sortOrder,
                 addedAtMs: addedAtMs,
               ),
@@ -12201,6 +15211,1130 @@ typedef $$PlaylistsTableProcessedTableManager =
       Playlist,
       PrefetchHooks Function()
     >;
+typedef $$PodcastEpisodesTableCreateCompanionBuilder =
+    PodcastEpisodesCompanion Function({
+      required String serverId,
+      required String libraryItemId,
+      required String id,
+      required String title,
+      Value<String?> subtitle,
+      Value<String?> description,
+      Value<String?> season,
+      Value<String?> episodeNumber,
+      Value<int> publishedAtMs,
+      Value<int> addedAtMs,
+      Value<double> durationSec,
+      Value<int> sizeBytes,
+      Value<String> audioIno,
+      Value<String> audioFilename,
+      Value<String?> audioMimeType,
+      Value<String> chaptersJson,
+      Value<int> rowid,
+    });
+typedef $$PodcastEpisodesTableUpdateCompanionBuilder =
+    PodcastEpisodesCompanion Function({
+      Value<String> serverId,
+      Value<String> libraryItemId,
+      Value<String> id,
+      Value<String> title,
+      Value<String?> subtitle,
+      Value<String?> description,
+      Value<String?> season,
+      Value<String?> episodeNumber,
+      Value<int> publishedAtMs,
+      Value<int> addedAtMs,
+      Value<double> durationSec,
+      Value<int> sizeBytes,
+      Value<String> audioIno,
+      Value<String> audioFilename,
+      Value<String?> audioMimeType,
+      Value<String> chaptersJson,
+      Value<int> rowid,
+    });
+
+class $$PodcastEpisodesTableFilterComposer
+    extends Composer<_$AppDatabase, $PodcastEpisodesTable> {
+  $$PodcastEpisodesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeNumber => $composableBuilder(
+    column: $table.episodeNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get publishedAtMs => $composableBuilder(
+    column: $table.publishedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get addedAtMs => $composableBuilder(
+    column: $table.addedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioIno => $composableBuilder(
+    column: $table.audioIno,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioFilename => $composableBuilder(
+    column: $table.audioFilename,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get audioMimeType => $composableBuilder(
+    column: $table.audioMimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chaptersJson => $composableBuilder(
+    column: $table.chaptersJson,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PodcastEpisodesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PodcastEpisodesTable> {
+  $$PodcastEpisodesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get season => $composableBuilder(
+    column: $table.season,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get episodeNumber => $composableBuilder(
+    column: $table.episodeNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get publishedAtMs => $composableBuilder(
+    column: $table.publishedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get addedAtMs => $composableBuilder(
+    column: $table.addedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioIno => $composableBuilder(
+    column: $table.audioIno,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioFilename => $composableBuilder(
+    column: $table.audioFilename,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get audioMimeType => $composableBuilder(
+    column: $table.audioMimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chaptersJson => $composableBuilder(
+    column: $table.chaptersJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PodcastEpisodesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PodcastEpisodesTable> {
+  $$PodcastEpisodesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get subtitle =>
+      $composableBuilder(column: $table.subtitle, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get season =>
+      $composableBuilder(column: $table.season, builder: (column) => column);
+
+  GeneratedColumn<String> get episodeNumber => $composableBuilder(
+    column: $table.episodeNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get publishedAtMs => $composableBuilder(
+    column: $table.publishedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get addedAtMs =>
+      $composableBuilder(column: $table.addedAtMs, builder: (column) => column);
+
+  GeneratedColumn<double> get durationSec => $composableBuilder(
+    column: $table.durationSec,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<String> get audioIno =>
+      $composableBuilder(column: $table.audioIno, builder: (column) => column);
+
+  GeneratedColumn<String> get audioFilename => $composableBuilder(
+    column: $table.audioFilename,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get audioMimeType => $composableBuilder(
+    column: $table.audioMimeType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chaptersJson => $composableBuilder(
+    column: $table.chaptersJson,
+    builder: (column) => column,
+  );
+}
+
+class $$PodcastEpisodesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PodcastEpisodesTable,
+          PodcastEpisode,
+          $$PodcastEpisodesTableFilterComposer,
+          $$PodcastEpisodesTableOrderingComposer,
+          $$PodcastEpisodesTableAnnotationComposer,
+          $$PodcastEpisodesTableCreateCompanionBuilder,
+          $$PodcastEpisodesTableUpdateCompanionBuilder,
+          (
+            PodcastEpisode,
+            BaseReferences<
+              _$AppDatabase,
+              $PodcastEpisodesTable,
+              PodcastEpisode
+            >,
+          ),
+          PodcastEpisode,
+          PrefetchHooks Function()
+        > {
+  $$PodcastEpisodesTableTableManager(
+    _$AppDatabase db,
+    $PodcastEpisodesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PodcastEpisodesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PodcastEpisodesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PodcastEpisodesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<String> libraryItemId = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> subtitle = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> season = const Value.absent(),
+                Value<String?> episodeNumber = const Value.absent(),
+                Value<int> publishedAtMs = const Value.absent(),
+                Value<int> addedAtMs = const Value.absent(),
+                Value<double> durationSec = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> audioIno = const Value.absent(),
+                Value<String> audioFilename = const Value.absent(),
+                Value<String?> audioMimeType = const Value.absent(),
+                Value<String> chaptersJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PodcastEpisodesCompanion(
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                id: id,
+                title: title,
+                subtitle: subtitle,
+                description: description,
+                season: season,
+                episodeNumber: episodeNumber,
+                publishedAtMs: publishedAtMs,
+                addedAtMs: addedAtMs,
+                durationSec: durationSec,
+                sizeBytes: sizeBytes,
+                audioIno: audioIno,
+                audioFilename: audioFilename,
+                audioMimeType: audioMimeType,
+                chaptersJson: chaptersJson,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                required String libraryItemId,
+                required String id,
+                required String title,
+                Value<String?> subtitle = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> season = const Value.absent(),
+                Value<String?> episodeNumber = const Value.absent(),
+                Value<int> publishedAtMs = const Value.absent(),
+                Value<int> addedAtMs = const Value.absent(),
+                Value<double> durationSec = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<String> audioIno = const Value.absent(),
+                Value<String> audioFilename = const Value.absent(),
+                Value<String?> audioMimeType = const Value.absent(),
+                Value<String> chaptersJson = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PodcastEpisodesCompanion.insert(
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                id: id,
+                title: title,
+                subtitle: subtitle,
+                description: description,
+                season: season,
+                episodeNumber: episodeNumber,
+                publishedAtMs: publishedAtMs,
+                addedAtMs: addedAtMs,
+                durationSec: durationSec,
+                sizeBytes: sizeBytes,
+                audioIno: audioIno,
+                audioFilename: audioFilename,
+                audioMimeType: audioMimeType,
+                chaptersJson: chaptersJson,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PodcastEpisodesTable, PodcastEpisode>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PodcastEpisodesTable,
+                    PodcastEpisode
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PodcastEpisodesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PodcastEpisodesTable,
+      PodcastEpisode,
+      $$PodcastEpisodesTableFilterComposer,
+      $$PodcastEpisodesTableOrderingComposer,
+      $$PodcastEpisodesTableAnnotationComposer,
+      $$PodcastEpisodesTableCreateCompanionBuilder,
+      $$PodcastEpisodesTableUpdateCompanionBuilder,
+      (
+        PodcastEpisode,
+        BaseReferences<_$AppDatabase, $PodcastEpisodesTable, PodcastEpisode>,
+      ),
+      PodcastEpisode,
+      PrefetchHooks Function()
+    >;
+typedef $$PodcastSettingsTableCreateCompanionBuilder =
+    PodcastSettingsCompanion Function({
+      required String serverId,
+      required String libraryItemId,
+      Value<int?> autoDownloadCount,
+      Value<bool?> autoDeletePlayed,
+      Value<int> rowid,
+    });
+typedef $$PodcastSettingsTableUpdateCompanionBuilder =
+    PodcastSettingsCompanion Function({
+      Value<String> serverId,
+      Value<String> libraryItemId,
+      Value<int?> autoDownloadCount,
+      Value<bool?> autoDeletePlayed,
+      Value<int> rowid,
+    });
+
+class $$PodcastSettingsTableFilterComposer
+    extends Composer<_$AppDatabase, $PodcastSettingsTable> {
+  $$PodcastSettingsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get autoDownloadCount => $composableBuilder(
+    column: $table.autoDownloadCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoDeletePlayed => $composableBuilder(
+    column: $table.autoDeletePlayed,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PodcastSettingsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PodcastSettingsTable> {
+  $$PodcastSettingsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get autoDownloadCount => $composableBuilder(
+    column: $table.autoDownloadCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoDeletePlayed => $composableBuilder(
+    column: $table.autoDeletePlayed,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PodcastSettingsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PodcastSettingsTable> {
+  $$PodcastSettingsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get autoDownloadCount => $composableBuilder(
+    column: $table.autoDownloadCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get autoDeletePlayed => $composableBuilder(
+    column: $table.autoDeletePlayed,
+    builder: (column) => column,
+  );
+}
+
+class $$PodcastSettingsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PodcastSettingsTable,
+          PodcastSetting,
+          $$PodcastSettingsTableFilterComposer,
+          $$PodcastSettingsTableOrderingComposer,
+          $$PodcastSettingsTableAnnotationComposer,
+          $$PodcastSettingsTableCreateCompanionBuilder,
+          $$PodcastSettingsTableUpdateCompanionBuilder,
+          (
+            PodcastSetting,
+            BaseReferences<
+              _$AppDatabase,
+              $PodcastSettingsTable,
+              PodcastSetting
+            >,
+          ),
+          PodcastSetting,
+          PrefetchHooks Function()
+        > {
+  $$PodcastSettingsTableTableManager(
+    _$AppDatabase db,
+    $PodcastSettingsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PodcastSettingsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PodcastSettingsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PodcastSettingsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<String> libraryItemId = const Value.absent(),
+                Value<int?> autoDownloadCount = const Value.absent(),
+                Value<bool?> autoDeletePlayed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PodcastSettingsCompanion(
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                autoDownloadCount: autoDownloadCount,
+                autoDeletePlayed: autoDeletePlayed,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                required String libraryItemId,
+                Value<int?> autoDownloadCount = const Value.absent(),
+                Value<bool?> autoDeletePlayed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PodcastSettingsCompanion.insert(
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                autoDownloadCount: autoDownloadCount,
+                autoDeletePlayed: autoDeletePlayed,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PodcastSettingsTable, PodcastSetting>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PodcastSettingsTable,
+                    PodcastSetting
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PodcastSettingsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PodcastSettingsTable,
+      PodcastSetting,
+      $$PodcastSettingsTableFilterComposer,
+      $$PodcastSettingsTableOrderingComposer,
+      $$PodcastSettingsTableAnnotationComposer,
+      $$PodcastSettingsTableCreateCompanionBuilder,
+      $$PodcastSettingsTableUpdateCompanionBuilder,
+      (
+        PodcastSetting,
+        BaseReferences<_$AppDatabase, $PodcastSettingsTable, PodcastSetting>,
+      ),
+      PodcastSetting,
+      PrefetchHooks Function()
+    >;
+typedef $$EbookProgressEntriesTableCreateCompanionBuilder =
+    EbookProgressEntriesCompanion Function({
+      required String serverId,
+      required String libraryItemId,
+      Value<String> ebookLocation,
+      Value<double> progress,
+      Value<int> updatedAtMs,
+      Value<String> syncState,
+      Value<int> rowid,
+    });
+typedef $$EbookProgressEntriesTableUpdateCompanionBuilder =
+    EbookProgressEntriesCompanion Function({
+      Value<String> serverId,
+      Value<String> libraryItemId,
+      Value<String> ebookLocation,
+      Value<double> progress,
+      Value<int> updatedAtMs,
+      Value<String> syncState,
+      Value<int> rowid,
+    });
+
+class $$EbookProgressEntriesTableFilterComposer
+    extends Composer<_$AppDatabase, $EbookProgressEntriesTable> {
+  $$EbookProgressEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ebookLocation => $composableBuilder(
+    column: $table.ebookLocation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EbookProgressEntriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $EbookProgressEntriesTable> {
+  $$EbookProgressEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get serverId => $composableBuilder(
+    column: $table.serverId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ebookLocation => $composableBuilder(
+    column: $table.ebookLocation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get progress => $composableBuilder(
+    column: $table.progress,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EbookProgressEntriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EbookProgressEntriesTable> {
+  $$EbookProgressEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get serverId =>
+      $composableBuilder(column: $table.serverId, builder: (column) => column);
+
+  GeneratedColumn<String> get libraryItemId => $composableBuilder(
+    column: $table.libraryItemId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ebookLocation => $composableBuilder(
+    column: $table.ebookLocation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get progress =>
+      $composableBuilder(column: $table.progress, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtMs => $composableBuilder(
+    column: $table.updatedAtMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+}
+
+class $$EbookProgressEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EbookProgressEntriesTable,
+          EbookProgressEntry,
+          $$EbookProgressEntriesTableFilterComposer,
+          $$EbookProgressEntriesTableOrderingComposer,
+          $$EbookProgressEntriesTableAnnotationComposer,
+          $$EbookProgressEntriesTableCreateCompanionBuilder,
+          $$EbookProgressEntriesTableUpdateCompanionBuilder,
+          (
+            EbookProgressEntry,
+            BaseReferences<
+              _$AppDatabase,
+              $EbookProgressEntriesTable,
+              EbookProgressEntry
+            >,
+          ),
+          EbookProgressEntry,
+          PrefetchHooks Function()
+        > {
+  $$EbookProgressEntriesTableTableManager(
+    _$AppDatabase db,
+    $EbookProgressEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EbookProgressEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EbookProgressEntriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$EbookProgressEntriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<String> libraryItemId = const Value.absent(),
+                Value<String> ebookLocation = const Value.absent(),
+                Value<double> progress = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EbookProgressEntriesCompanion(
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                ebookLocation: ebookLocation,
+                progress: progress,
+                updatedAtMs: updatedAtMs,
+                syncState: syncState,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                required String libraryItemId,
+                Value<String> ebookLocation = const Value.absent(),
+                Value<double> progress = const Value.absent(),
+                Value<int> updatedAtMs = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EbookProgressEntriesCompanion.insert(
+                serverId: serverId,
+                libraryItemId: libraryItemId,
+                ebookLocation: ebookLocation,
+                progress: progress,
+                updatedAtMs: updatedAtMs,
+                syncState: syncState,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EbookProgressEntriesTable, EbookProgressEntry>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $EbookProgressEntriesTable,
+                    EbookProgressEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EbookProgressEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EbookProgressEntriesTable,
+      EbookProgressEntry,
+      $$EbookProgressEntriesTableFilterComposer,
+      $$EbookProgressEntriesTableOrderingComposer,
+      $$EbookProgressEntriesTableAnnotationComposer,
+      $$EbookProgressEntriesTableCreateCompanionBuilder,
+      $$EbookProgressEntriesTableUpdateCompanionBuilder,
+      (
+        EbookProgressEntry,
+        BaseReferences<
+          _$AppDatabase,
+          $EbookProgressEntriesTable,
+          EbookProgressEntry
+        >,
+      ),
+      EbookProgressEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$LocalImportFoldersTableCreateCompanionBuilder =
+    LocalImportFoldersCompanion Function({
+      required String id,
+      required String path,
+      required String displayName,
+      Value<String?> bookmarkData,
+      Value<int> lastScannedAtMs,
+      Value<int> rowid,
+    });
+typedef $$LocalImportFoldersTableUpdateCompanionBuilder =
+    LocalImportFoldersCompanion Function({
+      Value<String> id,
+      Value<String> path,
+      Value<String> displayName,
+      Value<String?> bookmarkData,
+      Value<int> lastScannedAtMs,
+      Value<int> rowid,
+    });
+
+class $$LocalImportFoldersTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalImportFoldersTable> {
+  $$LocalImportFoldersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookmarkData => $composableBuilder(
+    column: $table.bookmarkData,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastScannedAtMs => $composableBuilder(
+    column: $table.lastScannedAtMs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalImportFoldersTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalImportFoldersTable> {
+  $$LocalImportFoldersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bookmarkData => $composableBuilder(
+    column: $table.bookmarkData,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastScannedAtMs => $composableBuilder(
+    column: $table.lastScannedAtMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalImportFoldersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalImportFoldersTable> {
+  $$LocalImportFoldersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get displayName => $composableBuilder(
+    column: $table.displayName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get bookmarkData => $composableBuilder(
+    column: $table.bookmarkData,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lastScannedAtMs => $composableBuilder(
+    column: $table.lastScannedAtMs,
+    builder: (column) => column,
+  );
+}
+
+class $$LocalImportFoldersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalImportFoldersTable,
+          LocalImportFolder,
+          $$LocalImportFoldersTableFilterComposer,
+          $$LocalImportFoldersTableOrderingComposer,
+          $$LocalImportFoldersTableAnnotationComposer,
+          $$LocalImportFoldersTableCreateCompanionBuilder,
+          $$LocalImportFoldersTableUpdateCompanionBuilder,
+          (
+            LocalImportFolder,
+            BaseReferences<
+              _$AppDatabase,
+              $LocalImportFoldersTable,
+              LocalImportFolder
+            >,
+          ),
+          LocalImportFolder,
+          PrefetchHooks Function()
+        > {
+  $$LocalImportFoldersTableTableManager(
+    _$AppDatabase db,
+    $LocalImportFoldersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalImportFoldersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalImportFoldersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LocalImportFoldersTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> path = const Value.absent(),
+                Value<String> displayName = const Value.absent(),
+                Value<String?> bookmarkData = const Value.absent(),
+                Value<int> lastScannedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalImportFoldersCompanion(
+                id: id,
+                path: path,
+                displayName: displayName,
+                bookmarkData: bookmarkData,
+                lastScannedAtMs: lastScannedAtMs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String path,
+                required String displayName,
+                Value<String?> bookmarkData = const Value.absent(),
+                Value<int> lastScannedAtMs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalImportFoldersCompanion.insert(
+                id: id,
+                path: path,
+                displayName: displayName,
+                bookmarkData: bookmarkData,
+                lastScannedAtMs: lastScannedAtMs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalImportFoldersTable, LocalImportFolder>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LocalImportFoldersTable,
+                    LocalImportFolder
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalImportFoldersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalImportFoldersTable,
+      LocalImportFolder,
+      $$LocalImportFoldersTableFilterComposer,
+      $$LocalImportFoldersTableOrderingComposer,
+      $$LocalImportFoldersTableAnnotationComposer,
+      $$LocalImportFoldersTableCreateCompanionBuilder,
+      $$LocalImportFoldersTableUpdateCompanionBuilder,
+      (
+        LocalImportFolder,
+        BaseReferences<
+          _$AppDatabase,
+          $LocalImportFoldersTable,
+          LocalImportFolder
+        >,
+      ),
+      LocalImportFolder,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -12236,4 +16370,12 @@ class $AppDatabaseManager {
       $$ListeningQueueEntriesTableTableManager(_db, _db.listeningQueueEntries);
   $$PlaylistsTableTableManager get playlists =>
       $$PlaylistsTableTableManager(_db, _db.playlists);
+  $$PodcastEpisodesTableTableManager get podcastEpisodes =>
+      $$PodcastEpisodesTableTableManager(_db, _db.podcastEpisodes);
+  $$PodcastSettingsTableTableManager get podcastSettings =>
+      $$PodcastSettingsTableTableManager(_db, _db.podcastSettings);
+  $$EbookProgressEntriesTableTableManager get ebookProgressEntries =>
+      $$EbookProgressEntriesTableTableManager(_db, _db.ebookProgressEntries);
+  $$LocalImportFoldersTableTableManager get localImportFolders =>
+      $$LocalImportFoldersTableTableManager(_db, _db.localImportFolders);
 }

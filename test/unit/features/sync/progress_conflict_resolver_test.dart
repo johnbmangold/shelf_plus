@@ -20,6 +20,7 @@ void main() {
       return MediaProgressEntry(
         serverId: 'srv-1',
         libraryItemId: 'item-1',
+        episodeId: '',
         durationSec: 3600,
         localPositionSec: local,
         serverPositionSec: server,

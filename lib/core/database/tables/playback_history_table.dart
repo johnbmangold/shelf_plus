@@ -11,6 +11,9 @@ class PlaybackHistoryEntries extends Table {
   /// Owning library item ID.
   TextColumn get libraryItemId => text()();
 
+  /// Podcast episode ID (`''` for audiobooks).
+  TextColumn get episodeId => text().withDefault(const Constant(''))();
+
   /// Playback position in seconds when the entry was recorded.
   RealColumn get positionSec => real()();
 

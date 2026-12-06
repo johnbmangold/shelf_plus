@@ -9,13 +9,17 @@ import 'package:shelf_plus/core/database/tables/chapters_table.dart';
 import 'package:shelf_plus/core/database/tables/collections_table.dart';
 import 'package:shelf_plus/core/database/tables/download_tasks_table.dart';
 import 'package:shelf_plus/core/database/tables/downloaded_tracks_table.dart';
+import 'package:shelf_plus/core/database/tables/ebook_progress_table.dart';
 import 'package:shelf_plus/core/database/tables/libraries_table.dart';
 import 'package:shelf_plus/core/database/tables/library_items_table.dart';
 import 'package:shelf_plus/core/database/tables/listening_queue_entries_table.dart';
+import 'package:shelf_plus/core/database/tables/local_import_folders_table.dart';
 import 'package:shelf_plus/core/database/tables/media_progress_table.dart';
 import 'package:shelf_plus/core/database/tables/pending_sync_mutations_table.dart';
 import 'package:shelf_plus/core/database/tables/playback_history_table.dart';
 import 'package:shelf_plus/core/database/tables/playlists_table.dart';
+import 'package:shelf_plus/core/database/tables/podcast_episodes_table.dart';
+import 'package:shelf_plus/core/database/tables/podcast_settings_table.dart';
 import 'package:shelf_plus/core/database/tables/server_profiles_table.dart';
 
 part 'app_database.g.dart';
@@ -61,6 +65,19 @@ class ConflictedProgressRow {
   final MediaProgressEntry progress;
 }
 
+/// Joined row pairing a cached [PodcastEpisode] with its optional
+/// [MediaProgressEntry].
+class PodcastEpisodeWithProgress {
+  /// Creates a [PodcastEpisodeWithProgress].
+  const new({required this.episode, this.progress});
+
+  /// Cached podcast episode row.
+  final PodcastEpisode episode;
+
+  /// Optional episode-level progress entry.
+  final MediaProgressEntry? progress;
+}
+
 /// Local SQLite database powered by Drift with FTS5 full-text search.
 @DriftDatabase(
   tables: <Type>[
@@ -78,6 +95,10 @@ class ConflictedProgressRow {
     AppPreferences,
     ListeningQueueEntries,
     Playlists,
+    PodcastEpisodes,
+    PodcastSettings,
+    EbookProgressEntries,
+    LocalImportFolders,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -94,7 +115,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,11 +143,70 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(appPreferences);
       }
       if (from < 5) {
-        await m.alterTable(TableMigration(serverProfiles));
+        await m.alterTable(
+          TableMigration(
+            serverProfiles,
+            newColumns: <GeneratedColumn<Object>>[serverProfiles.isLocal],
+          ),
+        );
       }
       if (from < 6) {
         await m.createTable(listeningQueueEntries);
         await m.createTable(playlists);
+      }
+      if (from < 7) {
+        await m.createTable(podcastEpisodes);
+        await m.createTable(podcastSettings);
+        await m.createTable(ebookProgressEntries);
+        await m.createTable(localImportFolders);
+        if (from >= 5) {
+          await m.addColumn(serverProfiles, serverProfiles.isLocal);
+        }
+        if (from >= 2) {
+          await m.addColumn(libraryItems, libraryItems.ebookIno);
+          await m.addColumn(libraryItems, libraryItems.ebookFormat);
+          await m.addColumn(libraryItems, libraryItems.ebookSizeBytes);
+          await m.addColumn(libraryItems, libraryItems.ebookLocalPath);
+          await m.addColumn(libraryItems, libraryItems.localCoverPath);
+          await m.alterTable(
+            TableMigration(
+              mediaProgressEntries,
+              newColumns: <GeneratedColumn<Object>>[
+                mediaProgressEntries.episodeId,
+              ],
+            ),
+          );
+        }
+        if (from >= 3) {
+          await m.addColumn(
+            playbackHistoryEntries,
+            playbackHistoryEntries.episodeId,
+          );
+        }
+        if (from >= 4) {
+          await m.addColumn(
+            pendingSyncMutations,
+            pendingSyncMutations.episodeId,
+          );
+          await m.alterTable(
+            TableMigration(
+              downloadTasks,
+              newColumns: <GeneratedColumn<Object>>[downloadTasks.episodeId],
+            ),
+          );
+          await m.alterTable(
+            TableMigration(
+              downloadedTracks,
+              newColumns: <GeneratedColumn<Object>>[downloadedTracks.episodeId],
+            ),
+          );
+        }
+        if (from >= 6) {
+          await m.addColumn(
+            listeningQueueEntries,
+            listeningQueueEntries.episodeId,
+          );
+        }
       }
     },
   );
@@ -283,6 +363,15 @@ class AppDatabase extends _$AppDatabase {
         listeningQueueEntries,
       )..where((tbl) => tbl.serverId.equals(id))).go();
       await (delete(playlists)..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        podcastEpisodes,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        podcastSettings,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
+      await (delete(
+        ebookProgressEntries,
+      )..where((tbl) => tbl.serverId.equals(id))).go();
       await (delete(serverProfiles)..where((tbl) => tbl.id.equals(id))).go();
     });
   }
@@ -335,6 +424,24 @@ class AppDatabase extends _$AppDatabase {
                 tbl.libraryItemId.isIn(staleIds),
           ))
           .go();
+      await (delete(podcastEpisodes)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(podcastSettings)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(ebookProgressEntries)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
     });
   }
 
@@ -378,6 +485,24 @@ class AppDatabase extends _$AppDatabase {
             ))
             .go();
         await (delete(bookmarks)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryItemId.isIn(orphanedIds),
+            ))
+            .go();
+        await (delete(podcastEpisodes)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryItemId.isIn(orphanedIds),
+            ))
+            .go();
+        await (delete(podcastSettings)..where(
+              (tbl) =>
+                  tbl.serverId.equals(serverId) &
+                  tbl.libraryItemId.isIn(orphanedIds),
+            ))
+            .go();
+        await (delete(ebookProgressEntries)..where(
               (tbl) =>
                   tbl.serverId.equals(serverId) &
                   tbl.libraryItemId.isIn(orphanedIds),
@@ -550,6 +675,24 @@ class AppDatabase extends _$AppDatabase {
                 tbl.libraryItemId.equals(itemId),
           ))
           .go();
+      await (delete(podcastEpisodes)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(itemId),
+          ))
+          .go();
+      await (delete(podcastSettings)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(itemId),
+          ))
+          .go();
+      await (delete(ebookProgressEntries)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(itemId),
+          ))
+          .go();
       await (delete(libraryItems)..where(
             (tbl) => tbl.serverId.equals(serverId) & tbl.id.equals(itemId),
           ))
@@ -567,7 +710,8 @@ class AppDatabase extends _$AppDatabase {
       leftOuterJoin(
         mediaProgressEntries,
         mediaProgressEntries.serverId.equalsExp(libraryItems.serverId) &
-            mediaProgressEntries.libraryItemId.equalsExp(libraryItems.id),
+            mediaProgressEntries.libraryItemId.equalsExp(libraryItems.id) &
+            mediaProgressEntries.episodeId.equals(''),
       ),
     ]);
 
@@ -601,7 +745,8 @@ class AppDatabase extends _$AppDatabase {
           leftOuterJoin(
             mediaProgressEntries,
             mediaProgressEntries.serverId.equalsExp(libraryItems.serverId) &
-                mediaProgressEntries.libraryItemId.equalsExp(libraryItems.id),
+                mediaProgressEntries.libraryItemId.equalsExp(libraryItems.id) &
+                mediaProgressEntries.episodeId.equals(''),
           ),
         ])..where(
           libraryItems.serverId.equals(serverId) &
@@ -660,7 +805,8 @@ class AppDatabase extends _$AppDatabase {
                 mediaProgressEntries.serverId.equalsExp(libraryItems.serverId) &
                     mediaProgressEntries.libraryItemId.equalsExp(
                       libraryItems.id,
-                    ),
+                    ) &
+                    mediaProgressEntries.episodeId.equals(''),
               ),
             ])..where(
               libraryItems.serverId.equals(serverId) &
@@ -907,13 +1053,15 @@ class AppDatabase extends _$AppDatabase {
   // Phase 3 Playback Progress, Bookmarks, and History
   // ---------------------------------------------------------------------------
 
-  /// Updates local playback progress for [serverId] and [libraryItemId].
+  /// Updates local playback progress for [serverId], [libraryItemId], and
+  /// optional [episodeId] (`''` for audiobooks).
   Future<void> updateLocalProgress({
     required String serverId,
     required String libraryItemId,
     required double positionSec,
     required double durationSec,
     required int updatedAtMs,
+    String episodeId = '',
     bool markSynced = false,
   }) {
     final safePos = positionSec < 0 ? 0.0 : positionSec;
@@ -922,7 +1070,8 @@ class AppDatabase extends _$AppDatabase {
           await (select(mediaProgressEntries)..where(
                 (tbl) =>
                     tbl.serverId.equals(serverId) &
-                    tbl.libraryItemId.equals(libraryItemId),
+                    tbl.libraryItemId.equals(libraryItemId) &
+                    tbl.episodeId.equals(episodeId),
               ))
               .getSingleOrNull();
       final resolvedDuration = durationSec > 0
@@ -936,6 +1085,7 @@ class AppDatabase extends _$AppDatabase {
         MediaProgressEntriesCompanion.insert(
           serverId: serverId,
           libraryItemId: libraryItemId,
+          episodeId: Value<String>(episodeId),
           durationSec: Value<double>(resolvedDuration),
           localPositionSec: Value<double>(safePos),
           serverPositionSec: Value<double>(
@@ -979,17 +1129,19 @@ class AppDatabase extends _$AppDatabase {
         .go();
   }
 
-  /// Watches playback jump history for [serverId] and [libraryItemId],
-  /// ordered newest-first.
+  /// Watches playback jump history for [serverId], [libraryItemId], and
+  /// optional [episodeId], ordered newest-first.
   Stream<List<PlaybackHistoryEntry>> watchPlaybackHistory(
     String serverId,
-    String libraryItemId,
-  ) {
+    String libraryItemId, {
+    String episodeId = '',
+  }) {
     return (select(playbackHistoryEntries)
           ..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(libraryItemId),
+                tbl.libraryItemId.equals(libraryItemId) &
+                tbl.episodeId.equals(episodeId),
           )
           ..orderBy(<OrderingTerm Function(PlaybackHistoryEntries)>[
             (tbl) => OrderingTerm.desc(tbl.createdAtMs),
@@ -999,13 +1151,14 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Records a playback jump history entry and retains at most 100 entries
-  /// per item.
+  /// per item (and episode).
   Future<void> recordPlaybackHistory({
     required String serverId,
     required String libraryItemId,
     required double positionSec,
     required String reason,
     required int createdAtMs,
+    String episodeId = '',
     int maxEntries = 100,
   }) {
     return transaction(() async {
@@ -1013,6 +1166,7 @@ class AppDatabase extends _$AppDatabase {
         PlaybackHistoryEntriesCompanion.insert(
           serverId: serverId,
           libraryItemId: libraryItemId,
+          episodeId: Value<String>(episodeId),
           positionSec: positionSec,
           reason: reason,
           createdAtMs: createdAtMs,
@@ -1023,7 +1177,8 @@ class AppDatabase extends _$AppDatabase {
                 ..where(
                   (tbl) =>
                       tbl.serverId.equals(serverId) &
-                      tbl.libraryItemId.equals(libraryItemId),
+                      tbl.libraryItemId.equals(libraryItemId) &
+                      tbl.episodeId.equals(episodeId),
                 )
                 ..orderBy(<OrderingTerm Function(PlaybackHistoryEntries)>[
                   (tbl) => OrderingTerm.desc(tbl.createdAtMs),
@@ -1077,6 +1232,9 @@ class AppDatabase extends _$AppDatabase {
               mediaProgressEntries.serverId.equalsExp(downloadTasks.serverId) &
                   mediaProgressEntries.libraryItemId.equalsExp(
                     downloadTasks.libraryItemId,
+                  ) &
+                  mediaProgressEntries.episodeId.equalsExp(
+                    downloadTasks.episodeId,
                   ),
             ),
           ])
@@ -1118,25 +1276,37 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
-  /// Watches a single [DownloadTask] for [serverId] and [itemId].
-  Stream<DownloadTask?> watchDownloadTask(String serverId, String itemId) {
+  /// Watches a single [DownloadTask] for [serverId], [itemId], and optional
+  /// [episodeId].
+  Stream<DownloadTask?> watchDownloadTask(
+    String serverId,
+    String itemId, {
+    String episodeId = '',
+  }) {
     return (select(downloadTasks)
           ..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           )
           ..limit(1))
         .watchSingleOrNull();
   }
 
-  /// Fetches a single [DownloadTask] for [serverId] and [itemId].
-  Future<DownloadTask?> getDownloadTask(String serverId, String itemId) {
+  /// Fetches a single [DownloadTask] for [serverId], [itemId], and optional
+  /// [episodeId].
+  Future<DownloadTask?> getDownloadTask(
+    String serverId,
+    String itemId, {
+    String episodeId = '',
+  }) {
     return (select(downloadTasks)
           ..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           )
           ..limit(1))
         .getSingleOrNull();
@@ -1147,47 +1317,61 @@ class AppDatabase extends _$AppDatabase {
     return into(downloadTasks).insertOnConflictUpdate(entry);
   }
 
-  /// Partially updates an existing [DownloadTask] for [serverId] and [itemId].
+  /// Partially updates an existing [DownloadTask] for [serverId], [itemId],
+  /// and optional [episodeId].
   Future<void> updateDownloadTask(
     String serverId,
     String itemId,
-    DownloadTasksCompanion entry,
-  ) {
+    DownloadTasksCompanion entry, {
+    String episodeId = '',
+  }) {
     return (update(downloadTasks)..where(
           (tbl) =>
-              tbl.serverId.equals(serverId) & tbl.libraryItemId.equals(itemId),
+              tbl.serverId.equals(serverId) &
+              tbl.libraryItemId.equals(itemId) &
+              tbl.episodeId.equals(episodeId),
         ))
         .write(entry);
   }
 
-  /// Deletes both the [DownloadTask] and all [DownloadedTracks] for [itemId].
-  Future<void> deleteDownloadForBook(String serverId, String itemId) {
+  /// Deletes both the [DownloadTask] and all [DownloadedTracks] for [itemId]
+  /// and optional [episodeId].
+  Future<void> deleteDownloadForBook(
+    String serverId,
+    String itemId, {
+    String episodeId = '',
+  }) {
     return transaction(() async {
       await (delete(downloadedTracks)..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           ))
           .go();
       await (delete(downloadTasks)..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           ))
           .go();
     });
   }
 
-  /// Returns ordered [DownloadedTrack] rows for [serverId] and [itemId].
+  /// Returns ordered [DownloadedTrack] rows for [serverId], [itemId], and
+  /// optional [episodeId].
   Future<List<DownloadedTrack>> getDownloadedTracks(
     String serverId,
-    String itemId,
-  ) {
+    String itemId, {
+    String episodeId = '',
+  }) {
     return (select(downloadedTracks)
           ..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           )
           ..orderBy(<OrderingTerm Function(DownloadedTracks)>[
             (tbl) => OrderingTerm.asc(tbl.trackIndex),
@@ -1195,17 +1379,20 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
-  /// Replaces the [DownloadedTrack] entries for [serverId] and [itemId].
+  /// Replaces the [DownloadedTrack] entries for [serverId], [itemId], and
+  /// optional [episodeId].
   Future<void> replaceDownloadedTracks(
     String serverId,
     String itemId,
-    List<DownloadedTracksCompanion> tracks,
-  ) {
+    List<DownloadedTracksCompanion> tracks, {
+    String episodeId = '',
+  }) {
     return transaction(() async {
       await (delete(downloadedTracks)..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           ))
           .go();
       if (tracks.isNotEmpty) {
@@ -1220,6 +1407,7 @@ class AppDatabase extends _$AppDatabase {
     required String libraryItemId,
     required int trackIndex,
     required int downloadedBytes,
+    String episodeId = '',
     int? expectedBytes,
     bool? isComplete,
   }) {
@@ -1227,6 +1415,7 @@ class AppDatabase extends _$AppDatabase {
           (tbl) =>
               tbl.serverId.equals(serverId) &
               tbl.libraryItemId.equals(libraryItemId) &
+              tbl.episodeId.equals(episodeId) &
               tbl.trackIndex.equals(trackIndex),
         ))
         .write(
@@ -1246,13 +1435,19 @@ class AppDatabase extends _$AppDatabase {
   // Phase 4 Offline Sync & Conflicts
   // ---------------------------------------------------------------------------
 
-  /// Returns the cached [MediaProgressEntry] for [serverId] and [itemId].
-  Future<MediaProgressEntry?> getMediaProgress(String serverId, String itemId) {
+  /// Returns the cached [MediaProgressEntry] for [serverId], [itemId], and
+  /// optional [episodeId].
+  Future<MediaProgressEntry?> getMediaProgress(
+    String serverId,
+    String itemId, {
+    String episodeId = '',
+  }) {
     return (select(mediaProgressEntries)
           ..where(
             (tbl) =>
                 tbl.serverId.equals(serverId) &
-                tbl.libraryItemId.equals(itemId),
+                tbl.libraryItemId.equals(itemId) &
+                tbl.episodeId.equals(episodeId),
           )
           ..limit(1))
         .getSingleOrNull();
@@ -1289,13 +1484,15 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Enqueues an offline sync mutation, coalescing duplicate `'progress'`
-  /// mutations for the same item so only the latest listening position ships.
+  /// mutations for the same item and episode so only the latest listening
+  /// position ships.
   Future<void> enqueueSyncMutation({
     required String serverId,
     required String libraryItemId,
     required String mutationType,
     required String payloadJson,
     required int createdAtMs,
+    String episodeId = '',
   }) {
     return transaction(() async {
       if (mutationType == 'progress') {
@@ -1303,6 +1500,7 @@ class AppDatabase extends _$AppDatabase {
               (tbl) =>
                   tbl.serverId.equals(serverId) &
                   tbl.libraryItemId.equals(libraryItemId) &
+                  tbl.episodeId.equals(episodeId) &
                   tbl.mutationType.equals('progress'),
             ))
             .go();
@@ -1311,6 +1509,7 @@ class AppDatabase extends _$AppDatabase {
         PendingSyncMutationsCompanion.insert(
           serverId: serverId,
           libraryItemId: libraryItemId,
+          episodeId: Value<String>(episodeId),
           mutationType: mutationType,
           payloadJson: payloadJson,
           createdAtMs: createdAtMs,
@@ -1344,14 +1543,20 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Removes any queued `'progress'` or `'localSession'` mutations for
-  /// [serverId] and [itemId].
-  Future<void> deleteProgressMutationsForItem(String serverId, String itemId) {
-    return (delete(pendingSyncMutations)..where(
-          (tbl) =>
+  /// [serverId] and [itemId] (optionally scoped to [episodeId]).
+  Future<void> deleteProgressMutationsForItem(
+    String serverId,
+    String itemId, {
+    String? episodeId,
+  }) {
+    return (delete(pendingSyncMutations)..where((tbl) {
+          final base =
               tbl.serverId.equals(serverId) &
               tbl.libraryItemId.equals(itemId) &
-              tbl.mutationType.isIn(const <String>['progress', 'localSession']),
-        ))
+              tbl.mutationType.isIn(const <String>['progress', 'localSession']);
+          if (episodeId == null) return base;
+          return base & tbl.episodeId.equals(episodeId);
+        }))
         .go();
   }
 
@@ -1498,7 +1703,9 @@ class AppDatabase extends _$AppDatabase {
     final rows =
         await (select(mediaProgressEntries)..where(
               (tbl) =>
-                  tbl.serverId.equals(serverId) & tbl.isFinished.equals(true),
+                  tbl.serverId.equals(serverId) &
+                  tbl.episodeId.equals('') &
+                  tbl.isFinished.equals(true),
             ))
             .get();
     return rows.length;
@@ -1510,5 +1717,171 @@ class AppDatabase extends _$AppDatabase {
       libraryItems,
     )..where((tbl) => tbl.serverId.equals(serverId))).get();
     return <String, String>{for (final row in rows) row.id: row.title};
+  }
+
+  // ---------------------------------------------------------------------------
+  // Phase 10 Podcasts, E-Books & Local Import Folders
+  // ---------------------------------------------------------------------------
+
+  /// Watches cached [PodcastEpisode] rows joined with their episode-level
+  /// [MediaProgressEntry] for [serverId] and [libraryItemId], ordered newest
+  /// published first.
+  Stream<List<PodcastEpisodeWithProgress>> watchPodcastEpisodesWithProgress(
+    String serverId,
+    String libraryItemId,
+  ) {
+    final query =
+        select(podcastEpisodes).join(<Join<HasResultSet, dynamic>>[
+            leftOuterJoin(
+              mediaProgressEntries,
+              mediaProgressEntries.serverId.equalsExp(
+                    podcastEpisodes.serverId,
+                  ) &
+                  mediaProgressEntries.libraryItemId.equalsExp(
+                    podcastEpisodes.libraryItemId,
+                  ) &
+                  mediaProgressEntries.episodeId.equalsExp(podcastEpisodes.id),
+            ),
+          ])
+          ..where(
+            podcastEpisodes.serverId.equals(serverId) &
+                podcastEpisodes.libraryItemId.equals(libraryItemId),
+          )
+          ..orderBy(<OrderingTerm>[
+            OrderingTerm.desc(podcastEpisodes.publishedAtMs),
+            OrderingTerm.desc(podcastEpisodes.addedAtMs),
+          ]);
+
+    return query.watch().map(
+      (rows) => rows
+          .map(
+            (row) => PodcastEpisodeWithProgress(
+              episode: row.readTable(podcastEpisodes),
+              progress: row.readTableOrNull(mediaProgressEntries),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  /// Replaces cached podcast episodes for [serverId] and [libraryItemId].
+  Future<void> replacePodcastEpisodes(
+    String serverId,
+    String libraryItemId,
+    List<PodcastEpisodesCompanion> entries,
+  ) {
+    return transaction(() async {
+      await (delete(podcastEpisodes)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(libraryItemId),
+          ))
+          .go();
+      if (entries.isNotEmpty) {
+        await batch((b) => b.insertAll(podcastEpisodes, entries));
+      }
+    });
+  }
+
+  /// Returns per-show [PodcastSetting] overrides for [serverId] and
+  /// [libraryItemId], or `null` if using global defaults.
+  Future<PodcastSetting?> getPodcastSettings(
+    String serverId,
+    String libraryItemId,
+  ) {
+    return (select(podcastSettings)
+          ..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(libraryItemId),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Watches per-show [PodcastSetting] overrides for [serverId] and
+  /// [libraryItemId].
+  Stream<PodcastSetting?> watchPodcastSettings(
+    String serverId,
+    String libraryItemId,
+  ) {
+    return (select(podcastSettings)
+          ..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(libraryItemId),
+          )
+          ..limit(1))
+        .watchSingleOrNull();
+  }
+
+  /// Inserts or updates per-show [PodcastSetting] overrides.
+  Future<void> upsertPodcastSettings(PodcastSettingsCompanion entry) {
+    return into(podcastSettings).insertOnConflictUpdate(entry);
+  }
+
+  /// Returns the cached [EbookProgressEntry] for [serverId] and
+  /// [libraryItemId], or `null` if unread.
+  Future<EbookProgressEntry?> getEbookProgress(
+    String serverId,
+    String libraryItemId,
+  ) {
+    return (select(ebookProgressEntries)
+          ..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(libraryItemId),
+          )
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  /// Watches the cached [EbookProgressEntry] for [serverId] and
+  /// [libraryItemId].
+  Stream<EbookProgressEntry?> watchEbookProgress(
+    String serverId,
+    String libraryItemId,
+  ) {
+    return (select(ebookProgressEntries)
+          ..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.equals(libraryItemId),
+          )
+          ..limit(1))
+        .watchSingleOrNull();
+  }
+
+  /// Inserts or updates an [EbookProgressEntry].
+  Future<void> upsertEbookProgress(EbookProgressEntriesCompanion entry) {
+    return into(ebookProgressEntries).insertOnConflictUpdate(entry);
+  }
+
+  /// Watches all registered [LocalImportFolder] rows ordered by display name.
+  Stream<List<LocalImportFolder>> watchLocalImportFolders() {
+    return (select(localImportFolders)
+          ..orderBy(<OrderingTerm Function(LocalImportFolders)>[
+            (tbl) => OrderingTerm.asc(tbl.displayName),
+          ]))
+        .watch();
+  }
+
+  /// Returns all registered [LocalImportFolder] rows ordered by display name.
+  Future<List<LocalImportFolder>> getLocalImportFolders() {
+    return (select(localImportFolders)
+          ..orderBy(<OrderingTerm Function(LocalImportFolders)>[
+            (tbl) => OrderingTerm.asc(tbl.displayName),
+          ]))
+        .get();
+  }
+
+  /// Inserts or updates a [LocalImportFolder].
+  Future<void> upsertLocalImportFolder(LocalImportFoldersCompanion entry) {
+    return into(localImportFolders).insertOnConflictUpdate(entry);
+  }
+
+  /// Deletes a registered [LocalImportFolder] by [id].
+  Future<void> deleteLocalImportFolder(String id) {
+    return (delete(localImportFolders)..where((tbl) => tbl.id.equals(id))).go();
   }
 }

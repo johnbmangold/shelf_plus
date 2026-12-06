@@ -8,6 +8,9 @@ class DownloadTasks extends Table {
   /// Owning library item ID.
   TextColumn get libraryItemId => text()();
 
+  /// Podcast episode ID (`''` for audiobooks).
+  TextColumn get episodeId => text().withDefault(const Constant(''))();
+
   /// Status (`queued`, `downloading`, `paused`, `completed`, `failed`).
   TextColumn get status => text()();
 
@@ -36,5 +39,6 @@ class DownloadTasks extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{
     serverId,
     libraryItemId,
+    episodeId,
   };
 }

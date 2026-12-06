@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shelf_plus/core/theme/shelf_theme_tokens.dart';
@@ -10,6 +12,7 @@ class BookCoverImage extends StatelessWidget {
     required this.title,
     required this.size,
     this.coverUrl,
+    this.localCoverPath,
     this.headers = const <String, String>{},
     this.enableNetworkImage = true,
     this.borderRadius = 12,
@@ -25,6 +28,9 @@ class BookCoverImage extends StatelessWidget {
   /// Optional authenticated cover URL.
   final String? coverUrl;
 
+  /// Optional local file path for device-stored cover art.
+  final String? localCoverPath;
+
   /// Auth + custom proxy HTTP headers attached to image fetches.
   final Map<String, String> headers;
 
@@ -39,35 +45,49 @@ class BookCoverImage extends StatelessWidget {
     final tokens = context.shelfTokens;
     final theme = Theme.of(context);
     final url = coverUrl;
+    final localPath = localCoverPath;
 
-    Widget content;
-    if (enableNetworkImage && url != null && url.isNotEmpty) {
-      content = CachedNetworkImage(
-        imageUrl: url,
-        httpHeaders: headers.isEmpty ? null : headers,
-        fit: BoxFit.cover,
-        width: size,
-        height: size,
-        placeholder: (context, _) => _CoverPlaceholder(
-          title: title,
-          size: size,
-          colorScheme: theme.colorScheme,
-          tokens: tokens,
-        ),
-        errorWidget: (context, _, _) => _CoverPlaceholder(
-          title: title,
-          size: size,
-          colorScheme: theme.colorScheme,
-          tokens: tokens,
-        ),
-      );
-    } else {
-      content = _CoverPlaceholder(
+    Widget buildFallback() {
+      if (enableNetworkImage && url != null && url.isNotEmpty) {
+        return CachedNetworkImage(
+          imageUrl: url,
+          httpHeaders: headers.isEmpty ? null : headers,
+          fit: BoxFit.cover,
+          width: size,
+          height: size,
+          placeholder: (context, _) => _CoverPlaceholder(
+            title: title,
+            size: size,
+            colorScheme: theme.colorScheme,
+            tokens: tokens,
+          ),
+          errorWidget: (context, _, _) => _CoverPlaceholder(
+            title: title,
+            size: size,
+            colorScheme: theme.colorScheme,
+            tokens: tokens,
+          ),
+        );
+      }
+      return _CoverPlaceholder(
         title: title,
         size: size,
         colorScheme: theme.colorScheme,
         tokens: tokens,
       );
+    }
+
+    final Widget content;
+    if (localPath != null && localPath.isNotEmpty) {
+      content = Image.file(
+        File(localPath),
+        fit: BoxFit.cover,
+        width: size,
+        height: size,
+        errorBuilder: (context, _, _) => buildFallback(),
+      );
+    } else {
+      content = buildFallback();
     }
 
     return Container(

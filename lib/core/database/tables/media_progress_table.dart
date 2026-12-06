@@ -8,6 +8,9 @@ class MediaProgressEntries extends Table {
   /// Owning library item ID.
   TextColumn get libraryItemId => text()();
 
+  /// Podcast episode ID (`''` for audiobooks).
+  TextColumn get episodeId => text().withDefault(const Constant(''))();
+
   /// Media duration in seconds.
   RealColumn get durationSec => real().withDefault(const Constant(0))();
 
@@ -44,5 +47,6 @@ class MediaProgressEntries extends Table {
   Set<Column<Object>> get primaryKey => <Column<Object>>{
     serverId,
     libraryItemId,
+    episodeId,
   };
 }

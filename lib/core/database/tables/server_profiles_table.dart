@@ -36,6 +36,9 @@ class ServerProfiles extends Table {
   /// Whether this profile is the currently active server.
   BoolColumn get isActive => boolean().withDefault(const Constant(false))();
 
+  /// Whether this profile represents standalone local device files mode.
+  BoolColumn get isLocal => boolean().withDefault(const Constant(false))();
+
   /// UTC timestamp of the most recent successful connection.
   DateTimeColumn get lastConnectedAt => dateTime()();
 

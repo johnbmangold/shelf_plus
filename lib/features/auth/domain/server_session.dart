@@ -15,6 +15,7 @@ class ServerSession {
     this.userType,
     this.defaultLibraryId,
     this.customHeaders = const <String, String>{},
+    this.isLocal = false,
   });
 
   /// Stable UUID for this server profile.
@@ -47,6 +48,9 @@ class ServerSession {
   /// Optional custom HTTP headers required by reverse proxies.
   final Map<String, String> customHeaders;
 
+  /// Whether this session represents standalone local device files mode.
+  final bool isLocal;
+
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
@@ -60,6 +64,7 @@ class ServerSession {
         other.serverVersion == serverVersion &&
         other.userType == userType &&
         other.defaultLibraryId == defaultLibraryId &&
+        other.isLocal == isLocal &&
         _mapsEqual(other.customHeaders, customHeaders);
   }
 
@@ -74,6 +79,7 @@ class ServerSession {
     serverVersion,
     userType,
     defaultLibraryId,
+    isLocal,
     Object.hashAllUnordered(
       customHeaders.entries.map((e) => Object.hash(e.key, e.value)),
     ),

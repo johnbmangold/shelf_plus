@@ -11,6 +11,9 @@ class ListeningQueueEntries extends Table {
   /// Queued library item ID.
   TextColumn get libraryItemId => text()();
 
+  /// Podcast episode ID (`''` for audiobooks).
+  TextColumn get episodeId => text().withDefault(const Constant(''))();
+
   /// Zero-based position in the Up Next queue.
   IntColumn get sortOrder => integer()();
 

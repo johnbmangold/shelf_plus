@@ -11,6 +11,9 @@ class PendingSyncMutations extends Table {
   /// Owning library item ID.
   TextColumn get libraryItemId => text()();
 
+  /// Podcast episode ID (`''` for audiobooks).
+  TextColumn get episodeId => text().withDefault(const Constant(''))();
+
   /// Mutation kind (`progress`, `bookmarkCreate`, `bookmarkDelete`).
   TextColumn get mutationType => text()();
 

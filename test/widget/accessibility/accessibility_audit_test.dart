@@ -118,6 +118,7 @@ void main() {
               local: const MediaProgressEntry(
                 serverId: 'test-server-1',
                 libraryItemId: 'item-1',
+                episodeId: '',
                 durationSec: 58200,
                 localPositionSec: 900,
                 serverPositionSec: 100,
