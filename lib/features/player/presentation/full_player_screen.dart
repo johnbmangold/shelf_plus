@@ -706,36 +706,44 @@ class _ActivePlayerBody extends StatelessWidget {
           ];
 
           if (isWide) {
+            final hinge = AdaptiveLayout.verticalHingeBoundsOf(context);
+            final leftPane = Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: metadataSection,
+                ),
+              ),
+            );
+            final rightPane = Center(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: controlsSection,
+                ),
+              ),
+            );
             return Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
               child: Row(
                 key: const Key('player_wide_layout'),
                 children: <Widget>[
-                  Expanded(
-                    flex: 5,
-                    child: Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: metadataSection,
-                        ),
+                  if (hinge != null)
+                    SizedBox(
+                      width: (hinge.left - 28).clamp(
+                        240,
+                        math.max(240, constraints.maxWidth - 320),
                       ),
-                    ),
+                      child: leftPane,
+                    )
+                  else
+                    Expanded(flex: 5, child: leftPane),
+                  SizedBox(
+                    width: hinge != null ? math.max(hinge.width, 28) : 28,
                   ),
-                  const SizedBox(width: 28),
-                  Expanded(
-                    flex: 6,
-                    child: Center(
-                      child: SingleChildScrollView(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: controlsSection,
-                        ),
-                      ),
-                    ),
-                  ),
+                  Expanded(flex: 6, child: rightPane),
                 ],
               ),
             );

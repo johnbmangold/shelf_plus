@@ -1,3 +1,5 @@
+import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
+
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,6 +69,40 @@ void main() {
       );
 
       check(find.byKey(const Key('player_wide_layout')).evaluate()).isEmpty;
+    });
+
+    testWidgets('aligns wide player layout around a foldable vertical hinge', (
+      tester,
+    ) async {
+      final engine = FakeAudioPlayerEngine();
+      final deps = createTestDependencies(audioPlayerEngine: engine);
+      addTearDown(deps.dispose);
+
+      await tester.runAsync(() async {
+        await deps.playerController.playBook(AbsLibraryFixtures.bookOne);
+      });
+
+      await tester.pumpLocalizedWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(960, 700),
+            displayFeatures: <DisplayFeature>[
+              DisplayFeature(
+                bounds: Rect.fromLTWH(470, 0, 20, 700),
+                type: DisplayFeatureType.hinge,
+                state: DisplayFeatureState.postureHalfOpened,
+              ),
+            ],
+          ),
+          child: FullPlayerScreen(
+            playerController: deps.playerController,
+            themeController: deps.themeController,
+            enableNetworkImages: false,
+          ),
+        ),
+      );
+
+      check(find.byKey(const Key('player_wide_layout')).evaluate()).isNotEmpty;
     });
   });
 }

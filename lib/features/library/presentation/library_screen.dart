@@ -235,51 +235,63 @@ class _LibraryScreenState extends State<LibraryScreen> {
               vm.closeGroup();
             }
           },
-          child: Scaffold(
-            appBar: AppBar(
-              leading: selectedGroup != null
-                  ? IconButton(
-                      key: const Key('library_group_back_button'),
-                      onPressed: vm.closeGroup,
-                      icon: const Icon(Icons.arrow_back),
-                    )
-                  : null,
-              title: Text(selectedGroup ?? l10n.navLibrary),
-              actions: <Widget>[
-                if ((widget.authController.session?.isLocal ?? false) &&
-                    widget.localLibraryController != null)
-                  IconButton(
-                    key: const Key('library_import_folder_button'),
-                    tooltip: l10n.localModeImportFolder,
-                    onPressed: () => unawaited(
-                      widget.localLibraryController!.pickAndImportFolder(),
-                    ),
-                    icon: const Icon(Icons.create_new_folder_outlined),
-                  ),
-                if (vm.libraries.length > 1)
-                  PopupMenuButton<String>(
-                    key: const Key('library_switcher_button'),
-                    icon: const Icon(Icons.collections_bookmark_outlined),
-                    onSelected: vm.selectLibrary,
-                    itemBuilder: (context) => <PopupMenuEntry<String>>[
-                      for (final lib in vm.libraries)
-                        PopupMenuItem<String>(
-                          value: lib.id,
-                          child: Text(lib.name),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final useSplit =
+                  AdaptiveLayout.useSplitPane(context) &&
+                  constraints.maxWidth >=
+                      AdaptiveLayout.minSplitPaneAvailableWidth &&
+                  widget.detailPaneBuilder != null;
+
+              final libraryScaffold = Scaffold(
+                appBar: AppBar(
+                  leading: selectedGroup != null
+                      ? IconButton(
+                          key: const Key('library_group_back_button'),
+                          onPressed: vm.closeGroup,
+                          icon: const Icon(Icons.arrow_back),
+                        )
+                      : null,
+                  title: Text(selectedGroup ?? l10n.navLibrary),
+                  actions: <Widget>[
+                    if ((widget.authController.session?.isLocal ?? false) &&
+                        widget.localLibraryController != null)
+                      IconButton(
+                        key: const Key('library_import_folder_button'),
+                        tooltip: l10n.localModeImportFolder,
+                        onPressed: () => unawaited(
+                          widget.localLibraryController!.pickAndImportFolder(),
                         ),
-                    ],
-                  ),
-                IconButton(
-                  key: const Key('library_sort_filter_button'),
-                  tooltip: l10n.librarySortAndFilter,
-                  onPressed: () => unawaited(_showSortFilterSheet(vm)),
-                  icon: const Icon(Icons.tune),
+                        icon: const Icon(Icons.create_new_folder_outlined),
+                      ),
+                    if (vm.libraries.length > 1)
+                      PopupMenuButton<String>(
+                        key: const Key('library_switcher_button'),
+                        icon: const Icon(Icons.collections_bookmark_outlined),
+                        onSelected: (libraryId) {
+                          setState(() {
+                            _selectedItemId = null;
+                            _selectedIsPodcast = false;
+                          });
+                          vm.selectLibrary(libraryId);
+                        },
+                        itemBuilder: (context) => <PopupMenuEntry<String>>[
+                          for (final lib in vm.libraries)
+                            PopupMenuItem<String>(
+                              value: lib.id,
+                              child: Text(lib.name),
+                            ),
+                        ],
+                      ),
+                    IconButton(
+                      key: const Key('library_sort_filter_button'),
+                      tooltip: l10n.librarySortAndFilter,
+                      onPressed: () => unawaited(_showSortFilterSheet(vm)),
+                      icon: const Icon(Icons.tune),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            body: LayoutBuilder(
-              builder: (context, constraints) {
-                final primaryColumn = Column(
+                body: Column(
                   children: <Widget>[
                     if (selectedGroup == null) ...<Widget>[
                       Padding(
@@ -359,30 +371,37 @@ class _LibraryScreenState extends State<LibraryScreen> {
                           ),
                         ),
                     ],
-                    Expanded(child: _buildBody(context, vm)),
+                    Expanded(
+                      child: _buildBody(
+                        context,
+                        vm,
+                        selectedItemId: useSplit ? _selectedItemId : null,
+                      ),
+                    ),
                   ],
-                );
+                ),
+                floatingActionButton: _buildFab(context, vm),
+              );
 
-                final useSplit =
-                    AdaptiveLayout.useSplitPane(context) &&
-                    widget.detailPaneBuilder != null;
-                if (!useSplit) {
-                  return primaryColumn;
-                }
+              if (!useSplit) {
+                return libraryScaffold;
+              }
 
-                final primaryWidth = AdaptiveLayout.splitPanePrimaryWidth(
-                  context,
-                  availableWidth: constraints.maxWidth,
-                );
-                final hinge = AdaptiveLayout.verticalHingeBoundsOf(context);
-                final dividerWidth = hinge != null && hinge.width > 1
-                    ? hinge.width
-                    : 1.0;
+              final primaryWidth = AdaptiveLayout.splitPanePrimaryWidth(
+                context,
+                availableWidth: constraints.maxWidth,
+              );
+              final hinge = AdaptiveLayout.verticalHingeBoundsOf(context);
+              final dividerWidth = hinge != null && hinge.width > 1
+                  ? hinge.width
+                  : 1.0;
 
-                return Row(
+              return Material(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: Row(
                   key: const Key('library_split_pane'),
                   children: <Widget>[
-                    SizedBox(width: primaryWidth, child: primaryColumn),
+                    SizedBox(width: primaryWidth, child: libraryScaffold),
                     if (dividerWidth > 1)
                       SizedBox(width: dividerWidth)
                     else
@@ -403,10 +422,9 @@ class _LibraryScreenState extends State<LibraryScreen> {
                             ),
                     ),
                   ],
-                );
-              },
-            ),
-            floatingActionButton: _buildFab(context, vm),
+                ),
+              );
+            },
           ),
         );
       },
@@ -522,7 +540,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
     unawaited(context.push(builder(id)));
   }
 
-  Widget _buildBody(BuildContext context, LibraryViewModel vm) {
+  Widget _buildBody(
+    BuildContext context,
+    LibraryViewModel vm, {
+    String? selectedItemId,
+  }) {
     final l10n = AppLocalizations.of(context);
     final groupBooks = vm.selectedGroupBooks;
     if (groupBooks != null) {
@@ -530,7 +552,11 @@ class _LibraryScreenState extends State<LibraryScreen> {
         books: groupBooks,
         viewModel: vm,
         enableNetworkImages: widget.enableNetworkImages,
-        onOpenBook: (id) => _openItem(context, id, isPodcast: false),
+        selectedItemId: selectedItemId,
+        onOpenBook: (id) {
+          final isPod = groupBooks.any((b) => b.id == id && b.isPodcast);
+          _openItem(context, id, isPodcast: isPod);
+        },
       );
     }
 
@@ -551,6 +577,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
         books: books,
         viewModel: vm,
         enableNetworkImages: widget.enableNetworkImages,
+        selectedItemId: selectedItemId,
         onOpenBook: (id) {
           final isPod =
               vm.isSelectedLibraryPodcast ||
@@ -831,12 +858,14 @@ class _BookList extends StatelessWidget {
     required this.viewModel,
     required this.enableNetworkImages,
     required this.onOpenBook,
+    this.selectedItemId,
   });
 
   final List<BookSummary> books;
   final LibraryViewModel viewModel;
   final bool enableNetworkImages;
   final void Function(String itemId) onOpenBook;
+  final String? selectedItemId;
 
   @override
   Widget build(BuildContext context) {
@@ -852,9 +881,20 @@ class _BookList extends StatelessWidget {
         final book = books[index];
         final isFinished = book.progress?.isFinished ?? false;
         final isInProgress = book.progress?.isInProgress ?? false;
+        final isSelected = selectedItemId == book.id;
 
         return Card(
           clipBehavior: Clip.antiAlias,
+          color: isSelected ? theme.colorScheme.secondaryContainer : null,
+          shape: isSelected
+              ? RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: theme.colorScheme.primary,
+                    width: 1.5,
+                  ),
+                )
+              : null,
           child: InkWell(
             key: Key('library_book_${book.id}'),
             onTap: () => onOpenBook(book.id),

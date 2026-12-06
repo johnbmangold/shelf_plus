@@ -55,5 +55,66 @@ void main() {
       check(primaryWidth).equals(440);
       check(widePlayer).equals(true);
     });
+
+    testWidgets(
+      'translates foldable hinge left inset when NavigationRail is present '
+      'and handles narrow availableWidth safely',
+      (tester) async {
+        double? railOffsetWidth;
+        double? narrowWidth;
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(900, 800),
+              displayFeatures: <DisplayFeature>[
+                DisplayFeature(
+                  bounds: Rect.fromLTWH(440, 0, 20, 800),
+                  type: DisplayFeatureType.hinge,
+                  state: DisplayFeatureState.postureHalfOpened,
+                ),
+              ],
+            ),
+            child: Builder(
+              builder: (context) {
+                railOffsetWidth = AdaptiveLayout.splitPanePrimaryWidth(
+                  context,
+                  availableWidth: 820,
+                );
+                narrowWidth = AdaptiveLayout.splitPanePrimaryWidth(
+                  context,
+                  availableWidth: 200,
+                );
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        );
+
+        // 440 (hinge.left) - 80 (900 - 820 rail offset) = 360.
+        check(railOffsetWidth).equals(360);
+        check(narrowWidth).equals(200);
+      },
+    );
+
+    testWidgets('AdaptiveCenteredBody constrains width on wide viewports', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        const MediaQuery(
+          data: MediaQueryData(size: Size(1200, 800)),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: AdaptiveCenteredBody(
+              maxWidth: 700,
+              child: SizedBox(key: Key('centered_child'), width: 1200),
+            ),
+          ),
+        ),
+      );
+
+      final size = tester.getSize(find.byKey(const Key('centered_child')));
+      check(size.width).equals(700);
+    });
   });
 }

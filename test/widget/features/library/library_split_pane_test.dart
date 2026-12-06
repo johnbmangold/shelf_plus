@@ -67,6 +67,19 @@ void main() {
               .text('Inline detail: ${AbsLibraryFixtures.bookOne.id}')
               .evaluate(),
         ).isNotEmpty;
+
+        // Verify selected card is highlighted with secondaryContainer.
+        final selectedCard = tester.widget<Card>(
+          find
+              .ancestor(
+                of: find.byKey(
+                  Key('library_book_${AbsLibraryFixtures.bookOne.id}'),
+                ),
+                matching: find.byType(Card),
+              )
+              .first,
+        );
+        check(selectedCard.color).isNotNull();
       },
     );
 

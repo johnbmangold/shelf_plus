@@ -33,6 +33,9 @@ abstract final class AdaptiveLayout {
   /// Expanded-to-large breakpoint in logical pixels.
   static const double largeBreakpoint = 1200;
 
+  /// Minimum available pane width required to render side-by-side split panes.
+  static const double minSplitPaneAvailableWidth = 680;
+
   /// Maps a logical [width] to a Material 3 [WindowSizeClass].
   static WindowSizeClass sizeClassFromWidth(double width) {
     if (width >= largeBreakpoint) return WindowSizeClass.large;
@@ -90,18 +93,31 @@ abstract final class AdaptiveLayout {
   }
 
   /// Computes the primary (left) pane width for split-pane layouts, aligning
-  /// to a foldable's vertical hinge when present.
+  /// to a foldable's vertical hinge (translated into local pane coordinates)
+  /// when present.
   static double splitPanePrimaryWidth(
     BuildContext context, {
     required double availableWidth,
     double defaultFraction = 0.42,
   }) {
-    final maxPrimary = (availableWidth - 320).clamp(280.0, availableWidth);
+    final safeAvailable = availableWidth < 0 ? 0.0 : availableWidth;
+    final minPrimary = safeAvailable < 280.0 ? safeAvailable : 280.0;
+    final maxPrimary = safeAvailable - 320.0 >= minPrimary
+        ? safeAvailable - 320.0
+        : minPrimary;
     final hinge = verticalHingeBoundsOf(context);
     if (hinge != null) {
-      return hinge.left.clamp(280.0, maxPrimary);
+      final screenWidth = MediaQuery.sizeOf(context).width;
+      final leftInset = (screenWidth - safeAvailable).clamp(
+        0.0,
+        double.infinity,
+      );
+      final localHingeLeft = hinge.left - leftInset;
+      return localHingeLeft.clamp(minPrimary, maxPrimary);
     }
-    return (availableWidth * defaultFraction).clamp(320.0, 460.0);
+    final upper = maxPrimary < 460.0 ? maxPrimary : 460.0;
+    final lower = upper < 320.0 ? upper : 320.0;
+    return (safeAvailable * defaultFraction).clamp(lower, upper);
   }
 }
 
