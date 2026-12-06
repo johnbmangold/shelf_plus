@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.0.0](https://github.com/johnbmangold/shelf_plus/compare/v1.3.0...v2.0.0) (2026-12-06)
+
+
+### Features
+
+* add ebook reader feature with epub parsing and download support ([fb79f65](https://github.com/johnbmangold/shelf_plus/commit/fb79f65dfc9099f9444abc0f634892eb69010866))
+* add OIDC auth, listening queues, playlists, stats dashboard, and library write actions ([20b5841](https://github.com/johnbmangold/shelf_plus/commit/20b5841be2f963701cebb52c9b158e2b5e094615))
+* add OIDC platform cancellation handling, book grouping UI improvements, and comprehensive unit tests ([9a77bab](https://github.com/johnbmangold/shelf_plus/commit/9a77bab12da43226fba1f993f5b3d69bcd77e270))
+* add support for podcast playback, navigation, and detail views ([2edc493](https://github.com/johnbmangold/shelf_plus/commit/2edc4936d708dc05d46ea33c6306531aba9b5d5c))
+* bump database schema to v7 and add podcast, ebook, and local import tables ([6e412fd](https://github.com/johnbmangold/shelf_plus/commit/6e412fdf1059f09ac7b5d9f02c2de623b5e79668))
+* implement standalone local media playback mode and folder scanning ([a6eaba8](https://github.com/johnbmangold/shelf_plus/commit/a6eaba8a7f7d9be440220f2411f360f6447c3e47))
+
+
+### Bug Fixes
+
+* support logout when active server is null and add tests for id3 parsing and podcast downloads ([720a52f](https://github.com/johnbmangold/shelf_plus/commit/720a52fff636c55d9c6dbe70958dd1d2d8cc7e58))
+
+
+### Miscellaneous Chores
+
+* release 2.0.0 ([41d1bd9](https://github.com/johnbmangold/shelf_plus/commit/41d1bd96a2faf36ee0b468e058893cd6ccd7226a))
+
 ## [1.3.0](https://github.com/johnbmangold/shelf_plus/compare/v1.2.0...v1.3.0) (2026-12-05)
 
 
