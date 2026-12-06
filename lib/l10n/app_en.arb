@@ -1392,5 +1392,90 @@
         "type": "int"
       }
     }
+  },
+  "playerAudioDspTitle": "Audio & Equalizer",
+  "@playerAudioDspTitle": {
+    "description": "Title of the audio DSP and equalizer bottom sheet."
+  },
+  "playerAudioDspTooltip": "Audio effects and equalizer",
+  "@playerAudioDspTooltip": {
+    "description": "Tooltip for the audio effects and equalizer button."
+  },
+  "playerVolumeBoostLabel": "Volume boost",
+  "@playerVolumeBoostLabel": {
+    "description": "Label for the volume boost slider."
+  },
+  "playerVolumeBoostValue": "+{db} dB",
+  "@playerVolumeBoostValue": {
+    "description": "Formatted volume boost decibel value.",
+    "placeholders": {
+      "db": {
+        "type": "String"
+      }
+    }
+  },
+  "playerLoudnessNormLabel": "Loudness normalization",
+  "@playerLoudnessNormLabel": {
+    "description": "Toggle label for spoken-word loudness normalization."
+  },
+  "playerLoudnessNormSubtitle": "Even out quiet voices and loud passages",
+  "@playerLoudnessNormSubtitle": {
+    "description": "Subtitle explaining loudness normalization."
+  },
+  "playerEqualizerLabel": "Equalizer",
+  "@playerEqualizerLabel": {
+    "description": "Toggle label for the 5-band equalizer."
+  },
+  "playerEqualizerPresetLabel": "Preset",
+  "@playerEqualizerPresetLabel": {
+    "description": "Section label for equalizer presets."
+  },
+  "playerEqPresetFlat": "Flat",
+  "@playerEqPresetFlat": {
+    "description": "Flat equalizer preset label."
+  },
+  "playerEqPresetVoiceBoost": "Voice boost",
+  "@playerEqPresetVoiceBoost": {
+    "description": "Voice boost equalizer preset label."
+  },
+  "playerEqPresetBassBoost": "Bass boost",
+  "@playerEqPresetBassBoost": {
+    "description": "Bass boost equalizer preset label."
+  },
+  "playerEqPresetTrebleBoost": "Treble boost",
+  "@playerEqPresetTrebleBoost": {
+    "description": "Treble boost equalizer preset label."
+  },
+  "playerEqPresetLateNight": "Late night",
+  "@playerEqPresetLateNight": {
+    "description": "Late night equalizer preset label."
+  },
+  "playerEqPresetCustom": "Custom",
+  "@playerEqPresetCustom": {
+    "description": "Custom equalizer preset label."
+  },
+  "playerAudioDspReset": "Reset audio effects",
+  "@playerAudioDspReset": {
+    "description": "Button label to reset all audio DSP settings to defaults."
+  },
+  "settingsAudioDspTitle": "Audio & Equalizer",
+  "@settingsAudioDspTitle": {
+    "description": "Settings tile title for audio boost and equalizer."
+  },
+  "settingsAudioDspOff": "Off",
+  "@settingsAudioDspOff": {
+    "description": "Subtitle when audio DSP effects are disabled."
+  },
+  "settingsAudioDspActiveSummary": "Boost +{db} dB · {preset}",
+  "@settingsAudioDspActiveSummary": {
+    "description": "Summary subtitle when audio DSP effects are active.",
+    "placeholders": {
+      "db": {
+        "type": "String"
+      },
+      "preset": {
+        "type": "String"
+      }
+    }
   }
 }

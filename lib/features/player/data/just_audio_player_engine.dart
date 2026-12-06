@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
+import 'package:shelf_plus/features/player/data/audio_dsp_api.g.dart';
+import 'package:shelf_plus/features/player/data/ios_audio_dsp_bridge.dart';
 import 'package:shelf_plus/features/player/data/shelf_audio_handler.dart';
+import 'package:shelf_plus/features/player/domain/audio_dsp_settings.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
@@ -19,15 +22,23 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     required this._logger,
     this.notificationChannelId = 'com.shcworks.shelfplus.channel.audio',
     this._browseCatalog,
+    this._iosDspBridge,
+    this._platformOverride,
   });
 
   final AppLogger _logger;
   final MediaBrowseCatalog? _browseCatalog;
+  IosAudioDspBridge? _iosDspBridge;
+  final TargetPlatform? _platformOverride;
+
+  TargetPlatform get _platform => _platformOverride ?? defaultTargetPlatform;
 
   /// Android notification channel identifier registered with `audio_service`.
   final String notificationChannelId;
 
   AudioPlayer? _player;
+  AndroidLoudnessEnhancer? _loudnessEnhancer;
+  AndroidEqualizer? _equalizer;
   ShelfAudioHandler? _handler;
   Future<void>? _initFuture;
   bool _disposed = false;
@@ -38,6 +49,13 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   Duration _rewindInterval = const Duration(seconds: 15);
   Duration _fastForwardInterval = const Duration(seconds: 30);
   HeadsetSkipAction _headsetSkipAction = HeadsetSkipAction.skipChapter;
+  AudioDspSettings _dspSettings = const AudioDspSettings();
+  bool _skipSilenceEnabled = false;
+  List<AudioEngineTrack> _loadedTracks = const <AudioEngineTrack>[];
+  bool _useIosDspEngine = false;
+  bool _iosBridgeSubscribed = false;
+  final List<StreamSubscription<Object?>> _iosBridgeSubscriptions =
+      <StreamSubscription<Object?>>[];
 
   AudioEngineState _state = const AudioEngineState();
   final StreamController<AudioEngineState> _stateController =
@@ -56,9 +74,16 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       <StreamSubscription<Object?>>[];
 
   @override
-  AudioEngineCapabilities get capabilities => AudioEngineCapabilities(
-    supportsSkipSilence: defaultTargetPlatform == TargetPlatform.android,
-  );
+  AudioEngineCapabilities get capabilities {
+    final supported =
+        _platform == TargetPlatform.android || _platform == TargetPlatform.iOS;
+    return AudioEngineCapabilities(
+      supportsSkipSilence: supported,
+      supportsVolumeBoost: supported,
+      supportsLoudnessNormalization: supported,
+      supportsEqualizer: supported,
+    );
+  }
 
   @override
   AudioEngineState get currentState => _state;
@@ -91,8 +116,102 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     });
   }
 
+  AudioPlayer _createAudioPlayer() {
+    if (_platform == TargetPlatform.android) {
+      final loudness = AndroidLoudnessEnhancer();
+      final eq = AndroidEqualizer();
+      _loudnessEnhancer = loudness;
+      _equalizer = eq;
+      return AudioPlayer(
+        handleInterruptions: false,
+        audioPipeline: AudioPipeline(
+          androidAudioEffects: <AndroidAudioEffect>[loudness, eq],
+        ),
+      );
+    }
+    _loudnessEnhancer = null;
+    _equalizer = null;
+    return AudioPlayer(handleInterruptions: false);
+  }
+
+  IosAudioDspBridge? _ensureIosBridge() {
+    if (_platform != TargetPlatform.iOS) return null;
+    final bridge = _iosDspBridge ??= PigeonIosAudioDspBridge(logger: _logger);
+    if (!_iosBridgeSubscribed) {
+      _iosBridgeSubscribed = true;
+      _iosBridgeSubscriptions.addAll(<StreamSubscription<Object?>>[
+        bridge.snapshotStream.listen(_onIosSnapshot),
+        bridge.trackCompletedStream.listen((_) {
+          unawaited(_handleIosTrackCompleted());
+        }),
+      ]);
+    }
+    return bridge;
+  }
+
+  void _onIosSnapshot(IosAudioPlaybackSnapshot snapshot) {
+    if (!_useIosDspEngine) return;
+    final mapped = switch (snapshot.status) {
+      IosAudioPlaybackStatus.idle => AudioPlaybackStatus.idle,
+      IosAudioPlaybackStatus.loading => AudioPlaybackStatus.loading,
+      IosAudioPlaybackStatus.buffering => AudioPlaybackStatus.buffering,
+      IosAudioPlaybackStatus.ready => AudioPlaybackStatus.ready,
+      IosAudioPlaybackStatus.completed => AudioPlaybackStatus.completed,
+      IosAudioPlaybackStatus.error => AudioPlaybackStatus.error,
+    };
+    _emitState(
+      _state.copyWith(
+        status: mapped,
+        playing: snapshot.playing,
+        trackPosition: Duration(
+          milliseconds: (snapshot.positionSec * 1000).round(),
+        ),
+        errorMessage: snapshot.errorMessage,
+        clearError: snapshot.errorMessage == null,
+      ),
+    );
+  }
+
+  Future<void> _handleIosTrackCompleted() async {
+    if (!_useIosDspEngine || _loadedTracks.isEmpty) return;
+    final nextIndex = _state.trackIndex + 1;
+    if (nextIndex >= _loadedTracks.length) {
+      _emitState(
+        _state.copyWith(status: AudioPlaybackStatus.completed, playing: false),
+      );
+      return;
+    }
+    final bridge = _ensureIosBridge();
+    if (bridge == null) return;
+    _emitState(
+      _state.copyWith(trackIndex: nextIndex, trackPosition: Duration.zero),
+    );
+    await bridge.loadTrack(
+      track: _loadedTracks[nextIndex],
+      initialPosition: Duration.zero,
+      speed: _state.speed,
+      skipSilence: _skipSilenceEnabled,
+      volume: _isDucking
+          ? (_preDuckVolume * 0.3).clamp(0.0, 1.0)
+          : _preDuckVolume,
+      dspSettings: _dspSettings,
+    );
+    await bridge.play();
+  }
+
+  bool _canUseIosDsp(List<AudioEngineTrack> tracks) {
+    if (_platform != TargetPlatform.iOS || tracks.isEmpty) return false;
+    return !tracks.any(
+      (t) => t.uri.path.contains('/hls/') || t.uri.path.endsWith('.m3u8'),
+    );
+  }
+
+  bool get _shouldUseIosDsp =>
+      _canUseIosDsp(_loadedTracks) &&
+      (_skipSilenceEnabled || _dspSettings.isActive);
+
   Future<void> _initialize() async {
-    final player = AudioPlayer(handleInterruptions: false);
+    final player = _createAudioPlayer();
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.speech());
 
@@ -239,10 +358,11 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         );
       }
     }
-    final nextPlayer = AudioPlayer(handleInterruptions: false);
+    final nextPlayer = _createAudioPlayer();
     _player = nextPlayer;
     await _handler?.replaceBackend(JustAudioShelfBackend(nextPlayer));
     _bindPlayerStreams(nextPlayer);
+    await _applyAndroidDsp(_dspSettings);
   }
 
   @override
@@ -258,6 +378,39 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     if (tracks.isEmpty) {
       throw StateError('Cannot load an empty track list.');
     }
+    _loadedTracks = List<AudioEngineTrack>.unmodifiable(tracks);
+    final safeIndex = initialTrackIndex.clamp(0, tracks.length - 1);
+    final safePosition = initialTrackPosition.isNegative
+        ? Duration.zero
+        : initialTrackPosition;
+
+    if (_shouldUseIosDsp) {
+      final bridge = _ensureIosBridge();
+      if (bridge != null) {
+        _useIosDspEngine = true;
+        await _player?.stop();
+        _emitState(
+          _state.copyWith(
+            status: AudioPlaybackStatus.loading,
+            trackIndex: safeIndex,
+            trackPosition: safePosition,
+            clearError: true,
+          ),
+        );
+        await bridge.loadTrack(
+          track: tracks[safeIndex],
+          initialPosition: safePosition,
+          speed: _state.speed,
+          skipSilence: _skipSilenceEnabled,
+          volume: _preDuckVolume,
+          dspSettings: _dspSettings,
+        );
+        return;
+      }
+    }
+
+    _useIosDspEngine = false;
+    await _iosDspBridge?.stop();
     await _ensureInitialized();
     if (_needsPlayerReset) {
       _needsPlayerReset = false;
@@ -302,10 +455,6 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
           ),
         )
         .toList(growable: false);
-    final safeIndex = initialTrackIndex.clamp(0, sources.length - 1);
-    final safePosition = initialTrackPosition.isNegative
-        ? Duration.zero
-        : initialTrackPosition;
 
     try {
       _emitState(
@@ -321,6 +470,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         initialIndex: safeIndex,
         initialPosition: safePosition,
       );
+      await _applyAndroidDsp(_dspSettings);
     } catch (err, stackTrace) {
       _needsPlayerReset = true;
       _logger.warning(
@@ -341,6 +491,10 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> play() async {
+    if (_useIosDspEngine) {
+      await _iosDspBridge?.play();
+      return;
+    }
     final handler = _handler;
     if (handler == null) return;
     await handler.play();
@@ -348,6 +502,10 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> pause() async {
+    if (_useIosDspEngine) {
+      await _iosDspBridge?.pause();
+      return;
+    }
     final handler = _handler;
     if (handler == null) return;
     await handler.pause();
@@ -355,6 +513,12 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> stop() async {
+    if (_useIosDspEngine) {
+      _useIosDspEngine = false;
+      await _iosDspBridge?.stop();
+      _emitState(const AudioEngineState());
+      return;
+    }
     final handler = _handler;
     if (handler == null) return;
     await handler.stop();
@@ -365,6 +529,31 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     required int trackIndex,
     required Duration position,
   }) async {
+    if (_useIosDspEngine) {
+      final bridge = _ensureIosBridge();
+      if (bridge == null || _loadedTracks.isEmpty) return;
+      final clampedIndex = trackIndex.clamp(0, _loadedTracks.length - 1);
+      if (clampedIndex != _state.trackIndex) {
+        final wasPlaying = _state.playing;
+        _emitState(
+          _state.copyWith(trackIndex: clampedIndex, trackPosition: position),
+        );
+        await bridge.loadTrack(
+          track: _loadedTracks[clampedIndex],
+          initialPosition: position,
+          speed: _state.speed,
+          skipSilence: _skipSilenceEnabled,
+          volume: _preDuckVolume,
+          dspSettings: _dspSettings,
+        );
+        if (wasPlaying) {
+          await bridge.play();
+        }
+      } else {
+        await bridge.seek(position);
+      }
+      return;
+    }
     final player = _player;
     if (player == null) return;
     await player.seek(position, index: trackIndex);
@@ -372,6 +561,11 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> setSpeed(double speed) async {
+    if (_useIosDspEngine) {
+      await _iosDspBridge?.setSpeed(speed);
+      _emitState(_state.copyWith(speed: speed));
+      return;
+    }
     final handler = _handler;
     if (handler == null) return;
     await handler.setSpeed(speed);
@@ -380,6 +574,15 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   @override
   Future<void> setSkipSilence(bool enabled) async {
     if (!capabilities.supportsSkipSilence) return;
+    _skipSilenceEnabled = enabled;
+    if (_platform == TargetPlatform.iOS) {
+      _emitState(_state.copyWith(skipSilence: enabled));
+      await _reconcileIosBackend();
+      if (_useIosDspEngine) {
+        await _iosDspBridge?.setSkipSilence(enabled);
+      }
+      return;
+    }
     final player = _player;
     if (player == null) return;
     await player.setSkipSilenceEnabled(enabled);
@@ -389,6 +592,12 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
   Future<void> setVolume(double volume) async {
     final clamped = volume.clamp(0.0, 1.0);
     _preDuckVolume = clamped;
+    if (_useIosDspEngine) {
+      final effective = _isDucking ? (clamped * 0.3).clamp(0.0, 1.0) : clamped;
+      _emitState(_state.copyWith(volume: clamped));
+      await _iosDspBridge?.setVolume(effective);
+      return;
+    }
     final player = _player;
     if (player == null) return;
     if (_isDucking) {
@@ -397,6 +606,118 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       return;
     }
     await player.setVolume(clamped);
+  }
+
+  @override
+  Future<void> setDspSettings(AudioDspSettings settings) async {
+    _dspSettings = settings;
+    _emitState(_state.copyWith(dspSettings: settings));
+    if (_platform == TargetPlatform.android) {
+      await _applyAndroidDsp(settings);
+      return;
+    }
+    if (_platform == TargetPlatform.iOS) {
+      await _reconcileIosBackend();
+      if (_useIosDspEngine) {
+        await _iosDspBridge?.setDspSettings(settings);
+      }
+    }
+  }
+
+  Future<void> _reconcileIosBackend() async {
+    if (_platform != TargetPlatform.iOS || _loadedTracks.isEmpty) return;
+    final wantIosDsp = _shouldUseIosDsp;
+    if (wantIosDsp == _useIosDspEngine) return;
+
+    final trackIndex = _state.trackIndex.clamp(0, _loadedTracks.length - 1);
+    final position = _state.trackPosition;
+    final wasPlaying = _state.playing;
+
+    if (wantIosDsp) {
+      final bridge = _ensureIosBridge();
+      if (bridge == null) return;
+      _useIosDspEngine = true;
+      await _player?.pause();
+      await bridge.loadTrack(
+        track: _loadedTracks[trackIndex],
+        initialPosition: position,
+        speed: _state.speed,
+        skipSilence: _skipSilenceEnabled,
+        volume: _preDuckVolume,
+        dspSettings: _dspSettings,
+      );
+      if (wasPlaying) {
+        await bridge.play();
+      }
+    } else {
+      _useIosDspEngine = false;
+      await _iosDspBridge?.stop();
+      final player = _player;
+      if (player != null) {
+        await player.seek(position, index: trackIndex);
+        if (wasPlaying) {
+          await _handler?.play();
+        }
+      }
+    }
+  }
+
+  Future<void> _applyAndroidDsp(AudioDspSettings settings) async {
+    final loudness = _loudnessEnhancer;
+    if (loudness != null) {
+      try {
+        final enableBoost =
+            settings.volumeBoostDb > 0 || settings.loudnessNormalization;
+        await loudness.setEnabled(enableBoost);
+        if (enableBoost) {
+          final targetGain =
+              (settings.volumeBoostDb +
+                      (settings.loudnessNormalization ? 3.0 : 0.0))
+                  .clamp(0.0, AudioDspSettings.maxVolumeBoostDb);
+          await loudness.setTargetGain(targetGain);
+        }
+      } on Object catch (err) {
+        _logger.warning(
+          'Failed applying Android loudness enhancer: $err',
+          scope: 'player',
+        );
+      }
+    }
+
+    final eq = _equalizer;
+    if (eq != null) {
+      try {
+        await eq.setEnabled(settings.equalizerEnabled);
+        if (settings.equalizerEnabled) {
+          final params = await eq.parameters;
+          final gains = AudioDspSettings.normalizeBandGains(
+            settings.bandGainsDb,
+          );
+          const freqs = AudioDspSettings.defaultBandFrequenciesHz;
+          for (final band in params.bands) {
+            var nearestIdx = 0;
+            var bestDist = (band.centerFrequency - freqs[0]).abs();
+            for (var i = 1; i < freqs.length; i++) {
+              final dist = (band.centerFrequency - freqs[i]).abs();
+              if (dist < bestDist) {
+                bestDist = dist;
+                nearestIdx = i;
+              }
+            }
+            final clampedGain = gains[nearestIdx].clamp(
+              params.minDecibels,
+              params.maxDecibels,
+            );
+            await band.setGain(clampedGain);
+          }
+        }
+      } on Object catch (err) {
+        _logger.warning(
+          'Failed applying Android equalizer: $err',
+          scope: 'player',
+        );
+      }
+    }
   }
 
   @override
@@ -437,6 +758,11 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       await sub.cancel();
     }
     _sessionAndHandlerSubscriptions.clear();
+    for (final sub in _iosBridgeSubscriptions) {
+      await sub.cancel();
+    }
+    _iosBridgeSubscriptions.clear();
+    await _iosDspBridge?.dispose();
     await _handler?.dispose();
     await _player?.dispose();
     await _stateController.close();

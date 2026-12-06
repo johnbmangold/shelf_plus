@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shelf_plus/core/database/app_database.dart';
+import 'package:shelf_plus/features/player/domain/audio_dsp_settings.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 
@@ -30,6 +33,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
       'podcast_auto_download_count';
   static const String _keyPodcastAutoDeletePlayed =
       'podcast_auto_delete_played';
+  static const String _keyAudioDspSettings = 'playback_audio_dsp_settings';
 
   final AppDatabase _database;
 
@@ -47,6 +51,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
   bool _autoPlayNextInSeries = false;
   int _podcastAutoDownloadCount = 0;
   bool _podcastAutoDeletePlayed = true;
+  AudioDspSettings _audioDspSettings = const AudioDspSettings();
 
   /// Seconds rewound when tapping skip-backward or media notification rewind.
   int get skipBackwardSeconds => _skipBackwardSeconds;
@@ -79,6 +84,9 @@ class PlaybackPreferencesController extends ChangeNotifier {
   /// Whether downloaded podcast episodes are deleted automatically once played.
   bool get podcastAutoDeletePlayed => _podcastAutoDeletePlayed;
 
+  /// Persisted audio DSP settings (volume boost, loudness normalization, EQ).
+  AudioDspSettings get audioDspSettings => _audioDspSettings;
+
   /// Loads persisted preferences from [AppDatabase] once.
   Future<void> load() =>
       _loadFuture ??= _performLoad().catchError((Object err, StackTrace st) {
@@ -102,6 +110,7 @@ class PlaybackPreferencesController extends ChangeNotifier {
     final podAutoDelRaw = await _database.getPreference(
       _keyPodcastAutoDeletePlayed,
     );
+    final dspRaw = await _database.getPreference(_keyAudioDspSettings);
 
     if (_disposed) return;
 
@@ -156,6 +165,21 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
     if (podAutoDelRaw != null) {
       _podcastAutoDeletePlayed = podAutoDelRaw != 'false';
+    }
+
+    if (dspRaw != null && dspRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(dspRaw);
+        if (decoded is Map<String, Object?>) {
+          _audioDspSettings = AudioDspSettings.fromJson(decoded);
+        } else if (decoded is Map<dynamic, dynamic>) {
+          _audioDspSettings = AudioDspSettings.fromJson(
+            decoded.map((k, v) => MapEntry(k.toString(), v)),
+          );
+        }
+      } on Object {
+        _audioDspSettings = const AudioDspSettings();
+      }
     }
 
     notifyListeners();
@@ -262,6 +286,43 @@ class PlaybackPreferencesController extends ChangeNotifier {
       enabled.toString(),
     );
   }
+
+  /// Replaces [audioDspSettings] and persists it as JSON.
+  Future<void> setAudioDspSettings(AudioDspSettings settings) async {
+    if (_disposed || _audioDspSettings == settings) return;
+    _audioDspSettings = settings;
+    notifyListeners();
+    await _database.setPreference(
+      _keyAudioDspSettings,
+      jsonEncode(settings.toJson()),
+    );
+  }
+
+  /// Updates volume boost gain in decibels (`0.0`–`12.0`).
+  Future<void> setVolumeBoostDb(double gainDb) =>
+      setAudioDspSettings(_audioDspSettings.copyWith(volumeBoostDb: gainDb));
+
+  /// Updates loudness normalization enabled state.
+  Future<void> setLoudnessNormalization(bool enabled) => setAudioDspSettings(
+    _audioDspSettings.copyWith(loudnessNormalization: enabled),
+  );
+
+  /// Updates equalizer enabled state.
+  Future<void> setEqualizerEnabled(bool enabled) => setAudioDspSettings(
+    _audioDspSettings.copyWith(equalizerEnabled: enabled),
+  );
+
+  /// Selects an equalizer [preset] and updates band gains accordingly.
+  Future<void> setEqualizerPreset(EqualizerPreset preset) =>
+      setAudioDspSettings(_audioDspSettings.withPreset(preset));
+
+  /// Updates a single equalizer band gain and switches preset to custom.
+  Future<void> setEqualizerBandGain(int bandIndex, double gainDb) =>
+      setAudioDspSettings(_audioDspSettings.withBandGain(bandIndex, gainDb));
+
+  /// Resets all audio DSP settings to defaults.
+  Future<void> resetAudioDspSettings() =>
+      setAudioDspSettings(const AudioDspSettings());
 
   /// Resolves the playback speed to apply when starting [itemId] on
   /// [serverId], returning the saved per-book speed if enabled or

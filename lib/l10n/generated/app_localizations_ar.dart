@@ -1035,4 +1035,63 @@ class AppLocalizationsAr extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => 'الصوت والمعادل';
+
+  @override
+  String get playerAudioDspTooltip => 'مؤثرات الصوت والمعادل';
+
+  @override
+  String get playerVolumeBoostLabel => 'تعزيز الصوت';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db ديسيبل';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => 'موازنة مستوى الصوت';
+
+  @override
+  String get playerLoudnessNormSubtitle =>
+      'موازنة الأصوات الهادئة والمقاطع المرتفعة';
+
+  @override
+  String get playerEqualizerLabel => 'المعادل';
+
+  @override
+  String get playerEqualizerPresetLabel => 'الإعداد المسبق';
+
+  @override
+  String get playerEqPresetFlat => 'مسطح';
+
+  @override
+  String get playerEqPresetVoiceBoost => 'تعزيز الصوت البشري';
+
+  @override
+  String get playerEqPresetBassBoost => 'تعزيز الجهير';
+
+  @override
+  String get playerEqPresetTrebleBoost => 'تعزيز النغمات العالية';
+
+  @override
+  String get playerEqPresetLateNight => 'الاستماع الليلي';
+
+  @override
+  String get playerEqPresetCustom => 'مخصص';
+
+  @override
+  String get playerAudioDspReset => 'إعادة ضبط مؤثرات الصوت';
+
+  @override
+  String get settingsAudioDspTitle => 'الصوت والمعادل';
+
+  @override
+  String get settingsAudioDspOff => 'متوقف';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return 'تعزيز +$db ديسيبل · $preset';
+  }
 }

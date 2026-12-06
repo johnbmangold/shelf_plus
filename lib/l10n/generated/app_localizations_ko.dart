@@ -1014,4 +1014,62 @@ class AppLocalizationsKo extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => '오디오 및 이퀄라이저';
+
+  @override
+  String get playerAudioDspTooltip => '오디오 효과 및 이퀄라이저';
+
+  @override
+  String get playerVolumeBoostLabel => '볼륨 부스트';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => '음량 정규화';
+
+  @override
+  String get playerLoudnessNormSubtitle => '작은 목소리와 큰 구간의 음량 차이를 줄입니다';
+
+  @override
+  String get playerEqualizerLabel => '이퀄라이저';
+
+  @override
+  String get playerEqualizerPresetLabel => '프리셋';
+
+  @override
+  String get playerEqPresetFlat => '플랫';
+
+  @override
+  String get playerEqPresetVoiceBoost => '음성 강조';
+
+  @override
+  String get playerEqPresetBassBoost => '저음 강조';
+
+  @override
+  String get playerEqPresetTrebleBoost => '고음 강조';
+
+  @override
+  String get playerEqPresetLateNight => '야간 모드';
+
+  @override
+  String get playerEqPresetCustom => '사용자 지정';
+
+  @override
+  String get playerAudioDspReset => '오디오 효과 초기화';
+
+  @override
+  String get settingsAudioDspTitle => '오디오 및 이퀄라이저';
+
+  @override
+  String get settingsAudioDspOff => '꺼짐';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return '부스트 +$db dB · $preset';
+  }
 }

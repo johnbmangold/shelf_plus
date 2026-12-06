@@ -1035,4 +1035,63 @@ class AppLocalizationsHi extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => 'ऑडियो और इक्वलाइज़र';
+
+  @override
+  String get playerAudioDspTooltip => 'ऑडियो प्रभाव और इक्वलाइज़र';
+
+  @override
+  String get playerVolumeBoostLabel => 'वॉल्यूम बूस्ट';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => 'लाउडनेस नॉर्मलाइज़ेशन';
+
+  @override
+  String get playerLoudnessNormSubtitle =>
+      'धीमी आवाज़ों और तेज़ हिस्सों को संतुलित करें';
+
+  @override
+  String get playerEqualizerLabel => 'इक्वलाइज़र';
+
+  @override
+  String get playerEqualizerPresetLabel => 'प्रीसेट';
+
+  @override
+  String get playerEqPresetFlat => 'फ़्लैट';
+
+  @override
+  String get playerEqPresetVoiceBoost => 'वॉइस बूस्ट';
+
+  @override
+  String get playerEqPresetBassBoost => 'बेस बूस्ट';
+
+  @override
+  String get playerEqPresetTrebleBoost => 'ट्रेबल बूस्ट';
+
+  @override
+  String get playerEqPresetLateNight => 'लेट नाइट';
+
+  @override
+  String get playerEqPresetCustom => 'कस्टम';
+
+  @override
+  String get playerAudioDspReset => 'ऑडियो प्रभाव रीसेट करें';
+
+  @override
+  String get settingsAudioDspTitle => 'ऑडियो और इक्वलाइज़र';
+
+  @override
+  String get settingsAudioDspOff => 'बंद';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return 'बूस्ट +$db dB · $preset';
+  }
 }

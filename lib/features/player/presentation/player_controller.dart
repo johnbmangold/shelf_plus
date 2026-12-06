@@ -16,6 +16,7 @@ import 'package:shelf_plus/features/downloads/presentation/download_controller.d
 import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
+import 'package:shelf_plus/features/player/domain/audio_dsp_settings.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/shake_detector.dart';
@@ -263,6 +264,28 @@ class PlayerController extends ChangeNotifier {
 
   /// Whether silence skipping is supported on the current platform.
   bool get supportsSkipSilence => _engine.capabilities.supportsSkipSilence;
+
+  /// Active audio DSP configuration (volume boost, loudness normalization, EQ).
+  AudioDspSettings get dspSettings =>
+      _playbackPreferences?.audioDspSettings ??
+      _engine.currentState.dspSettings;
+
+  /// Whether output volume boost is supported on the current platform.
+  bool get supportsVolumeBoost => _engine.capabilities.supportsVolumeBoost;
+
+  /// Whether loudness normalization is supported on the current platform.
+  bool get supportsLoudnessNormalization =>
+      _engine.capabilities.supportsLoudnessNormalization;
+
+  /// Whether multi-band equalization is supported on the current platform.
+  bool get supportsEqualizer => _engine.capabilities.supportsEqualizer;
+
+  /// Whether any audio DSP feature is supported on the current platform.
+  bool get supportsAudioDsp => _engine.capabilities.supportsAudioDsp;
+
+  /// Center frequencies in Hz for the active equalizer bands.
+  List<int> get equalizerBandFrequenciesHz =>
+      _engine.capabilities.equalizerBandFrequenciesHz;
 
   /// Whether smart rewind on resume is enabled.
   bool get smartRewindEnabled =>
@@ -517,6 +540,7 @@ class PlayerController extends ChangeNotifier {
         _localSessionStartedAtMs = _now().toUtc().millisecondsSinceEpoch;
         _lastSyncAt = _now();
         await _applyBookSpeed(session.serverId, book.id);
+        await _engine.setDspSettings(dspSettings);
         if (_disposed || generation != _playGeneration) return;
         _internalPlayPauseInFlight = true;
         try {
@@ -739,6 +763,7 @@ class PlayerController extends ChangeNotifier {
       initialTrackIndex: target.trackIndex,
       initialTrackPosition: target.trackPosition,
     );
+    await _engine.setDspSettings(dspSettings);
     _mapper = mapper;
   }
 
@@ -955,6 +980,40 @@ class PlayerController extends ChangeNotifier {
     await _engine.setSkipSilence(enabled);
     notifyListeners();
   }
+
+  /// Replaces the active audio DSP settings and persists them.
+  Future<void> setAudioDspSettings(AudioDspSettings settings) async {
+    if (!supportsAudioDsp) return;
+    if (_playbackPreferences != null) {
+      await _playbackPreferences.setAudioDspSettings(settings);
+    }
+    await _engine.setDspSettings(settings);
+    notifyListeners();
+  }
+
+  /// Updates volume boost gain in decibels (`0.0`–`12.0`).
+  Future<void> setVolumeBoostDb(double gainDb) =>
+      setAudioDspSettings(dspSettings.copyWith(volumeBoostDb: gainDb));
+
+  /// Enables or disables spoken-word loudness normalization.
+  Future<void> setLoudnessNormalization(bool enabled) =>
+      setAudioDspSettings(dspSettings.copyWith(loudnessNormalization: enabled));
+
+  /// Enables or disables the multi-band equalizer.
+  Future<void> setEqualizerEnabled(bool enabled) =>
+      setAudioDspSettings(dspSettings.copyWith(equalizerEnabled: enabled));
+
+  /// Applies an equalizer [preset] and its associated band curve.
+  Future<void> setEqualizerPreset(EqualizerPreset preset) =>
+      setAudioDspSettings(dspSettings.withPreset(preset));
+
+  /// Updates a single equalizer band gain and switches preset to custom.
+  Future<void> setEqualizerBandGain(int bandIndex, double gainDb) =>
+      setAudioDspSettings(dspSettings.withBandGain(bandIndex, gainDb));
+
+  /// Resets all audio DSP settings to neutral defaults.
+  Future<void> resetAudioDspSettings() =>
+      setAudioDspSettings(const AudioDspSettings());
 
   /// Enables or disables smart rewind on resume.
   void setSmartRewindEnabled(bool enabled) {
@@ -1599,6 +1658,10 @@ class PlayerController extends ChangeNotifier {
       fastForwardInterval: Duration(seconds: prefs.skipForwardSeconds),
     );
     await _engine.setHeadsetSkipAction(prefs.headsetSkipAction);
+    if (_engine.capabilities.supportsAudioDsp &&
+        _engine.currentState.dspSettings != prefs.audioDspSettings) {
+      await _engine.setDspSettings(prefs.audioDspSettings);
+    }
   }
 
   /// Looks up the cached audiobook identified by [itemId] and starts playback.

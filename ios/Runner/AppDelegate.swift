@@ -24,6 +24,12 @@ import UIKit
     CarPlayBridgeRegistry.shared.flutterApi = CarPlayFlutterApi(
       binaryMessenger: messenger
     )
+    IosAudioEngineHostApiSetup.setUp(
+      binaryMessenger: messenger,
+      api: AudioDspHostApiImpl(
+        flutterApi: IosAudioEngineFlutterApi(binaryMessenger: messenger)
+      )
+    )
     engineBridge.applicationRegistrar.register(
       AirPlayRoutePickerFactory(),
       withId: "com.shcworks.shelfplus/airplay_route_picker"

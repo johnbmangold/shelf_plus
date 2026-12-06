@@ -1041,4 +1041,63 @@ class AppLocalizationsEs extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => 'Audio y ecualizador';
+
+  @override
+  String get playerAudioDspTooltip => 'Efectos de audio y ecualizador';
+
+  @override
+  String get playerVolumeBoostLabel => 'Amplificador de volumen';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => 'Normalización de volumen';
+
+  @override
+  String get playerLoudnessNormSubtitle =>
+      'Equilibra voces bajas y pasajes fuertes';
+
+  @override
+  String get playerEqualizerLabel => 'Ecualizador';
+
+  @override
+  String get playerEqualizerPresetLabel => 'Preajuste';
+
+  @override
+  String get playerEqPresetFlat => 'Plano';
+
+  @override
+  String get playerEqPresetVoiceBoost => 'Realce de voz';
+
+  @override
+  String get playerEqPresetBassBoost => 'Realce de graves';
+
+  @override
+  String get playerEqPresetTrebleBoost => 'Realce de agudos';
+
+  @override
+  String get playerEqPresetLateNight => 'Modo nocturno';
+
+  @override
+  String get playerEqPresetCustom => 'Personalizado';
+
+  @override
+  String get playerAudioDspReset => 'Restablecer efectos de audio';
+
+  @override
+  String get settingsAudioDspTitle => 'Audio y ecualizador';
+
+  @override
+  String get settingsAudioDspOff => 'Desactivado';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return 'Amplificador +$db dB · $preset';
+  }
 }

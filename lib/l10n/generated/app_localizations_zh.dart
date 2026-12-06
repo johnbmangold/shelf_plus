@@ -1004,4 +1004,62 @@ class AppLocalizationsZh extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => '音频与均衡器';
+
+  @override
+  String get playerAudioDspTooltip => '音频效果与均衡器';
+
+  @override
+  String get playerVolumeBoostLabel => '音量增强';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => '响度均衡';
+
+  @override
+  String get playerLoudnessNormSubtitle => '平衡较轻人声与较响片段的音量';
+
+  @override
+  String get playerEqualizerLabel => '均衡器';
+
+  @override
+  String get playerEqualizerPresetLabel => '预设';
+
+  @override
+  String get playerEqPresetFlat => '平坦';
+
+  @override
+  String get playerEqPresetVoiceBoost => '人声增强';
+
+  @override
+  String get playerEqPresetBassBoost => '低音增强';
+
+  @override
+  String get playerEqPresetTrebleBoost => '高音增强';
+
+  @override
+  String get playerEqPresetLateNight => '深夜模式';
+
+  @override
+  String get playerEqPresetCustom => '自定义';
+
+  @override
+  String get playerAudioDspReset => '重置音频效果';
+
+  @override
+  String get settingsAudioDspTitle => '音频与均衡器';
+
+  @override
+  String get settingsAudioDspOff => '关闭';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return '增强 +$db dB · $preset';
+  }
 }

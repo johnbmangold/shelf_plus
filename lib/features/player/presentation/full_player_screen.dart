@@ -11,6 +11,7 @@ import 'package:shelf_plus/features/integrations/presentation/cast_controller.da
 import 'package:shelf_plus/features/integrations/presentation/output_route_button.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/player/domain/sleep_timer_controller.dart';
+import 'package:shelf_plus/features/player/presentation/audio_dsp_sheet.dart';
 import 'package:shelf_plus/features/player/presentation/listening_queue_sheet.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
@@ -25,8 +26,8 @@ enum PlayerScrubberMode {
 }
 
 /// Full-screen audiobook player featuring dynamic cover theming, dual
-/// chapter/book scrubbing, speed & Android-only skip silence, smart rewind,
-/// sleep timer with fade + shake-to-extend grace banner, chapters,
+/// chapter/book scrubbing, speed, skip silence, audio DSP & equalizer, smart
+/// rewind, sleep timer with fade + shake-to-extend grace banner, chapters,
 /// bookmarks with notes, and playback jump history.
 class FullPlayerScreen extends StatefulWidget {
   /// Creates a [FullPlayerScreen].
@@ -126,6 +127,14 @@ class _FullPlayerScreenState extends State<FullPlayerScreen> {
                     tooltip: l10n.bookDetailReadEbook,
                     icon: const Icon(Icons.menu_book_rounded),
                     onPressed: () => widget.onOpenEbook!(book.id),
+                  ),
+                if (widget.playerController.supportsAudioDsp)
+                  IconButton(
+                    key: const Key('player_audio_dsp_button'),
+                    tooltip: l10n.playerAudioDspTooltip,
+                    icon: const Icon(Icons.graphic_eq_rounded),
+                    onPressed: () =>
+                        _showAudioDspSheet(context, widget.playerController),
                   ),
                 if (widget.castController != null)
                   OutputRouteButton(castController: widget.castController!),
@@ -778,6 +787,19 @@ Future<void> _showSpeedSheet(
                       },
                     ),
                   ],
+                  if (controller.supportsAudioDsp) ...<Widget>[
+                    const Divider(),
+                    ListTile(
+                      key: const Key('player_speed_sheet_dsp_tile'),
+                      leading: const Icon(Icons.graphic_eq_rounded),
+                      title: Text(l10n.playerAudioDspTitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).pop();
+                        unawaited(_showAudioDspSheet(context, controller));
+                      },
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -785,6 +807,35 @@ Future<void> _showSpeedSheet(
         },
       );
     },
+  );
+}
+
+Future<void> _showAudioDspSheet(
+  BuildContext context,
+  PlayerController controller,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (sheetContext) => AudioDspSheet(
+      listenable: controller,
+      readSettings: () => controller.dspSettings,
+      supportsVolumeBoost: controller.supportsVolumeBoost,
+      supportsLoudnessNormalization: controller.supportsLoudnessNormalization,
+      supportsEqualizer: controller.supportsEqualizer,
+      bandFrequenciesHz: controller.equalizerBandFrequenciesHz,
+      onVolumeBoostChanged: (db) => unawaited(controller.setVolumeBoostDb(db)),
+      onLoudnessNormalizationChanged: (enabled) =>
+          unawaited(controller.setLoudnessNormalization(enabled)),
+      onEqualizerEnabledChanged: (enabled) =>
+          unawaited(controller.setEqualizerEnabled(enabled)),
+      onPresetSelected: (preset) =>
+          unawaited(controller.setEqualizerPreset(preset)),
+      onBandGainChanged: (index, gainDb) =>
+          unawaited(controller.setEqualizerBandGain(index, gainDb)),
+      onReset: () => unawaited(controller.resetAudioDspSettings()),
+    ),
   );
 }
 

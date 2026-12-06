@@ -1016,4 +1016,62 @@ class AppLocalizationsJa extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => 'オーディオとイコライザー';
+
+  @override
+  String get playerAudioDspTooltip => 'オーディオ効果とイコライザー';
+
+  @override
+  String get playerVolumeBoostLabel => '音量ブースト';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => 'ラウドネス正規化';
+
+  @override
+  String get playerLoudnessNormSubtitle => '小さな声と大きな音量の差を均一化します';
+
+  @override
+  String get playerEqualizerLabel => 'イコライザー';
+
+  @override
+  String get playerEqualizerPresetLabel => 'プリセット';
+
+  @override
+  String get playerEqPresetFlat => 'フラット';
+
+  @override
+  String get playerEqPresetVoiceBoost => 'ボイス強調';
+
+  @override
+  String get playerEqPresetBassBoost => '低音強調';
+
+  @override
+  String get playerEqPresetTrebleBoost => '高音強調';
+
+  @override
+  String get playerEqPresetLateNight => 'レイトナイト';
+
+  @override
+  String get playerEqPresetCustom => 'カスタム';
+
+  @override
+  String get playerAudioDspReset => 'オーディオ効果をリセット';
+
+  @override
+  String get settingsAudioDspTitle => 'オーディオとイコライザー';
+
+  @override
+  String get settingsAudioDspOff => 'オフ';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return 'ブースト +$db dB · $preset';
+  }
 }

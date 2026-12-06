@@ -1,14 +1,37 @@
 import 'package:flutter/foundation.dart';
+import 'package:shelf_plus/features/player/domain/audio_dsp_settings.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// Platform capabilities supported by an [AudioPlayerEngine] implementation.
 @immutable
 class AudioEngineCapabilities {
   /// Creates an [AudioEngineCapabilities].
-  const new({required this.supportsSkipSilence});
+  const new({
+    required this.supportsSkipSilence,
+    this.supportsVolumeBoost = false,
+    this.supportsLoudnessNormalization = false,
+    this.supportsEqualizer = false,
+    this.equalizerBandFrequenciesHz = AudioDspSettings.defaultBandFrequenciesHz,
+  });
 
   /// Whether silence trimming is natively supported on this platform.
   final bool supportsSkipSilence;
+
+  /// Whether output volume boost gain is supported on this platform.
+  final bool supportsVolumeBoost;
+
+  /// Whether spoken-word loudness normalization is supported on this platform.
+  final bool supportsLoudnessNormalization;
+
+  /// Whether a multi-band equalizer is supported on this platform.
+  final bool supportsEqualizer;
+
+  /// Center frequencies in Hz for the supported equalizer bands.
+  final List<int> equalizerBandFrequenciesHz;
+
+  /// Whether any audio DSP feature is supported on this platform.
+  bool get supportsAudioDsp =>
+      supportsVolumeBoost || supportsLoudnessNormalization || supportsEqualizer;
 }
 
 /// Lifecycle state of the underlying audio playback engine.
@@ -109,6 +132,7 @@ class AudioEngineState {
     this.speed = 1.0,
     this.skipSilence = false,
     this.volume = 1.0,
+    this.dspSettings = const AudioDspSettings(),
     this.errorMessage,
   });
 
@@ -136,6 +160,9 @@ class AudioEngineState {
   /// Active output gain in `[0.0, 1.0]`.
   final double volume;
 
+  /// Active audio DSP configuration (boost, normalization, equalizer).
+  final AudioDspSettings dspSettings;
+
   /// Error description when [status] is [AudioPlaybackStatus.error].
   final String? errorMessage;
 
@@ -149,6 +176,7 @@ class AudioEngineState {
     double? speed,
     bool? skipSilence,
     double? volume,
+    AudioDspSettings? dspSettings,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -161,6 +189,7 @@ class AudioEngineState {
       speed: speed ?? this.speed,
       skipSilence: skipSilence ?? this.skipSilence,
       volume: volume ?? this.volume,
+      dspSettings: dspSettings ?? this.dspSettings,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -225,6 +254,9 @@ abstract class AudioPlayerEngine {
 
   /// Sets playback volume in `[0.0, 1.0]`.
   Future<void> setVolume(double volume);
+
+  /// Updates audio DSP settings (volume boost, loudness normalization, EQ).
+  Future<void> setDspSettings(AudioDspSettings settings);
 
   /// Updates the OS/notification rewind and fast-forward jump intervals.
   Future<void> setSkipIntervals({

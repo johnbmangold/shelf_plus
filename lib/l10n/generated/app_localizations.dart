@@ -1981,6 +1981,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} local audiobooks'**
   String localModeBooksFound(int count);
+
+  /// Title of the audio DSP and equalizer bottom sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio & Equalizer'**
+  String get playerAudioDspTitle;
+
+  /// Tooltip for the audio effects and equalizer button.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio effects and equalizer'**
+  String get playerAudioDspTooltip;
+
+  /// Label for the volume boost slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume boost'**
+  String get playerVolumeBoostLabel;
+
+  /// Formatted volume boost decibel value.
+  ///
+  /// In en, this message translates to:
+  /// **'+{db} dB'**
+  String playerVolumeBoostValue(String db);
+
+  /// Toggle label for spoken-word loudness normalization.
+  ///
+  /// In en, this message translates to:
+  /// **'Loudness normalization'**
+  String get playerLoudnessNormLabel;
+
+  /// Subtitle explaining loudness normalization.
+  ///
+  /// In en, this message translates to:
+  /// **'Even out quiet voices and loud passages'**
+  String get playerLoudnessNormSubtitle;
+
+  /// Toggle label for the 5-band equalizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Equalizer'**
+  String get playerEqualizerLabel;
+
+  /// Section label for equalizer presets.
+  ///
+  /// In en, this message translates to:
+  /// **'Preset'**
+  String get playerEqualizerPresetLabel;
+
+  /// Flat equalizer preset label.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat'**
+  String get playerEqPresetFlat;
+
+  /// Voice boost equalizer preset label.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice boost'**
+  String get playerEqPresetVoiceBoost;
+
+  /// Bass boost equalizer preset label.
+  ///
+  /// In en, this message translates to:
+  /// **'Bass boost'**
+  String get playerEqPresetBassBoost;
+
+  /// Treble boost equalizer preset label.
+  ///
+  /// In en, this message translates to:
+  /// **'Treble boost'**
+  String get playerEqPresetTrebleBoost;
+
+  /// Late night equalizer preset label.
+  ///
+  /// In en, this message translates to:
+  /// **'Late night'**
+  String get playerEqPresetLateNight;
+
+  /// Custom equalizer preset label.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get playerEqPresetCustom;
+
+  /// Button label to reset all audio DSP settings to defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset audio effects'**
+  String get playerAudioDspReset;
+
+  /// Settings tile title for audio boost and equalizer.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio & Equalizer'**
+  String get settingsAudioDspTitle;
+
+  /// Subtitle when audio DSP effects are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsAudioDspOff;
+
+  /// Summary subtitle when audio DSP effects are active.
+  ///
+  /// In en, this message translates to:
+  /// **'Boost +{db} dB · {preset}'**
+  String settingsAudioDspActiveSummary(String db, String preset);
 }
 
 class _AppLocalizationsDelegate

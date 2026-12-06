@@ -1,15 +1,31 @@
 import 'dart:async';
 
+import 'package:shelf_plus/features/player/domain/audio_dsp_settings.dart';
 import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 /// Deterministic in-memory [AudioPlayerEngine] fake for unit and widget tests.
 class FakeAudioPlayerEngine implements AudioPlayerEngine {
   /// Creates a [FakeAudioPlayerEngine].
-  new({this.supportsSkipSilence = true, this.throwOnDirectLoad = false});
+  new({
+    this.supportsSkipSilence = true,
+    this.supportsVolumeBoost = false,
+    this.supportsLoudnessNormalization = false,
+    this.supportsEqualizer = false,
+    this.throwOnDirectLoad = false,
+  });
 
   /// Simulated platform skip-silence capability.
   final bool supportsSkipSilence;
+
+  /// Simulated platform volume boost capability.
+  final bool supportsVolumeBoost;
+
+  /// Simulated platform loudness normalization capability.
+  final bool supportsLoudnessNormalization;
+
+  /// Simulated platform equalizer capability.
+  final bool supportsEqualizer;
 
   /// When true, fails the next load call whose first track URI does not
   /// contain `hls` or `m3u8` (used to verify Direct -> HLS fallback).
@@ -47,6 +63,9 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
   /// Recorded `setVolume` levels.
   final List<double> volumeHistory = <double>[];
 
+  /// Recorded `setDspSettings` updates.
+  final List<AudioDspSettings> dspSettingsHistory = <AudioDspSettings>[];
+
   /// Most recent rewind interval configured via [setSkipIntervals].
   Duration? lastRewindInterval;
 
@@ -57,8 +76,12 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
   HeadsetSkipAction? lastHeadsetSkipAction;
 
   @override
-  AudioEngineCapabilities get capabilities =>
-      AudioEngineCapabilities(supportsSkipSilence: supportsSkipSilence);
+  AudioEngineCapabilities get capabilities => AudioEngineCapabilities(
+    supportsSkipSilence: supportsSkipSilence,
+    supportsVolumeBoost: supportsVolumeBoost,
+    supportsLoudnessNormalization: supportsLoudnessNormalization,
+    supportsEqualizer: supportsEqualizer,
+  );
 
   @override
   AudioEngineState get currentState => _state;
@@ -153,6 +176,12 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
     final clamped = volume.clamp(0.0, 1.0);
     volumeHistory.add(clamped);
     _emit(_state.copyWith(volume: clamped));
+  }
+
+  @override
+  Future<void> setDspSettings(AudioDspSettings settings) async {
+    dspSettingsHistory.add(settings);
+    _emit(_state.copyWith(dspSettings: settings));
   }
 
   @override

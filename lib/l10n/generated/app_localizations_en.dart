@@ -1031,4 +1031,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => 'Audio & Equalizer';
+
+  @override
+  String get playerAudioDspTooltip => 'Audio effects and equalizer';
+
+  @override
+  String get playerVolumeBoostLabel => 'Volume boost';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => 'Loudness normalization';
+
+  @override
+  String get playerLoudnessNormSubtitle =>
+      'Even out quiet voices and loud passages';
+
+  @override
+  String get playerEqualizerLabel => 'Equalizer';
+
+  @override
+  String get playerEqualizerPresetLabel => 'Preset';
+
+  @override
+  String get playerEqPresetFlat => 'Flat';
+
+  @override
+  String get playerEqPresetVoiceBoost => 'Voice boost';
+
+  @override
+  String get playerEqPresetBassBoost => 'Bass boost';
+
+  @override
+  String get playerEqPresetTrebleBoost => 'Treble boost';
+
+  @override
+  String get playerEqPresetLateNight => 'Late night';
+
+  @override
+  String get playerEqPresetCustom => 'Custom';
+
+  @override
+  String get playerAudioDspReset => 'Reset audio effects';
+
+  @override
+  String get settingsAudioDspTitle => 'Audio & Equalizer';
+
+  @override
+  String get settingsAudioDspOff => 'Off';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return 'Boost +$db dB · $preset';
+  }
 }

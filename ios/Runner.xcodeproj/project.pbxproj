@@ -17,6 +17,9 @@
 		B1B2C3D42EC3CC0C00C636F2 /* CastApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC0B00C636F2 /* CastApi.g.swift */; };
 		B1B2C3D42EC3CC0E00C636F2 /* CastHostApiImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC0D00C636F2 /* CastHostApiImpl.swift */; };
 		B1B2C3D42EC3CC1000C636F2 /* AirPlayRoutePickerFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC0F00C636F2 /* AirPlayRoutePickerFactory.swift */; };
+		B1B2C3D42EC3CC2200C636F2 /* AudioDspApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC2100C636F2 /* AudioDspApi.g.swift */; };
+		B1B2C3D42EC3CC2400C636F2 /* IosAudioDspEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC2300C636F2 /* IosAudioDspEngine.swift */; };
+		B1B2C3D42EC3CC2600C636F2 /* AudioDspHostApiImpl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1B2C3D42EC3CC2500C636F2 /* AudioDspHostApiImpl.swift */; };
 		C1B2C3D42EC3CC1200C636F2 /* CarPlayApi.g.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1100C636F2 /* CarPlayApi.g.swift */; };
 		C1B2C3D42EC3CC1400C636F2 /* CarPlayBridgeRegistry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1300C636F2 /* CarPlayBridgeRegistry.swift */; };
 		C1B2C3D42EC3CC1600C636F2 /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1B2C3D42EC3CC1500C636F2 /* CarPlaySceneDelegate.swift */; };
@@ -64,6 +67,9 @@
 		B1B2C3D42EC3CC0B00C636F2 /* CastApi.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastApi.g.swift; sourceTree = "<group>"; };
 		B1B2C3D42EC3CC0D00C636F2 /* CastHostApiImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CastHostApiImpl.swift; sourceTree = "<group>"; };
 		B1B2C3D42EC3CC0F00C636F2 /* AirPlayRoutePickerFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AirPlayRoutePickerFactory.swift; sourceTree = "<group>"; };
+		B1B2C3D42EC3CC2100C636F2 /* AudioDspApi.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDspApi.g.swift; sourceTree = "<group>"; };
+		B1B2C3D42EC3CC2300C636F2 /* IosAudioDspEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosAudioDspEngine.swift; sourceTree = "<group>"; };
+		B1B2C3D42EC3CC2500C636F2 /* AudioDspHostApiImpl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDspHostApiImpl.swift; sourceTree = "<group>"; };
 		C1B2C3D42EC3CC1100C636F2 /* CarPlayApi.g.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayApi.g.swift; sourceTree = "<group>"; };
 		C1B2C3D42EC3CC1300C636F2 /* CarPlayBridgeRegistry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayBridgeRegistry.swift; sourceTree = "<group>"; };
 		C1B2C3D42EC3CC1500C636F2 /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
@@ -162,6 +168,9 @@
 				B1B2C3D42EC3CC0B00C636F2 /* CastApi.g.swift */,
 				B1B2C3D42EC3CC0D00C636F2 /* CastHostApiImpl.swift */,
 				B1B2C3D42EC3CC0F00C636F2 /* AirPlayRoutePickerFactory.swift */,
+				B1B2C3D42EC3CC2100C636F2 /* AudioDspApi.g.swift */,
+				B1B2C3D42EC3CC2300C636F2 /* IosAudioDspEngine.swift */,
+				B1B2C3D42EC3CC2500C636F2 /* AudioDspHostApiImpl.swift */,
 				C1B2C3D42EC3CC1100C636F2 /* CarPlayApi.g.swift */,
 				C1B2C3D42EC3CC1300C636F2 /* CarPlayBridgeRegistry.swift */,
 				C1B2C3D42EC3CC1500C636F2 /* CarPlaySceneDelegate.swift */,
@@ -332,6 +341,9 @@
 				B1B2C3D42EC3CC0C00C636F2 /* CastApi.g.swift in Sources */,
 				B1B2C3D42EC3CC0E00C636F2 /* CastHostApiImpl.swift in Sources */,
 				B1B2C3D42EC3CC1000C636F2 /* AirPlayRoutePickerFactory.swift in Sources */,
+				B1B2C3D42EC3CC2200C636F2 /* AudioDspApi.g.swift in Sources */,
+				B1B2C3D42EC3CC2400C636F2 /* IosAudioDspEngine.swift in Sources */,
+				B1B2C3D42EC3CC2600C636F2 /* AudioDspHostApiImpl.swift in Sources */,
 				C1B2C3D42EC3CC1200C636F2 /* CarPlayApi.g.swift in Sources */,
 				C1B2C3D42EC3CC1400C636F2 /* CarPlayBridgeRegistry.swift in Sources */,
 				C1B2C3D42EC3CC1600C636F2 /* CarPlaySceneDelegate.swift in Sources */,

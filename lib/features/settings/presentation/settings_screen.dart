@@ -13,6 +13,7 @@ import 'package:shelf_plus/features/downloads/presentation/download_controller.d
 import 'package:shelf_plus/features/local_media/presentation/local_library_controller.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
+import 'package:shelf_plus/features/player/presentation/audio_dsp_sheet.dart';
 import 'package:shelf_plus/features/settings/domain/cache_storage_service.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/l10n/generated/app_localizations.dart';
@@ -670,6 +671,48 @@ class _PlaybackSection extends StatelessWidget {
                           },
                         ),
                       ],
+                    ),
+                  ),
+                  const Divider(),
+                  ListTile(
+                    key: const Key('settings_audio_dsp_tile'),
+                    leading: const Icon(Icons.graphic_eq_rounded),
+                    title: Text(l10n.settingsAudioDspTitle),
+                    subtitle: Text(
+                      preferences.audioDspSettings.isActive
+                          ? l10n.settingsAudioDspActiveSummary(
+                              preferences.audioDspSettings.volumeBoostDb
+                                  .toStringAsFixed(1),
+                              localizedEqualizerPresetLabel(
+                                l10n,
+                                preferences.audioDspSettings.equalizerPreset,
+                              ),
+                            )
+                          : l10n.settingsAudioDspOff,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      showDragHandle: true,
+                      builder: (_) => AudioDspSheet(
+                        listenable: preferences,
+                        readSettings: () => preferences.audioDspSettings,
+                        onVolumeBoostChanged: (db) =>
+                            unawaited(preferences.setVolumeBoostDb(db)),
+                        onLoudnessNormalizationChanged: (enabled) => unawaited(
+                          preferences.setLoudnessNormalization(enabled),
+                        ),
+                        onEqualizerEnabledChanged: (enabled) =>
+                            unawaited(preferences.setEqualizerEnabled(enabled)),
+                        onPresetSelected: (preset) =>
+                            unawaited(preferences.setEqualizerPreset(preset)),
+                        onBandGainChanged: (index, gainDb) => unawaited(
+                          preferences.setEqualizerBandGain(index, gainDb),
+                        ),
+                        onReset: () =>
+                            unawaited(preferences.resetAudioDspSettings()),
+                      ),
                     ),
                   ),
                   const Divider(),

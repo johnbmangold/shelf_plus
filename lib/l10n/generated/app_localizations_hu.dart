@@ -1038,4 +1038,63 @@ class AppLocalizationsHu extends AppLocalizations {
   String localModeBooksFound(int count) {
     return '$count local audiobooks';
   }
+
+  @override
+  String get playerAudioDspTitle => 'Hang és hangszínszabályzó';
+
+  @override
+  String get playerAudioDspTooltip => 'Hangeffektek és hangszínszabályzó';
+
+  @override
+  String get playerVolumeBoostLabel => 'Hangerő-kiemelés';
+
+  @override
+  String playerVolumeBoostValue(String db) {
+    return '+$db dB';
+  }
+
+  @override
+  String get playerLoudnessNormLabel => 'Hangerő-normalizálás';
+
+  @override
+  String get playerLoudnessNormSubtitle =>
+      'Halk beszéd és hangos részek kiegyenlítése';
+
+  @override
+  String get playerEqualizerLabel => 'Hangszínszabályzó';
+
+  @override
+  String get playerEqualizerPresetLabel => 'Előbeállítás';
+
+  @override
+  String get playerEqPresetFlat => 'Semleges';
+
+  @override
+  String get playerEqPresetVoiceBoost => 'Beszédkiemelés';
+
+  @override
+  String get playerEqPresetBassBoost => 'Basszuskiemelés';
+
+  @override
+  String get playerEqPresetTrebleBoost => 'Magaskiemelés';
+
+  @override
+  String get playerEqPresetLateNight => 'Éjszakai mód';
+
+  @override
+  String get playerEqPresetCustom => 'Egyéni';
+
+  @override
+  String get playerAudioDspReset => 'Hangeffektek visszaállítása';
+
+  @override
+  String get settingsAudioDspTitle => 'Hang és hangszínszabályzó';
+
+  @override
+  String get settingsAudioDspOff => 'Ki';
+
+  @override
+  String settingsAudioDspActiveSummary(String db, String preset) {
+    return 'Kiemelés +$db dB · $preset';
+  }
 }
