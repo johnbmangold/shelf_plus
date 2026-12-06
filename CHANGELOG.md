@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.1.0](https://github.com/johnbmangold/shelf_plus/compare/v2.0.0...v2.1.0) (2026-12-06)
+
+
+### Features
+
+* add adaptive tablet, foldable, and desktop layouts ([c6e2c23](https://github.com/johnbmangold/shelf_plus/commit/c6e2c2378e996523c697e56b3497d93f90b4b017))
+* add audio DSP engine and Pigeon bridge for iOS ([e69b510](https://github.com/johnbmangold/shelf_plus/commit/e69b51093ee4eab2f3ccbaba150de87d4a05a2a2))
+
+
+### Bug Fixes
+
+* improve iOS audio DSP engine robustness and multi-channel silence detection ([5b174c5](https://github.com/johnbmangold/shelf_plus/commit/5b174c50d30273e452c07000cf9dd4d0526379bc))
+
 ## [2.0.0](https://github.com/johnbmangold/shelf_plus/compare/v1.3.0...v2.0.0) (2026-12-06)
 
 
