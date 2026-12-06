@@ -280,6 +280,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
               _StorageSection(
                 downloadController: widget.downloadController,
+                playbackPreferences: widget.playbackPreferences,
                 cacheStorageService: widget.cacheStorageService,
                 cacheBytes: _cacheBytes,
                 clearingCache: _clearingCache,
@@ -763,9 +764,11 @@ class _StorageSection extends StatelessWidget {
     required this.clearingCache,
     required this.onClearCache,
     required this.formatBytes,
+    this.playbackPreferences,
   });
 
   final DownloadController? downloadController;
+  final PlaybackPreferencesController? playbackPreferences;
   final CacheStorageService? cacheStorageService;
   final int? cacheBytes;
   final bool clearingCache;
@@ -780,6 +783,68 @@ class _StorageSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        if (playbackPreferences != null) ...<Widget>[
+          Text(
+            l10n.settingsPodcastsSection,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          ListenableBuilder(
+            listenable: playbackPreferences!,
+            builder: (context, _) {
+              final prefs = playbackPreferences!;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        l10n.settingsPodcastAutoDownload,
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          for (final count
+                              in PlaybackPreferencesController
+                                  .podcastAutoDownloadOptions)
+                            ChoiceChip(
+                              label: Text(
+                                count == 0
+                                    ? l10n.settingsPodcastAutoDownloadOff
+                                    : l10n.settingsPodcastAutoDownloadCount(
+                                        count,
+                                      ),
+                              ),
+                              selected: prefs.podcastAutoDownloadCount == count,
+                              onSelected: (_) => unawaited(
+                                prefs.setPodcastAutoDownloadCount(count),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(l10n.settingsPodcastAutoDeletePlayed),
+                        subtitle: Text(
+                          l10n.settingsPodcastAutoDeletePlayedSubtitle,
+                        ),
+                        value: prefs.podcastAutoDeletePlayed,
+                        onChanged: (value) =>
+                            unawaited(prefs.setPodcastAutoDeletePlayed(value)),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
+        ],
         Text(l10n.settingsStorageSection, style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         Card(

@@ -533,16 +533,21 @@ class AbsApiClient {
     }
   }
 
-  /// Starts a server playback session (`POST /api/items/:id/play`).
+  /// Starts a server playback session (`POST /api/items/:id/play` or
+  /// `POST /api/items/:id/play/:episodeId` for podcasts).
   Future<AbsPlaybackSessionDto> startPlaybackSession({
     required String baseUrl,
     required String itemId,
     required String deviceId,
+    String episodeId = '',
     bool forceDirectPlay = true,
     bool forceTranscode = false,
   }) async {
     final normalized = _normalizeOrThrow(baseUrl);
-    final url = AbsUrlBuilder.resolve(normalized, '/api/items/$itemId/play');
+    final endpoint = episodeId.isNotEmpty
+        ? '/api/items/$itemId/play/$episodeId'
+        : '/api/items/$itemId/play';
+    final url = AbsUrlBuilder.resolve(normalized, endpoint);
 
     try {
       final response = await _authenticatedDio.post<Map<String, dynamic>>(
@@ -710,16 +715,21 @@ class AbsApiClient {
     }
   }
 
-  /// Updates server listening progress (`PATCH /api/me/progress/:id`).
+  /// Updates server listening progress (`PATCH /api/me/progress/:id` or
+  /// `PATCH /api/me/progress/:id/:episodeId` for podcasts).
   Future<void> patchMediaProgress({
     required String baseUrl,
     required String itemId,
     required double currentTimeSec,
     required double durationSec,
     required bool isFinished,
+    String episodeId = '',
   }) async {
     final normalized = _normalizeOrThrow(baseUrl);
-    final url = AbsUrlBuilder.resolve(normalized, '/api/me/progress/$itemId');
+    final endpoint = episodeId.isNotEmpty
+        ? '/api/me/progress/$itemId/$episodeId'
+        : '/api/me/progress/$itemId';
+    final url = AbsUrlBuilder.resolve(normalized, endpoint);
     final progress = durationSec > 0
         ? (currentTimeSec / durationSec).clamp(0.0, 1.0)
         : 0.0;

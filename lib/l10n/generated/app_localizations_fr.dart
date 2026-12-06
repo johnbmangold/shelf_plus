@@ -897,4 +897,66 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get statsNoSessions => 'Aucune session récente.';
+
+  @override
+  String get settingsPodcastsSection => 'Podcasts';
+
+  @override
+  String get settingsPodcastAutoDownload => 'Auto-download latest episodes';
+
+  @override
+  String get settingsPodcastAutoDownloadOff => 'Off';
+
+  @override
+  String settingsPodcastAutoDownloadCount(int count) {
+    return 'Latest $count';
+  }
+
+  @override
+  String get settingsPodcastAutoDeletePlayed => 'Auto-delete played episodes';
+
+  @override
+  String get settingsPodcastAutoDeletePlayedSubtitle =>
+      'Remove downloaded episode files once marked played';
+
+  @override
+  String podcastEpisodesCount(int count) {
+    return '$count episodes';
+  }
+
+  @override
+  String get podcastFilterAll => 'All';
+
+  @override
+  String get podcastFilterUnplayed => 'Unplayed';
+
+  @override
+  String get podcastFilterInProgress => 'In progress';
+
+  @override
+  String get podcastFilterDownloaded => 'Downloaded';
+
+  @override
+  String get podcastSortNewest => 'Newest';
+
+  @override
+  String get podcastSortOldest => 'Oldest';
+
+  @override
+  String get podcastNoEpisodes => 'No episodes match this filter.';
+
+  @override
+  String get podcastSettingsTitle => 'Podcast settings';
+
+  @override
+  String get podcastSettingsUseGlobal => 'Use global setting';
+
+  @override
+  String get podcastMarkPlayed => 'Mark as played';
+
+  @override
+  String get podcastMarkUnplayed => 'Mark as unplayed';
+
+  @override
+  String get podcastShowsTab => 'Shows';
 }

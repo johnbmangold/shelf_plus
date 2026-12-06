@@ -13,6 +13,8 @@ import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/domain/download_models.dart';
 import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_download_policy.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_models.dart';
 
 /// Offline audiobook download manager supporting sequential queue execution,
 /// byte-range pause/resume, Wi-Fi-only gating, and finished auto-cleanup.
@@ -68,7 +70,8 @@ class DownloadController extends ChangeNotifier {
 
   String? _boundServerId;
   List<DownloadedBookRow> _downloads = const <DownloadedBookRow>[];
-  Map<String, DownloadTask> _tasksByItemId = const <String, DownloadTask>{};
+  Map<(String, String), DownloadTask> _tasksByKey =
+      const <(String, String), DownloadTask>{};
   bool _wifiOnly = true;
   bool _autoDeleteFinished = false;
   bool _isWorkerRunning = false;
@@ -93,19 +96,33 @@ class DownloadController extends ChangeNotifier {
       _downloads.fold<int>(0, (sum, row) => sum + row.task.bytesDownloaded);
 
   /// Returns the [DownloadTask] for [itemId], or `null` if not downloaded.
-  DownloadTask? taskForBook(String itemId) => _tasksByItemId[itemId];
+  DownloadTask? taskForBook(String itemId) => _tasksByKey[(itemId, '')];
+
+  /// Returns the [DownloadTask] for podcast episode [episodeId] of [itemId],
+  /// or `null` if not downloaded.
+  DownloadTask? taskForEpisode(String itemId, String episodeId) =>
+      _tasksByKey[(itemId, episodeId)];
 
   /// Resolves verified local tracks for offline playback, or returns `null` if
   /// not fully downloaded or files are missing.
   Future<List<DownloadedTrack>?> resolveLocalTracks(
     String serverId,
-    String itemId,
-  ) async {
-    final task = await _database.getDownloadTask(serverId, itemId);
+    String itemId, {
+    String episodeId = '',
+  }) async {
+    final task = await _database.getDownloadTask(
+      serverId,
+      itemId,
+      episodeId: episodeId,
+    );
     if (task == null || task.status != DownloadStatus.completed.name) {
       return null;
     }
-    final tracks = await _database.getDownloadedTracks(serverId, itemId);
+    final tracks = await _database.getDownloadedTracks(
+      serverId,
+      itemId,
+      episodeId: episodeId,
+    );
     if (tracks.isEmpty) return null;
     for (final track in tracks) {
       final file = File(track.localPath);
@@ -114,6 +131,139 @@ class DownloadController extends ChangeNotifier {
       }
     }
     return tracks;
+  }
+
+  /// Resolves verified local tracks for a downloaded podcast episode.
+  Future<List<DownloadedTrack>?> resolveLocalEpisodeTracks(
+    String serverId,
+    String itemId,
+    String episodeId,
+  ) => resolveLocalTracks(serverId, itemId, episodeId: episodeId);
+
+  /// Queues podcast [episode] of [podcast] for offline download.
+  Future<void> enqueueEpisodeDownload(
+    BookSummary podcast,
+    PodcastEpisodeSummary episode,
+  ) async {
+    await _ensurePreferencesLoaded();
+    final session = _authController.session;
+    if (session == null || episode.audioIno.isEmpty) return;
+
+    final existing = await _database.getDownloadTask(
+      session.serverId,
+      podcast.id,
+      episodeId: episode.id,
+    );
+    if (existing != null &&
+        existing.status == DownloadStatus.completed.name &&
+        await resolveLocalEpisodeTracks(
+              session.serverId,
+              podcast.id,
+              episode.id,
+            ) !=
+            null) {
+      return;
+    }
+
+    final nowMs = _now().toUtc().millisecondsSinceEpoch;
+    final shouldPauseForWifi =
+        _wifiOnly &&
+        _connectivityService.currentStatus != NetworkConnectionType.wifi;
+    await _database.upsertDownloadTask(
+      DownloadTasksCompanion.insert(
+        serverId: session.serverId,
+        libraryItemId: podcast.id,
+        episodeId: Value<String>(episode.id),
+        status: shouldPauseForWifi
+            ? DownloadStatus.paused.name
+            : DownloadStatus.queued.name,
+        bytesDownloaded: Value<int>(existing?.bytesDownloaded ?? 0),
+        totalBytes: Value<int>(existing?.totalBytes ?? episode.sizeBytes),
+        trackCount: const Value<int>(1),
+        completedTracks: Value<int>(existing?.completedTracks ?? 0),
+        errorMessage: Value<String?>(
+          shouldPauseForWifi ? waitingForWifiMarker : null,
+        ),
+        createdAtMs: existing?.createdAtMs ?? nowMs,
+        updatedAtMs: nowMs,
+      ),
+    );
+
+    if (!shouldPauseForWifi) {
+      unawaited(_processQueue());
+    }
+  }
+
+  /// Deletes offline files and task state for podcast episode [episodeId].
+  Future<void> deleteEpisodeDownload(String itemId, String episodeId) async {
+    final session = _authController.session;
+    if (session == null) return;
+    final tracks = await _database.getDownloadedTracks(
+      session.serverId,
+      itemId,
+      episodeId: episodeId,
+    );
+    for (final track in tracks) {
+      final file = File(track.localPath);
+      if (file.existsSync()) {
+        try {
+          file.deleteSync();
+        } on Object {
+          // Ignore best-effort file cleanup errors.
+        }
+      }
+      final partFile = File('${track.localPath}.part');
+      if (partFile.existsSync()) {
+        try {
+          partFile.deleteSync();
+        } on Object {
+          // Ignore best-effort file cleanup errors.
+        }
+      }
+    }
+    await _database.deleteDownloadForBook(
+      session.serverId,
+      itemId,
+      episodeId: episodeId,
+    );
+  }
+
+  /// Evaluates podcast auto-download and auto-cleanup policies for [podcast].
+  Future<void> applyPodcastPoliciesForShow({
+    required BookSummary podcast,
+    required List<PodcastEpisodeSummary> episodes,
+    required int effectiveAutoDownloadCount,
+    required bool effectiveAutoDeletePlayed,
+  }) async {
+    final existingEpisodeIds = <String>{
+      for (final entry in _tasksByKey.entries)
+        if (entry.key.$1 == podcast.id && entry.key.$2.isNotEmpty) entry.key.$2,
+    };
+    final downloadedEpisodeIds = <String>{
+      for (final entry in _tasksByKey.entries)
+        if (entry.key.$1 == podcast.id &&
+            entry.key.$2.isNotEmpty &&
+            entry.value.status == DownloadStatus.completed.name)
+          entry.key.$2,
+    };
+
+    final toCleanup = PodcastDownloadPolicy.selectPlayedEpisodesToCleanup(
+      episodes: episodes,
+      downloadedEpisodeIds: downloadedEpisodeIds,
+      autoDeletePlayed: effectiveAutoDeletePlayed,
+    );
+    for (final episodeId in toCleanup) {
+      await deleteEpisodeDownload(podcast.id, episodeId);
+    }
+
+    final toDownload = PodcastDownloadPolicy.selectEpisodesToAutoDownload(
+      episodes: episodes,
+      existingDownloadEpisodeIds: existingEpisodeIds,
+      autoDownloadCount: effectiveAutoDownloadCount,
+    );
+    for (final episode in toDownload) {
+      await enqueueEpisodeDownload(podcast, episode);
+    }
   }
 
   /// Queues [book] for offline download and starts transfers if permitted.
@@ -370,6 +520,7 @@ class DownloadController extends ChangeNotifier {
     required DownloadTask task,
   }) async {
     final itemId = task.libraryItemId;
+    final episodeId = task.episodeId;
     if (_deletingItemIds.contains(itemId)) return;
 
     _activeItemId = itemId;
@@ -378,62 +529,108 @@ class DownloadController extends ChangeNotifier {
     _activeCancelReason = null;
 
     try {
-      var tracks = await _database.getDownloadedTracks(serverId, itemId);
+      var tracks = await _database.getDownloadedTracks(
+        serverId,
+        itemId,
+        episodeId: episodeId,
+      );
       if (tracks.isEmpty) {
         final expanded = await _apiClient.fetchItemExpanded(
           baseUrl: baseUrl,
           itemId: itemId,
         );
-        if (expanded.chapters.isNotEmpty) {
-          await _database.replaceChapters(serverId, itemId, <ChaptersCompanion>[
-            for (var i = 0; i < expanded.chapters.length; i++)
-              ChaptersCompanion.insert(
-                serverId: serverId,
-                libraryItemId: itemId,
-                chapterIndex: i,
-                title: expanded.chapters[i].title.isNotEmpty
-                    ? expanded.chapters[i].title
-                    : 'Chapter ${i + 1}',
-                startSec: expanded.chapters[i].start,
-                endSec: expanded.chapters[i].end,
-              ),
-          ]);
-        }
-        final audioFiles = expanded.audioFiles;
-        if (audioFiles.isEmpty) {
-          throw StateError('No downloadable audio files reported by server.');
-        }
-
         final root = await _getDownloadsRoot();
         final bookDirPath =
             '${root.path}${Platform.pathSeparator}$serverId'
             '${Platform.pathSeparator}$itemId';
-        var offset = 0.0;
-        final companions = <DownloadedTracksCompanion>[];
-        for (var i = 0; i < audioFiles.length; i++) {
-          final file = audioFiles[i];
-          final ext = _extensionForFilename(file.filename);
+        if (episodeId.isNotEmpty) {
+          final match = expanded.episodes.where((e) => e.id == episodeId);
+          if (match.isEmpty || match.first.audioIno.isEmpty) {
+            throw StateError('No downloadable audio file found for episode.');
+          }
+          final ep = match.first;
+          final ext = _extensionForFilename(ep.audioFilename);
           final localPath =
-              '$bookDirPath${Platform.pathSeparator}'
-              'track_${i.toString().padLeft(3, '0')}$ext';
-          companions.add(
-            DownloadedTracksCompanion.insert(
-              serverId: serverId,
-              libraryItemId: itemId,
-              trackIndex: i,
-              ino: file.ino,
-              title: file.title.isNotEmpty ? file.title : 'Track ${i + 1}',
-              contentUrl: '/api/items/$itemId/file/${file.ino}',
-              localPath: localPath,
-              startOffsetSec: Value<double>(offset),
-              durationSec: Value<double>(file.durationSec),
-              expectedBytes: Value<int>(file.sizeBytes),
-            ),
+              '$bookDirPath${Platform.pathSeparator}episodes'
+              '${Platform.pathSeparator}$episodeId'
+              '${Platform.pathSeparator}track_000$ext';
+          await _database.replaceDownloadedTracks(
+            serverId,
+            itemId,
+            <DownloadedTracksCompanion>[
+              DownloadedTracksCompanion.insert(
+                serverId: serverId,
+                libraryItemId: itemId,
+                episodeId: Value<String>(episodeId),
+                trackIndex: 0,
+                ino: ep.audioIno,
+                title: ep.title,
+                contentUrl: '/api/items/$itemId/file/${ep.audioIno}',
+                localPath: localPath,
+                startOffsetSec: const Value<double>(0),
+                durationSec: Value<double>(ep.durationSec),
+                expectedBytes: Value<int>(ep.sizeBytes),
+              ),
+            ],
+            episodeId: episodeId,
           );
-          offset += file.durationSec;
+          tracks = await _database.getDownloadedTracks(
+            serverId,
+            itemId,
+            episodeId: episodeId,
+          );
+        } else {
+          if (expanded.chapters.isNotEmpty) {
+            await _database.replaceChapters(
+              serverId,
+              itemId,
+              <ChaptersCompanion>[
+                for (var i = 0; i < expanded.chapters.length; i++)
+                  ChaptersCompanion.insert(
+                    serverId: serverId,
+                    libraryItemId: itemId,
+                    chapterIndex: i,
+                    title: expanded.chapters[i].title.isNotEmpty
+                        ? expanded.chapters[i].title
+                        : 'Chapter ${i + 1}',
+                    startSec: expanded.chapters[i].start,
+                    endSec: expanded.chapters[i].end,
+                  ),
+              ],
+            );
+          }
+          final audioFiles = expanded.audioFiles;
+          if (audioFiles.isEmpty) {
+            throw StateError('No downloadable audio files reported by server.');
+          }
+
+          var offset = 0.0;
+          final companions = <DownloadedTracksCompanion>[];
+          for (var i = 0; i < audioFiles.length; i++) {
+            final file = audioFiles[i];
+            final ext = _extensionForFilename(file.filename);
+            final localPath =
+                '$bookDirPath${Platform.pathSeparator}'
+                'track_${i.toString().padLeft(3, '0')}$ext';
+            companions.add(
+              DownloadedTracksCompanion.insert(
+                serverId: serverId,
+                libraryItemId: itemId,
+                trackIndex: i,
+                ino: file.ino,
+                title: file.title.isNotEmpty ? file.title : 'Track ${i + 1}',
+                contentUrl: '/api/items/$itemId/file/${file.ino}',
+                localPath: localPath,
+                startOffsetSec: Value<double>(offset),
+                durationSec: Value<double>(file.durationSec),
+                expectedBytes: Value<int>(file.sizeBytes),
+              ),
+            );
+            offset += file.durationSec;
+          }
+          await _database.replaceDownloadedTracks(serverId, itemId, companions);
+          tracks = await _database.getDownloadedTracks(serverId, itemId);
         }
-        await _database.replaceDownloadedTracks(serverId, itemId, companions);
-        tracks = await _database.getDownloadedTracks(serverId, itemId);
       }
 
       final knownExpectedByIndex = <int, int>{
@@ -461,6 +658,7 @@ class DownloadController extends ChangeNotifier {
           errorMessage: const Value<String?>(null),
           updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
         ),
+        episodeId: episodeId,
       );
 
       for (final track in tracks) {
@@ -503,6 +701,7 @@ class DownloadController extends ChangeNotifier {
               _persistProgressSnapshot(
                 serverId: serverId,
                 itemId: itemId,
+                episodeId: episodeId,
                 trackIndex: track.trackIndex,
                 trackBytes: received,
                 expectedTrackBytes: expected,
@@ -521,6 +720,7 @@ class DownloadController extends ChangeNotifier {
         await _database.updateDownloadedTrackProgress(
           serverId: serverId,
           libraryItemId: itemId,
+          episodeId: episodeId,
           trackIndex: track.trackIndex,
           downloadedBytes: result.totalBytes,
           expectedBytes: result.totalBytes,
@@ -530,12 +730,21 @@ class DownloadController extends ChangeNotifier {
 
       if (cancelToken.isCancelled || _deletingItemIds.contains(itemId)) {
         if (!_deletingItemIds.contains(itemId)) {
-          await _markPaused(serverId, itemId, totalReceived);
+          await _markPaused(
+            serverId,
+            itemId,
+            totalReceived,
+            episodeId: episodeId,
+          );
         }
         return;
       }
 
-      final finalTracks = await _database.getDownloadedTracks(serverId, itemId);
+      final finalTracks = await _database.getDownloadedTracks(
+        serverId,
+        itemId,
+        episodeId: episodeId,
+      );
       final finalBytes = finalTracks.fold<int>(
         0,
         (sum, t) => sum + t.downloadedBytes,
@@ -552,6 +761,7 @@ class DownloadController extends ChangeNotifier {
           errorMessage: const Value<String?>(null),
           updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
         ),
+        episodeId: episodeId,
       );
     } on DioException catch (err) {
       if (CancelToken.isCancel(err) || cancelToken.isCancelled) {
@@ -559,27 +769,34 @@ class DownloadController extends ChangeNotifier {
           final currentTracks = await _database.getDownloadedTracks(
             serverId,
             itemId,
+            episodeId: episodeId,
           );
           final sumBytes = currentTracks.fold<int>(
             0,
             (sum, t) => sum + t.downloadedBytes,
           );
-          await _markPaused(serverId, itemId, sumBytes);
+          await _markPaused(serverId, itemId, sumBytes, episodeId: episodeId);
         }
       } else {
-        await _markFailed(serverId, itemId, err.message ?? 'Download failed');
+        await _markFailed(
+          serverId,
+          itemId,
+          err.message ?? 'Download failed',
+          episodeId: episodeId,
+        );
       }
     } on Object catch (err, stackTrace) {
       if (cancelToken.isCancelled && !_deletingItemIds.contains(itemId)) {
         final currentTracks = await _database.getDownloadedTracks(
           serverId,
           itemId,
+          episodeId: episodeId,
         );
         final sumBytes = currentTracks.fold<int>(
           0,
           (sum, t) => sum + t.downloadedBytes,
         );
-        await _markPaused(serverId, itemId, sumBytes);
+        await _markPaused(serverId, itemId, sumBytes, episodeId: episodeId);
       } else if (!_deletingItemIds.contains(itemId)) {
         _logger.warning(
           'Download failed for $itemId',
@@ -587,7 +804,12 @@ class DownloadController extends ChangeNotifier {
           error: err,
           stackTrace: stackTrace,
         );
-        await _markFailed(serverId, itemId, err.toString());
+        await _markFailed(
+          serverId,
+          itemId,
+          err.toString(),
+          episodeId: episodeId,
+        );
       }
     } finally {
       _activeItemId = null;
@@ -604,11 +826,13 @@ class DownloadController extends ChangeNotifier {
     required int expectedTrackBytes,
     required int totalDownloaded,
     required int totalExpected,
+    String episodeId = '',
   }) async {
     if (_disposed || _deletingItemIds.contains(itemId)) return;
     await _database.updateDownloadedTrackProgress(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: episodeId,
       trackIndex: trackIndex,
       downloadedBytes: trackBytes,
       expectedBytes: expectedTrackBytes > 0 ? expectedTrackBytes : null,
@@ -621,10 +845,16 @@ class DownloadController extends ChangeNotifier {
         totalBytes: Value<int>(totalExpected),
         updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
       ),
+      episodeId: episodeId,
     );
   }
 
-  Future<void> _markPaused(String serverId, String itemId, int bytes) {
+  Future<void> _markPaused(
+    String serverId,
+    String itemId,
+    int bytes, {
+    String episodeId = '',
+  }) {
     final reason = _activeCancelReason == waitingForWifiMarker
         ? waitingForWifiMarker
         : null;
@@ -637,10 +867,16 @@ class DownloadController extends ChangeNotifier {
         errorMessage: Value<String?>(reason),
         updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
       ),
+      episodeId: episodeId,
     );
   }
 
-  Future<void> _markFailed(String serverId, String itemId, String message) {
+  Future<void> _markFailed(
+    String serverId,
+    String itemId,
+    String message, {
+    String episodeId = '',
+  }) {
     return _database.updateDownloadTask(
       serverId,
       itemId,
@@ -649,6 +885,7 @@ class DownloadController extends ChangeNotifier {
         errorMessage: Value<String?>(message),
         updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
       ),
+      episodeId: episodeId,
     );
   }
 
@@ -723,7 +960,7 @@ class DownloadController extends ChangeNotifier {
 
     if (serverId == null) {
       _downloads = const <DownloadedBookRow>[];
-      _tasksByItemId = const <String, DownloadTask>{};
+      _tasksByKey = const <(String, String), DownloadTask>{};
       if (!_disposed) notifyListeners();
       return;
     }
@@ -735,8 +972,8 @@ class DownloadController extends ChangeNotifier {
     });
     _tasksSub = _database.watchDownloadTasks(serverId).listen((tasks) {
       if (_disposed) return;
-      _tasksByItemId = <String, DownloadTask>{
-        for (final task in tasks) task.libraryItemId: task,
+      _tasksByKey = <(String, String), DownloadTask>{
+        for (final task in tasks) (task.libraryItemId, task.episodeId): task,
       };
       notifyListeners();
     });
@@ -769,6 +1006,7 @@ class DownloadController extends ChangeNotifier {
             ),
             updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
           ),
+          episodeId: task.episodeId,
         );
         if (!blockedByWifi) hasQueued = true;
       } else if (task.status == DownloadStatus.queued.name) {

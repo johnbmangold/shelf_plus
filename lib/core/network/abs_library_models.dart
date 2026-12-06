@@ -185,6 +185,110 @@ class AbsAudioFileDto {
   final String title;
 }
 
+/// Podcast episode entry inside an Audiobookshelf podcast library item.
+@immutable
+class AbsPodcastEpisodeDto {
+  /// Creates an [AbsPodcastEpisodeDto].
+  const new({
+    required this.id,
+    required this.title,
+    this.subtitle,
+    this.description,
+    this.season,
+    this.episodeNumber,
+    this.publishedAtMs = 0,
+    this.addedAtMs = 0,
+    this.durationSec = 0,
+    this.sizeBytes = 0,
+    this.audioIno = '',
+    this.audioFilename = '',
+    this.audioMimeType,
+    this.chapters = const <AbsChapterDto>[],
+  });
+
+  /// Parses an [AbsPodcastEpisodeDto] from JSON.
+  factory fromJson(Map<String, dynamic> json) {
+    final audioFile = json['audioFile'] is Map<String, dynamic>
+        ? json['audioFile'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final fileMeta = audioFile['metadata'] is Map<String, dynamic>
+        ? audioFile['metadata'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final rawChapters = json['chapters'];
+    final chapters = rawChapters is List
+        ? rawChapters
+              .whereType<Map<String, dynamic>>()
+              .map(AbsChapterDto.fromJson)
+              .toList(growable: false)
+        : const <AbsChapterDto>[];
+
+    return AbsPodcastEpisodeDto(
+      id: json['id'] as String? ?? '',
+      title: json['title'] as String? ?? 'Untitled Episode',
+      subtitle: AbsBookItemDto._nonEmpty(json['subtitle']),
+      description: AbsBookItemDto._nonEmpty(json['description']),
+      season: AbsBookItemDto._nonEmpty(json['season']?.toString()),
+      episodeNumber: AbsBookItemDto._nonEmpty(json['episode']?.toString()),
+      publishedAtMs: (json['publishedAt'] as num?)?.toInt() ?? 0,
+      addedAtMs: (json['addedAt'] as num?)?.toInt() ?? 0,
+      durationSec:
+          (json['duration'] as num?)?.toDouble() ??
+          (audioFile['duration'] as num?)?.toDouble() ??
+          0,
+      sizeBytes:
+          (json['size'] as num?)?.toInt() ??
+          (fileMeta['size'] as num?)?.toInt() ??
+          0,
+      audioIno: audioFile['ino']?.toString() ?? '',
+      audioFilename: fileMeta['filename'] as String? ?? '',
+      audioMimeType: audioFile['mimeType'] as String?,
+      chapters: chapters,
+    );
+  }
+
+  /// Episode ID.
+  final String id;
+
+  /// Episode title.
+  final String title;
+
+  /// Optional episode subtitle.
+  final String? subtitle;
+
+  /// Optional episode description/show notes.
+  final String? description;
+
+  /// Optional season number string.
+  final String? season;
+
+  /// Optional episode number string.
+  final String? episodeNumber;
+
+  /// Publish timestamp in UTC epoch ms.
+  final int publishedAtMs;
+
+  /// Added timestamp in UTC epoch ms.
+  final int addedAtMs;
+
+  /// Episode audio duration in seconds.
+  final double durationSec;
+
+  /// Episode audio file size in bytes.
+  final int sizeBytes;
+
+  /// Server audio file `ino` identifier.
+  final String audioIno;
+
+  /// Original audio filename.
+  final String audioFilename;
+
+  /// Optional audio MIME type.
+  final String? audioMimeType;
+
+  /// Chapters within this episode.
+  final List<AbsChapterDto> chapters;
+}
+
 /// Parsed Audiobookshelf library item DTO (summary or expanded).
 @immutable
 class AbsBookItemDto {
@@ -206,6 +310,7 @@ class AbsBookItemDto {
     required this.updatedAtMs,
     required this.chapters,
     this.audioFiles = const <AbsAudioFileDto>[],
+    this.episodes = const <AbsPodcastEpisodeDto>[],
     this.subtitle,
     this.description,
     this.publisher,
@@ -244,6 +349,15 @@ class AbsBookItemDto {
               .toList(growable: false)
         : const <AbsAudioFileDto>[];
 
+    final rawEpisodes = media['episodes'];
+    final episodes = rawEpisodes is List
+        ? rawEpisodes
+              .whereType<Map<String, dynamic>>()
+              .map(AbsPodcastEpisodeDto.fromJson)
+              .where((ep) => ep.id.isNotEmpty)
+              .toList(growable: false)
+        : const <AbsPodcastEpisodeDto>[];
+
     final numChapters =
         (media['numChapters'] as num?)?.toInt() ?? chapters.length;
     final coverPath = media['coverPath'] as String?;
@@ -269,6 +383,7 @@ class AbsBookItemDto {
       updatedAtMs: (json['updatedAt'] as num?)?.toInt() ?? 0,
       chapters: chapters,
       audioFiles: audioFiles,
+      episodes: episodes,
     );
   }
 
@@ -332,6 +447,9 @@ class AbsBookItemDto {
   /// Audio file tracks (populated on expanded item responses).
   final List<AbsAudioFileDto> audioFiles;
 
+  /// Podcast episodes (populated on podcast item responses).
+  final List<AbsPodcastEpisodeDto> episodes;
+
   static List<AbsAuthorDto> _parseAuthors(Map<String, dynamic> metadata) {
     final raw = metadata['authors'];
     if (raw is List) {
@@ -341,7 +459,8 @@ class AbsBookItemDto {
           .where((a) => a.name.isNotEmpty)
           .toList(growable: false);
     }
-    final authorName = _nonEmpty(metadata['authorName']);
+    final authorName =
+        _nonEmpty(metadata['authorName']) ?? _nonEmpty(metadata['author']);
     if (authorName != null) {
       return authorName
           .split(',')
@@ -548,7 +667,7 @@ class AbsUserProfileSyncDto {
         ? rawProgress
               .whereType<Map<String, dynamic>>()
               .map(AbsMediaProgressDto.fromJson)
-              .where((p) => p.libraryItemId.isNotEmpty && p.episodeId == null)
+              .where((p) => p.libraryItemId.isNotEmpty)
               .toList(growable: false)
         : const <AbsMediaProgressDto>[];
 

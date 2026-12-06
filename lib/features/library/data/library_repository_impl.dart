@@ -10,6 +10,7 @@ import 'package:shelf_plus/core/socket/abs_socket_events.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_models.dart';
 import 'package:shelf_plus/features/sync/domain/progress_conflict_resolver.dart';
 
 /// Drift-backed offline-first implementation of [LibraryRepository].
@@ -206,14 +207,14 @@ class LibraryRepositoryImpl implements LibraryRepository {
     );
 
     final libraries = await _apiClient.fetchLibraries(baseUrl: baseUrl);
-    final bookLibraries = libraries
-        .where((lib) => lib.mediaType == 'book')
+    final supportedLibraries = libraries
+        .where((lib) => lib.mediaType == 'book' || lib.mediaType == 'podcast')
         .toList(growable: false);
 
     final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
     await _database.replaceLibraries(
       serverId,
-      bookLibraries
+      supportedLibraries
           .map(
             (lib) => LibrariesCompanion.insert(
               serverId: serverId,
@@ -229,38 +230,45 @@ class LibraryRepositoryImpl implements LibraryRepository {
     );
     await _database.pruneOrphanedLibrariesData(
       serverId,
-      bookLibraries.map((lib) => lib.id).toSet(),
+      supportedLibraries.map((lib) => lib.id).toSet(),
     );
 
-    for (final library in bookLibraries) {
+    for (final library in supportedLibraries) {
       await _syncLibraryPages(
         serverId: serverId,
         baseUrl: baseUrl,
         libraryId: library.id,
       );
-      await _syncLibraryCollections(
-        serverId: serverId,
-        baseUrl: baseUrl,
-        libraryId: library.id,
-      );
-      try {
-        await _syncLibraryPlaylists(
+      if (library.mediaType == 'book') {
+        await _syncLibraryCollections(
           serverId: serverId,
           baseUrl: baseUrl,
           libraryId: library.id,
         );
-      } on Object catch (err) {
-        _logger.fine(
-          'Ignoring playlist sync error for ${library.id}: $err',
-          scope: 'sync',
-        );
+        try {
+          await _syncLibraryPlaylists(
+            serverId: serverId,
+            baseUrl: baseUrl,
+            libraryId: library.id,
+          );
+        } on Object catch (err) {
+          _logger.fine(
+            'Ignoring playlist sync error for ${library.id}: $err',
+            scope: 'sync',
+          );
+        }
       }
     }
 
     final me = await _apiClient.fetchMe(baseUrl: baseUrl);
     final mergedProgress = <MediaProgressEntriesCompanion>[];
     for (final p in me.mediaProgress) {
-      final local = await _database.getMediaProgress(serverId, p.libraryItemId);
+      final episodeId = p.episodeId ?? '';
+      final local = await _database.getMediaProgress(
+        serverId,
+        p.libraryItemId,
+        episodeId: episodeId,
+      );
       final merged = ProgressConflictResolver.mergeToCompanion(
         serverId: serverId,
         remote: p,
@@ -295,7 +303,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
     );
 
     _logger.info(
-      'Completed library sync (${bookLibraries.length} book libraries)',
+      'Completed library sync (${supportedLibraries.length} libraries)',
       scope: 'sync',
     );
   }
@@ -328,6 +336,9 @@ class LibraryRepositoryImpl implements LibraryRepository {
         syncedItemIds.add(dto.id);
         if (dto.chapters.isNotEmpty) {
           await _replaceChaptersFromDto(serverId, dto);
+        }
+        if (dto.episodes.isNotEmpty) {
+          await _replacePodcastEpisodesFromDto(serverId, dto);
         }
       }
 
@@ -737,6 +748,9 @@ class LibraryRepositoryImpl implements LibraryRepository {
       <LibraryItemsCompanion>[_itemCompanionFromDto(session.serverId, dto)],
     );
     await _replaceChaptersFromDto(session.serverId, dto);
+    if (dto.mediaType == 'podcast' || dto.episodes.isNotEmpty) {
+      await _replacePodcastEpisodesFromDto(session.serverId, dto);
+    }
   }
 
   @override
@@ -744,12 +758,15 @@ class LibraryRepositoryImpl implements LibraryRepository {
     switch (event) {
       case LibraryItemUpdatedEvent(:final item):
       case LibraryItemAddedEvent(:final item):
-        if (item.mediaType != 'book') return;
+        if (item.mediaType != 'book' && item.mediaType != 'podcast') return;
         await _database.upsertLibraryItems(serverId, <LibraryItemsCompanion>[
           _itemCompanionFromDto(serverId, item),
         ]);
         if (item.chapters.isNotEmpty) {
           await _replaceChaptersFromDto(serverId, item);
+        }
+        if (item.episodes.isNotEmpty) {
+          await _replacePodcastEpisodesFromDto(serverId, item);
         }
       case LibraryItemRemovedEvent(:final itemId):
         await _database.deleteLibraryItem(serverId, itemId);
@@ -765,6 +782,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
         final local = await _database.getMediaProgress(
           serverId,
           progress.libraryItemId,
+          episodeId: progress.episodeId ?? '',
         );
         final merged = ProgressConflictResolver.mergeToCompanion(
           serverId: serverId,
@@ -870,6 +888,7 @@ class LibraryRepositoryImpl implements LibraryRepository {
       id: item.id,
       serverId: item.serverId,
       libraryId: item.libraryId,
+      mediaType: item.mediaType,
       title: item.title,
       subtitle: item.subtitle,
       authorsDisplay: item.authors,
@@ -914,6 +933,236 @@ class LibraryRepositoryImpl implements LibraryRepository {
       // Ignore malformed cached JSON.
     }
     return const <String>[];
+  }
+
+  @override
+  Stream<List<PodcastEpisodeSummary>> watchPodcastEpisodes(
+    String serverId,
+    String itemId,
+  ) {
+    return _database
+        .watchPodcastEpisodesWithProgress(serverId, itemId)
+        .map((rows) => rows.map(_mapPodcastEpisode).toList(growable: false));
+  }
+
+  @override
+  Stream<PodcastShowSettings?> watchPodcastSettings(
+    String serverId,
+    String itemId,
+  ) {
+    return _database
+        .watchPodcastSettings(serverId, itemId)
+        .map(
+          (row) => row == null
+              ? null
+              : PodcastShowSettings(
+                  autoDownloadCount: row.autoDownloadCount,
+                  autoDeletePlayed: row.autoDeletePlayed,
+                ),
+        );
+  }
+
+  @override
+  Future<void> savePodcastSettings(
+    String serverId,
+    String itemId,
+    PodcastShowSettings settings,
+  ) {
+    return _database.upsertPodcastSettings(
+      PodcastSettingsCompanion.insert(
+        serverId: serverId,
+        libraryItemId: itemId,
+        autoDownloadCount: Value<int?>(settings.autoDownloadCount),
+        autoDeletePlayed: Value<bool?>(settings.autoDeletePlayed),
+      ),
+    );
+  }
+
+  @override
+  Future<void> setEpisodeFinished(
+    ServerSession session,
+    String itemId,
+    String episodeId, {
+    required bool isFinished,
+    double? durationSec,
+  }) async {
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final existing = await _database.getMediaProgress(
+      session.serverId,
+      itemId,
+      episodeId: episodeId,
+    );
+    final resolvedDuration = durationSec ?? existing?.durationSec ?? 0;
+    final nextPos = isFinished ? resolvedDuration : 0.0;
+    final nextProgress = isFinished ? 1.0 : 0.0;
+
+    await _database.upsertMediaProgressEntries(<MediaProgressEntriesCompanion>[
+      MediaProgressEntriesCompanion.insert(
+        serverId: session.serverId,
+        libraryItemId: itemId,
+        episodeId: Value<String>(episodeId),
+        localPositionSec: Value<double>(nextPos),
+        serverPositionSec: Value<double>(nextPos),
+        lastSyncedPositionSec: Value<double>(nextPos),
+        durationSec: Value<double>(resolvedDuration),
+        progress: Value<double>(nextProgress),
+        isFinished: Value<bool>(isFinished),
+        localUpdatedAtMs: Value<int>(nowMs),
+        serverUpdatedAtMs: Value<int>(nowMs),
+        syncState: const Value<String>('synced'),
+      ),
+    ]);
+
+    try {
+      await _apiClient.patchMediaProgress(
+        baseUrl: session.baseUrl,
+        itemId: itemId,
+        episodeId: episodeId,
+        currentTimeSec: nextPos,
+        durationSec: resolvedDuration,
+        isFinished: isFinished,
+      );
+    } on Object catch (err) {
+      _logger.warning(
+        'Offline or failed marking episode $itemId/$episodeId '
+        'finished=$isFinished; queueing: $err',
+        scope: 'sync',
+      );
+      await _database.upsertMediaProgressEntries(
+        <MediaProgressEntriesCompanion>[
+          MediaProgressEntriesCompanion.insert(
+            serverId: session.serverId,
+            libraryItemId: itemId,
+            episodeId: Value<String>(episodeId),
+            localPositionSec: Value<double>(nextPos),
+            serverPositionSec: Value<double>(existing?.serverPositionSec ?? 0),
+            lastSyncedPositionSec: Value<double>(
+              existing?.lastSyncedPositionSec ?? 0,
+            ),
+            durationSec: Value<double>(resolvedDuration),
+            progress: Value<double>(nextProgress),
+            isFinished: Value<bool>(isFinished),
+            localUpdatedAtMs: Value<int>(nowMs),
+            serverUpdatedAtMs: Value<int>(existing?.serverUpdatedAtMs ?? 0),
+            syncState: const Value<String>('pendingPush'),
+          ),
+        ],
+      );
+      await _database.enqueueSyncMutation(
+        serverId: session.serverId,
+        libraryItemId: itemId,
+        episodeId: episodeId,
+        mutationType: 'progress',
+        payloadJson: jsonEncode(<String, Object?>{
+          'currentTime': nextPos,
+          'duration': resolvedDuration,
+          'isFinished': isFinished,
+          'episodeId': episodeId,
+        }),
+        createdAtMs: nowMs,
+      );
+    }
+  }
+
+  Future<void> _replacePodcastEpisodesFromDto(
+    String serverId,
+    AbsBookItemDto dto,
+  ) {
+    return _database.replacePodcastEpisodes(
+      serverId,
+      dto.id,
+      dto.episodes
+          .map(
+            (ep) => PodcastEpisodesCompanion.insert(
+              serverId: serverId,
+              libraryItemId: dto.id,
+              id: ep.id,
+              title: ep.title,
+              subtitle: Value<String?>(ep.subtitle),
+              description: Value<String?>(ep.description),
+              season: Value<String?>(ep.season),
+              episodeNumber: Value<String?>(ep.episodeNumber),
+              publishedAtMs: Value<int>(ep.publishedAtMs),
+              addedAtMs: Value<int>(ep.addedAtMs),
+              durationSec: Value<double>(ep.durationSec),
+              sizeBytes: Value<int>(ep.sizeBytes),
+              audioIno: Value<String>(ep.audioIno),
+              audioFilename: Value<String>(ep.audioFilename),
+              audioMimeType: Value<String?>(ep.audioMimeType),
+              chaptersJson: Value<String>(
+                jsonEncode(<Map<String, Object?>>[
+                  for (var i = 0; i < ep.chapters.length; i++)
+                    <String, Object?>{
+                      'index': i,
+                      'title': ep.chapters[i].title,
+                      'start': ep.chapters[i].start,
+                      'end': ep.chapters[i].end,
+                    },
+                ]),
+              ),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  PodcastEpisodeSummary _mapPodcastEpisode(PodcastEpisodeWithProgress row) {
+    final ep = row.episode;
+    final progressRow = row.progress;
+    return PodcastEpisodeSummary(
+      id: ep.id,
+      serverId: ep.serverId,
+      libraryItemId: ep.libraryItemId,
+      title: ep.title,
+      subtitle: ep.subtitle,
+      description: ep.description,
+      season: ep.season,
+      episodeNumber: ep.episodeNumber,
+      publishedAtMs: ep.publishedAtMs,
+      addedAtMs: ep.addedAtMs,
+      durationSec: ep.durationSec,
+      sizeBytes: ep.sizeBytes,
+      audioIno: ep.audioIno,
+      audioFilename: ep.audioFilename,
+      audioMimeType: ep.audioMimeType,
+      chapters: _decodeEpisodeChapters(ep.chaptersJson),
+      progress: progressRow == null
+          ? null
+          : BookProgress(
+              positionSec: progressRow.localPositionSec,
+              durationSec: progressRow.durationSec > 0
+                  ? progressRow.durationSec
+                  : ep.durationSec,
+              progress: progressRow.progress,
+              isFinished: progressRow.isFinished,
+              hideFromContinueListening: progressRow.hideFromContinueListening,
+              updatedAtMs: progressRow.localUpdatedAtMs > 0
+                  ? progressRow.localUpdatedAtMs
+                  : progressRow.serverUpdatedAtMs,
+            ),
+    );
+  }
+
+  List<ChapterInfo> _decodeEpisodeChapters(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded
+            .whereType<Map<String, dynamic>>()
+            .map(
+              (m) => ChapterInfo(
+                index: (m['index'] as num?)?.toInt() ?? 0,
+                title: m['title'] as String? ?? '',
+                startSec: (m['start'] as num?)?.toDouble() ?? 0,
+                endSec: (m['end'] as num?)?.toDouble() ?? 0,
+              ),
+            )
+            .toList(growable: false);
+      }
+    } on FormatException {
+      // Ignore malformed cached chapter JSON.
+    }
+    return const <ChapterInfo>[];
   }
 
   List<SeriesRef> _decodeSeriesRefs(String raw) {

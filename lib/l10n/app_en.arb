@@ -1181,5 +1181,91 @@
   "statsNoSessions": "No recent listening sessions yet.",
   "@statsNoSessions": {
     "description": "Empty state message when there are no recent listening sessions."
+  },
+  "settingsPodcastsSection": "Podcasts",
+  "@settingsPodcastsSection": {
+    "description": "Section header for podcast preferences in Settings."
+  },
+  "settingsPodcastAutoDownload": "Auto-download latest episodes",
+  "@settingsPodcastAutoDownload": {
+    "description": "Label for global podcast auto-download latest episodes selector."
+  },
+  "settingsPodcastAutoDownloadOff": "Off",
+  "@settingsPodcastAutoDownloadOff": {
+    "description": "Disabled option for podcast auto-download."
+  },
+  "settingsPodcastAutoDownloadCount": "Latest {count}",
+  "@settingsPodcastAutoDownloadCount": {
+    "description": "Option to auto-download the latest N unplayed episodes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPodcastAutoDeletePlayed": "Auto-delete played episodes",
+  "@settingsPodcastAutoDeletePlayed": {
+    "description": "Switch title for deleting downloaded podcast episodes after finishing."
+  },
+  "settingsPodcastAutoDeletePlayedSubtitle": "Remove downloaded episode files once marked played",
+  "@settingsPodcastAutoDeletePlayedSubtitle": {
+    "description": "Switch subtitle for auto-deleting played podcast episodes."
+  },
+  "podcastEpisodesCount": "{count} episodes",
+  "@podcastEpisodesCount": {
+    "description": "Episode count label on a podcast show header.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "podcastFilterAll": "All",
+  "@podcastFilterAll": {
+    "description": "Filter chip showing all podcast episodes."
+  },
+  "podcastFilterUnplayed": "Unplayed",
+  "@podcastFilterUnplayed": {
+    "description": "Filter chip showing unplayed podcast episodes."
+  },
+  "podcastFilterInProgress": "In progress",
+  "@podcastFilterInProgress": {
+    "description": "Filter chip showing in-progress podcast episodes."
+  },
+  "podcastFilterDownloaded": "Downloaded",
+  "@podcastFilterDownloaded": {
+    "description": "Filter chip showing downloaded podcast episodes."
+  },
+  "podcastSortNewest": "Newest",
+  "@podcastSortNewest": {
+    "description": "Sort option showing newest podcast episodes first."
+  },
+  "podcastSortOldest": "Oldest",
+  "@podcastSortOldest": {
+    "description": "Sort option showing oldest podcast episodes first."
+  },
+  "podcastNoEpisodes": "No episodes match this filter.",
+  "@podcastNoEpisodes": {
+    "description": "Empty state when no podcast episodes match the selected filter."
+  },
+  "podcastSettingsTitle": "Podcast settings",
+  "@podcastSettingsTitle": {
+    "description": "Title for per-show podcast settings bottom sheet."
+  },
+  "podcastSettingsUseGlobal": "Use global setting",
+  "@podcastSettingsUseGlobal": {
+    "description": "Option to inherit global podcast preference."
+  },
+  "podcastMarkPlayed": "Mark as played",
+  "@podcastMarkPlayed": {
+    "description": "Menu action to mark a podcast episode as played."
+  },
+  "podcastMarkUnplayed": "Mark as unplayed",
+  "@podcastMarkUnplayed": {
+    "description": "Menu action to mark a podcast episode as unplayed."
+  },
+  "podcastShowsTab": "Shows",
+  "@podcastShowsTab": {
+    "description": "Browse label for podcast shows in Library."
   }
 }

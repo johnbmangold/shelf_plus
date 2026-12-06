@@ -22,6 +22,7 @@ import 'package:shelf_plus/features/player/domain/shake_detector.dart';
 import 'package:shelf_plus/features/player/domain/sleep_timer_controller.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/player/presentation/listening_queue_controller.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_models.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
 import 'package:shelf_plus/features/sync/presentation/offline_sync_controller.dart';
 import 'package:uuid/uuid.dart';
@@ -133,6 +134,7 @@ class PlayerController extends ChangeNotifier {
   Timer? _syncTimer;
 
   BookSummary? _activeBook;
+  PodcastEpisodeSummary? _activeEpisode;
   String? _activeServerId;
   BookTimelineMapper _mapper = BookTimelineMapper(const <TrackSegment>[]);
   List<ChapterInfo> _chapters = const <ChapterInfo>[];
@@ -164,10 +166,25 @@ class PlayerController extends ChangeNotifier {
   /// Active sleep timer controller.
   SleepTimerController get sleepTimer => _sleepTimer;
 
-  /// Currently loaded audiobook, or `null` when idle.
+  /// Currently loaded audiobook or podcast show, or `null` when idle.
   BookSummary? get activeBook => _activeBook;
 
-  /// Whether an audiobook is active in the player.
+  /// Currently loaded podcast episode, or `null` when playing an audiobook.
+  PodcastEpisodeSummary? get activeEpisode => _activeEpisode;
+
+  /// Active podcast episode ID (`''` when playing an audiobook).
+  String get activeEpisodeId => _activeEpisode?.id ?? '';
+
+  /// Display title for the currently active item (episode title or book title).
+  String get activeDisplayTitle =>
+      _activeEpisode?.title ?? _activeBook?.title ?? '';
+
+  /// Display subtitle for the currently active item (show title or authors).
+  String get activeDisplaySubtitle => _activeEpisode != null
+      ? (_activeBook?.title ?? '')
+      : (_activeBook?.authorsDisplay ?? '');
+
+  /// Whether an audiobook or podcast episode is active in the player.
   bool get hasActiveBook => _activeBook != null;
 
   /// Latest audio engine snapshot.
@@ -334,12 +351,27 @@ class PlayerController extends ChangeNotifier {
     }
   }
 
+  /// Starts or resumes playback of podcast [episode] from [podcast].
+  Future<void> playEpisode(
+    BookSummary podcast,
+    PodcastEpisodeSummary episode, {
+    double? startPositionSec,
+  }) {
+    return playBook(
+      podcast,
+      chapters: episode.chapters,
+      startPositionSec: startPositionSec ?? episode.progress?.positionSec,
+      episode: episode,
+    );
+  }
+
   /// Starts or resumes playback of [book], preferring Direct Play with
   /// automatic HLS transcoding fallback if Direct Play cannot be decoded.
   Future<void> playBook(
     BookSummary book, {
     List<ChapterInfo> chapters = const <ChapterInfo>[],
     double? startPositionSec,
+    PodcastEpisodeSummary? episode,
   }) async {
     final session = _authController.session;
     if (session == null) {
@@ -365,6 +397,7 @@ class PlayerController extends ChangeNotifier {
     _lastSmartRewindSeconds = null;
     _pausedAt = null;
     _activeBook = book;
+    _activeEpisode = episode;
     _activeServerId = session.serverId;
     _mapper = BookTimelineMapper(const <TrackSegment>[]);
     if (chapters.isNotEmpty) {
@@ -403,6 +436,7 @@ class PlayerController extends ChangeNotifier {
       final localTracks = await _downloadController?.resolveLocalTracks(
         session.serverId,
         book.id,
+        episodeId: episode?.id ?? '',
       );
       if (_disposed || generation != _playGeneration) return;
       if (localTracks != null && localTracks.isNotEmpty) {
@@ -462,8 +496,8 @@ class PlayerController extends ChangeNotifier {
         await _engine.loadBook(
           metadata: AudioBookMetadata(
             itemId: book.id,
-            title: book.title,
-            author: book.authorsDisplay,
+            title: episode?.title ?? book.title,
+            author: episode != null ? book.title : book.authorsDisplay,
             durationSec: playbackSession.durationSec,
             coverUri: coverUrl != null ? Uri.parse(coverUrl) : null,
             coverHeaders: headers,
@@ -505,6 +539,7 @@ class PlayerController extends ChangeNotifier {
       var playbackSession = await _apiClient.startPlaybackSession(
         baseUrl: session.baseUrl,
         itemId: book.id,
+        episodeId: episode?.id ?? '',
         deviceId: deviceId,
       );
       openedRemoteSession = playbackSession;
@@ -552,6 +587,7 @@ class PlayerController extends ChangeNotifier {
         playbackSession = await _apiClient.startPlaybackSession(
           baseUrl: session.baseUrl,
           itemId: book.id,
+          episodeId: episode?.id ?? '',
           deviceId: deviceId,
           forceDirectPlay: false,
           forceTranscode: true,
@@ -1072,6 +1108,7 @@ class PlayerController extends ChangeNotifier {
       );
       await _offlineSyncController?.enqueueLocalSession(
         itemId: book.id,
+        episodeId: activeEpisodeId,
         startTimeSec: _localSessionStartSec,
         currentTimeSec: pos,
         durationSec: dur,
@@ -1416,13 +1453,30 @@ class PlayerController extends ChangeNotifier {
     await _database.updateLocalProgress(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: activeEpisodeId,
       positionSec: positionSec,
       durationSec: durationSec,
       updatedAtMs: _now().millisecondsSinceEpoch,
       markSynced: markSynced,
     );
     if (durationSec > 0 && positionSec >= durationSec - 1) {
-      await _downloadController?.handleBookFinished(itemId);
+      if (activeEpisodeId.isNotEmpty) {
+        final showSettings = await _database.getPodcastSettings(
+          serverId,
+          itemId,
+        );
+        final shouldDelete =
+            showSettings?.autoDeletePlayed ??
+            (_playbackPreferences?.podcastAutoDeletePlayed ?? true);
+        if (shouldDelete) {
+          await _downloadController?.deleteEpisodeDownload(
+            itemId,
+            activeEpisodeId,
+          );
+        }
+      } else {
+        await _downloadController?.handleBookFinished(itemId);
+      }
     }
   }
 
@@ -1435,6 +1489,7 @@ class PlayerController extends ChangeNotifier {
     return _database.recordPlaybackHistory(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: activeEpisodeId,
       positionSec: positionSec,
       reason: reason,
       createdAtMs: _now().millisecondsSinceEpoch,

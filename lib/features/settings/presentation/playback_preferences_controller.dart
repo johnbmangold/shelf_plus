@@ -12,6 +12,9 @@ class PlaybackPreferencesController extends ChangeNotifier {
   /// Supported skip interval options in seconds.
   static const List<int> skipIntervalOptions = <int>[10, 15, 30, 45, 60];
 
+  /// Supported global podcast auto-download latest episode counts (`0` = off).
+  static const List<int> podcastAutoDownloadOptions = <int>[0, 1, 3, 5];
+
   static const String _keySkipBackward = 'playback_skip_backward_sec';
   static const String _keySkipForward = 'playback_skip_forward_sec';
   static const String _keySmartRewindEnabled = 'playback_smart_rewind_enabled';
@@ -23,6 +26,10 @@ class PlaybackPreferencesController extends ChangeNotifier {
   static const String _keyHeadsetSkipAction = 'playback_headset_skip_action';
   static const String _keyAutoPlayNextInSeries =
       'playback_auto_play_next_in_series';
+  static const String _keyPodcastAutoDownloadCount =
+      'podcast_auto_download_count';
+  static const String _keyPodcastAutoDeletePlayed =
+      'podcast_auto_delete_played';
 
   final AppDatabase _database;
 
@@ -38,6 +45,8 @@ class PlaybackPreferencesController extends ChangeNotifier {
   bool _rememberSpeedPerBook = true;
   HeadsetSkipAction _headsetSkipAction = HeadsetSkipAction.skipChapter;
   bool _autoPlayNextInSeries = false;
+  int _podcastAutoDownloadCount = 0;
+  bool _podcastAutoDeletePlayed = true;
 
   /// Seconds rewound when tapping skip-backward or media notification rewind.
   int get skipBackwardSeconds => _skipBackwardSeconds;
@@ -64,6 +73,12 @@ class PlaybackPreferencesController extends ChangeNotifier {
   /// same series when a book finishes and the Up Next queue is empty.
   bool get autoPlayNextInSeries => _autoPlayNextInSeries;
 
+  /// Number of latest unplayed podcast episodes to auto-download (`0` = off).
+  int get podcastAutoDownloadCount => _podcastAutoDownloadCount;
+
+  /// Whether downloaded podcast episodes are deleted automatically once played.
+  bool get podcastAutoDeletePlayed => _podcastAutoDeletePlayed;
+
   /// Loads persisted preferences from [AppDatabase] once.
   Future<void> load() =>
       _loadFuture ??= _performLoad().catchError((Object err, StackTrace st) {
@@ -81,6 +96,12 @@ class PlaybackPreferencesController extends ChangeNotifier {
     final perBookRaw = await _database.getPreference(_keyRememberBookSpeed);
     final headsetRaw = await _database.getPreference(_keyHeadsetSkipAction);
     final autoPlayRaw = await _database.getPreference(_keyAutoPlayNextInSeries);
+    final podAutoDlRaw = await _database.getPreference(
+      _keyPodcastAutoDownloadCount,
+    );
+    final podAutoDelRaw = await _database.getPreference(
+      _keyPodcastAutoDeletePlayed,
+    );
 
     if (_disposed) return;
 
@@ -123,6 +144,18 @@ class PlaybackPreferencesController extends ChangeNotifier {
 
     if (autoPlayRaw != null) {
       _autoPlayNextInSeries = autoPlayRaw == 'true';
+    }
+
+    final parsedPodAutoDl = podAutoDlRaw == null
+        ? null
+        : int.tryParse(podAutoDlRaw);
+    if (parsedPodAutoDl != null &&
+        podcastAutoDownloadOptions.contains(parsedPodAutoDl)) {
+      _podcastAutoDownloadCount = parsedPodAutoDl;
+    }
+
+    if (podAutoDelRaw != null) {
+      _podcastAutoDeletePlayed = podAutoDelRaw != 'false';
     }
 
     notifyListeners();
@@ -202,6 +235,32 @@ class PlaybackPreferencesController extends ChangeNotifier {
     _autoPlayNextInSeries = enabled;
     notifyListeners();
     await _database.setPreference(_keyAutoPlayNextInSeries, enabled.toString());
+  }
+
+  /// Updates [podcastAutoDownloadCount] and persists it.
+  Future<void> setPodcastAutoDownloadCount(int count) async {
+    if (_disposed ||
+        !podcastAutoDownloadOptions.contains(count) ||
+        _podcastAutoDownloadCount == count) {
+      return;
+    }
+    _podcastAutoDownloadCount = count;
+    notifyListeners();
+    await _database.setPreference(
+      _keyPodcastAutoDownloadCount,
+      count.toString(),
+    );
+  }
+
+  /// Updates [podcastAutoDeletePlayed] and persists it.
+  Future<void> setPodcastAutoDeletePlayed(bool enabled) async {
+    if (_disposed || _podcastAutoDeletePlayed == enabled) return;
+    _podcastAutoDeletePlayed = enabled;
+    notifyListeners();
+    await _database.setPreference(
+      _keyPodcastAutoDeletePlayed,
+      enabled.toString(),
+    );
   }
 
   /// Resolves the playback speed to apply when starting [itemId] on

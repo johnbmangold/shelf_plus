@@ -86,11 +86,13 @@ abstract final class ProgressConflictResolver {
       remoteIsFinished: remote.isFinished,
     );
 
+    final episodeId = remote.episodeId ?? '';
     switch (outcome) {
       case ProgressMergeOutcome.acceptRemote:
         return MediaProgressEntriesCompanion.insert(
           serverId: serverId,
           libraryItemId: remote.libraryItemId,
+          episodeId: Value<String>(episodeId),
           durationSec: Value<double>(remote.durationSec),
           localPositionSec: Value<double>(remote.currentTimeSec),
           serverPositionSec: Value<double>(remote.currentTimeSec),
@@ -109,6 +111,7 @@ abstract final class ProgressConflictResolver {
         return MediaProgressEntriesCompanion.insert(
           serverId: serverId,
           libraryItemId: remote.libraryItemId,
+          episodeId: Value<String>(episodeId),
           durationSec: Value<double>(
             remote.durationSec > 0 ? remote.durationSec : local.durationSec,
           ),
@@ -128,6 +131,7 @@ abstract final class ProgressConflictResolver {
         return MediaProgressEntriesCompanion.insert(
           serverId: serverId,
           libraryItemId: remote.libraryItemId,
+          episodeId: Value<String>(episodeId),
           durationSec: Value<double>(
             local!.durationSec > 0 ? local.durationSec : remote.durationSec,
           ),
@@ -147,6 +151,7 @@ abstract final class ProgressConflictResolver {
         return MediaProgressEntriesCompanion.insert(
           serverId: serverId,
           libraryItemId: remote.libraryItemId,
+          episodeId: Value<String>(episodeId),
           durationSec: Value<double>(
             local!.durationSec > 0 ? local.durationSec : remote.durationSec,
           ),

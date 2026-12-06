@@ -96,6 +96,7 @@ class OfflineSyncController extends ChangeNotifier {
     required double durationSec,
     required double timeListeningSec,
     required bool isFinished,
+    String episodeId = '',
     int? startedAtMs,
   }) async {
     final serverId = _authController.session?.serverId;
@@ -104,6 +105,7 @@ class OfflineSyncController extends ChangeNotifier {
     final session = LocalPlaybackSession(
       id: _sessionIdGenerator(),
       libraryItemId: itemId,
+      episodeId: episodeId,
       durationSec: durationSec,
       startTimeSec: startTimeSec,
       currentTimeSec: currentTimeSec,
@@ -115,6 +117,7 @@ class OfflineSyncController extends ChangeNotifier {
     await _database.enqueueSyncMutation(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: episodeId,
       mutationType: 'localSession',
       payloadJson: jsonEncode(session.toJson()),
       createdAtMs: nowMs,
@@ -346,14 +349,18 @@ class OfflineSyncController extends ChangeNotifier {
     final decoded = jsonDecode(mutation.payloadJson) as Map<String, dynamic>;
     switch (mutation.mutationType) {
       case 'localSession':
+        final localSession = LocalPlaybackSession.fromJson(decoded);
+        final episodeId = mutation.episodeId.isNotEmpty
+            ? mutation.episodeId
+            : localSession.episodeId;
         final existing = await _database.getMediaProgress(
           serverId,
           mutation.libraryItemId,
+          episodeId: episodeId,
         );
         if (existing != null && existing.syncState == 'conflict') {
           return false;
         }
-        final localSession = LocalPlaybackSession.fromJson(decoded);
         try {
           await _apiClient.syncLocalSession(
             baseUrl: baseUrl,
@@ -364,6 +371,7 @@ class OfflineSyncController extends ChangeNotifier {
           await _apiClient.patchMediaProgress(
             baseUrl: baseUrl,
             itemId: mutation.libraryItemId,
+            episodeId: episodeId,
             currentTimeSec: localSession.currentTimeSec,
             durationSec: localSession.durationSec,
             isFinished: localSession.isFinished,
@@ -374,6 +382,7 @@ class OfflineSyncController extends ChangeNotifier {
           await _database.updateLocalProgress(
             serverId: serverId,
             libraryItemId: mutation.libraryItemId,
+            episodeId: episodeId,
             positionSec: localSession.currentTimeSec,
             durationSec: localSession.durationSec,
             updatedAtMs: localSession.updatedAtMs,
@@ -382,20 +391,30 @@ class OfflineSyncController extends ChangeNotifier {
         }
         return true;
       case 'progress':
+        final episodeId = mutation.episodeId.isNotEmpty
+            ? mutation.episodeId
+            : (decoded['episodeId'] as String? ?? '');
         final existing = await _database.getMediaProgress(
           serverId,
           mutation.libraryItemId,
+          episodeId: episodeId,
         );
         if (existing != null && existing.syncState == 'conflict') {
           return false;
         }
         final currentTimeSec =
-            (decoded['currentTimeSec'] as num?)?.toDouble() ?? 0;
-        final durationSec = (decoded['durationSec'] as num?)?.toDouble() ?? 0;
+            (decoded['currentTimeSec'] as num?)?.toDouble() ??
+            (decoded['currentTime'] as num?)?.toDouble() ??
+            0;
+        final durationSec =
+            (decoded['durationSec'] as num?)?.toDouble() ??
+            (decoded['duration'] as num?)?.toDouble() ??
+            0;
         final isFinished = decoded['isFinished'] as bool? ?? false;
         await _apiClient.patchMediaProgress(
           baseUrl: baseUrl,
           itemId: mutation.libraryItemId,
+          episodeId: episodeId,
           currentTimeSec: currentTimeSec,
           durationSec: durationSec,
           isFinished: isFinished,
@@ -405,6 +424,7 @@ class OfflineSyncController extends ChangeNotifier {
           await _database.updateLocalProgress(
             serverId: serverId,
             libraryItemId: mutation.libraryItemId,
+            episodeId: episodeId,
             positionSec: currentTimeSec,
             durationSec: durationSec,
             updatedAtMs: mutation.createdAtMs,

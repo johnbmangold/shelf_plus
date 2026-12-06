@@ -9,6 +9,7 @@ import 'package:shelf_plus/features/downloads/presentation/downloads_screen.dart
 import 'package:shelf_plus/features/home/presentation/home_screen.dart';
 import 'package:shelf_plus/features/library/presentation/library_screen.dart';
 import 'package:shelf_plus/features/player/presentation/full_player_screen.dart';
+import 'package:shelf_plus/features/podcasts/presentation/podcast_detail_screen.dart';
 import 'package:shelf_plus/features/settings/presentation/settings_screen.dart';
 import 'package:shelf_plus/features/stats/presentation/stats_screen.dart';
 
@@ -41,6 +42,9 @@ abstract final class AppRoutes {
   /// Book detail route pattern.
   static const String bookDetail = '/book/:itemId';
 
+  /// Podcast detail route pattern.
+  static const String podcastDetail = '/podcast/:itemId';
+
   /// Full-screen audio player route path.
   static const String player = '/player';
 
@@ -50,6 +54,11 @@ abstract final class AppRoutes {
   /// Builds a concrete route path for opening [itemId] in [BookDetailScreen].
   static String bookDetailPath(String itemId) =>
       '/book/${Uri.encodeComponent(itemId)}';
+
+  /// Builds a concrete route path for opening [itemId] in
+  /// [PodcastDetailScreen].
+  static String podcastDetailPath(String itemId) =>
+      '/podcast/${Uri.encodeComponent(itemId)}';
 }
 
 /// Builds the application's [GoRouter] with auth redirects and a 4-branch
@@ -117,6 +126,27 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
         },
       ),
       GoRoute(
+        path: AppRoutes.podcastDetail,
+        builder: (context, state) {
+          final rawId = state.pathParameters['itemId'] ?? '';
+          final itemId = Uri.decodeComponent(rawId);
+          return PodcastDetailScreen(
+            itemId: itemId,
+            libraryRepository: dependencies.libraryRepository,
+            authController: authController,
+            downloadController: dependencies.downloadController,
+            playerController: dependencies.playerController,
+            playbackPreferences: dependencies.playbackPreferences,
+            loadImageHeaders:
+                dependencies.credentialsStore.loadActiveRequestHeaders,
+            logger: dependencies.logger,
+            onOpenPlayer: () => context.push(AppRoutes.player),
+            enableNetworkImages: dependencies.enableNetworkImages,
+            autoFetchDetail: dependencies.autoSyncOnStart,
+          );
+        },
+      ),
+      GoRoute(
         path: AppRoutes.player,
         builder: (context, state) => FullPlayerScreen(
           playerController: dependencies.playerController,
@@ -156,6 +186,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                       dependencies.credentialsStore.loadActiveRequestHeaders,
                   logger: dependencies.logger,
                   bookDetailRouteBuilder: AppRoutes.bookDetailPath,
+                  podcastDetailRouteBuilder: AppRoutes.podcastDetailPath,
                   statsRoute: AppRoutes.stats,
                   enableNetworkImages: dependencies.enableNetworkImages,
                   autoSync: dependencies.autoSyncOnStart,
@@ -173,6 +204,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                   loadImageHeaders:
                       dependencies.credentialsStore.loadActiveRequestHeaders,
                   bookDetailRouteBuilder: AppRoutes.bookDetailPath,
+                  podcastDetailRouteBuilder: AppRoutes.podcastDetailPath,
                   enableNetworkImages: dependencies.enableNetworkImages,
                 ),
               ),

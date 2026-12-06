@@ -59,8 +59,8 @@ void main() {
       await repo.syncAll(session);
 
       final libs = await repo.watchLibraries(session.serverId).first;
-      // Podcasts library filtered out in v1.
-      check(libs.length).equals(2);
+      // Book and podcast libraries are synced in v2+.
+      check(libs.length).equals(3);
 
       final books = await repo.watchBooks(session.serverId).first;
       check(books.length).equals(2);

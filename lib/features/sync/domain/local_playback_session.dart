@@ -14,6 +14,7 @@ class LocalPlaybackSession {
     required this.startedAtMs,
     required this.updatedAtMs,
     required this.isFinished,
+    this.episodeId = '',
   });
 
   /// Deserializes a queued [LocalPlaybackSession] from JSON.
@@ -21,6 +22,7 @@ class LocalPlaybackSession {
     return LocalPlaybackSession(
       id: json['id'] as String? ?? '',
       libraryItemId: json['libraryItemId'] as String? ?? '',
+      episodeId: json['episodeId'] as String? ?? '',
       durationSec: (json['duration'] as num?)?.toDouble() ?? 0,
       startTimeSec: (json['startTime'] as num?)?.toDouble() ?? 0,
       currentTimeSec: (json['currentTime'] as num?)?.toDouble() ?? 0,
@@ -36,6 +38,9 @@ class LocalPlaybackSession {
 
   /// Associated Audiobookshelf library item ID.
   final String libraryItemId;
+
+  /// Optional podcast episode ID (`''` for audiobooks).
+  final String episodeId;
 
   /// Total audiobook duration in seconds.
   final double durationSec;
@@ -64,7 +69,8 @@ class LocalPlaybackSession {
     return <String, Object?>{
       'id': id,
       'libraryItemId': libraryItemId,
-      'mediaType': 'book',
+      if (episodeId.isNotEmpty) 'episodeId': episodeId,
+      'mediaType': episodeId.isNotEmpty ? 'podcast' : 'book',
       'playMethod': 3,
       'duration': durationSec,
       'startTime': startTimeSec,

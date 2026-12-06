@@ -88,6 +88,7 @@ class AbsPlaybackSessionDto {
     required this.currentTimeSec,
     required this.durationSec,
     required this.audioTracks,
+    this.episodeId = '',
   });
 
   /// Parses an [AbsPlaybackSessionDto] from JSON.
@@ -108,6 +109,7 @@ class AbsPlaybackSessionDto {
       currentTimeSec: (json['currentTime'] as num?)?.toDouble() ?? 0,
       durationSec: (json['duration'] as num?)?.toDouble() ?? 0,
       audioTracks: tracks,
+      episodeId: json['episodeId'] as String? ?? '',
     );
   }
 
@@ -116,6 +118,9 @@ class AbsPlaybackSessionDto {
 
   /// Library item identifier being played.
   final String libraryItemId;
+
+  /// Podcast episode identifier (`''` for audiobooks).
+  final String episodeId;
 
   /// Delivery method negotiated by the server.
   final AbsPlayMethod playMethod;

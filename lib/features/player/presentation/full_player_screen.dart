@@ -376,7 +376,7 @@ class _ActivePlayerBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  book.title,
+                  controller.activeDisplayTitle,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -386,7 +386,7 @@ class _ActivePlayerBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  book.authorsDisplay,
+                  controller.activeDisplaySubtitle,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: tokens.subtleMetaText,
                   ),

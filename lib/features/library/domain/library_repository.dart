@@ -1,6 +1,7 @@
 import 'package:shelf_plus/core/socket/abs_socket_events.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_models.dart';
 
 /// Offline-first repository providing reactive library streams, instant FTS5
 /// search, server synchronization, and live Socket.IO event ingestion.
@@ -14,6 +15,34 @@ abstract interface class LibraryRepository {
 
   /// Watches expanded details (book, chapters, bookmarks) for [itemId].
   Stream<BookDetail?> watchBookDetail(String serverId, String itemId);
+
+  /// Watches cached podcast episodes with joined progress for [itemId].
+  Stream<List<PodcastEpisodeSummary>> watchPodcastEpisodes(
+    String serverId,
+    String itemId,
+  );
+
+  /// Watches per-show podcast override settings for [itemId].
+  Stream<PodcastShowSettings?> watchPodcastSettings(
+    String serverId,
+    String itemId,
+  );
+
+  /// Persists per-show podcast override [settings] for [itemId].
+  Future<void> savePodcastSettings(
+    String serverId,
+    String itemId,
+    PodcastShowSettings settings,
+  );
+
+  /// Marks podcast episode [episodeId] of [itemId] as finished or unfinished.
+  Future<void> setEpisodeFinished(
+    ServerSession session,
+    String itemId,
+    String episodeId, {
+    required bool isFinished,
+    double? durationSec,
+  });
 
   /// Watches collections for [libraryId], hydrated with cached books.
   Stream<List<BookCollection>> watchCollections(

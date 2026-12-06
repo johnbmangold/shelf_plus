@@ -68,6 +68,16 @@ class LibraryViewModel extends ChangeNotifier {
   /// Currently selected library ID, or `null` if none loaded yet.
   String? get selectedLibraryId => _selectedLibraryId;
 
+  /// Whether the currently selected library is a podcast library.
+  bool get isSelectedLibraryPodcast {
+    final id = _selectedLibraryId;
+    if (id == null) return false;
+    for (final lib in _libraries) {
+      if (lib.id == id) return lib.mediaType == 'podcast';
+    }
+    return false;
+  }
+
   /// Active browse mode.
   LibraryBrowseMode get browseMode => _browseMode;
 
@@ -178,6 +188,9 @@ class LibraryViewModel extends ChangeNotifier {
 
   void _bindLibrary(String? libraryId) {
     _selectedLibraryId = libraryId;
+    if (isSelectedLibraryPodcast) {
+      _browseMode = LibraryBrowseMode.books;
+    }
     _selectedGroupTitle = null;
     _selectedGroupBooks = null;
     _selectedGroupBookIds = null;

@@ -136,6 +136,7 @@ class BookSummary {
     required this.numChapters,
     required this.hasCover,
     required this.addedAtMs,
+    this.mediaType = 'book',
     this.subtitle,
     this.seriesName,
     this.seriesSequence,
@@ -153,6 +154,12 @@ class BookSummary {
 
   /// Library ID.
   final String libraryId;
+
+  /// Media type discriminator (`book` or `podcast`).
+  final String mediaType;
+
+  /// Whether this library item is a podcast show.
+  bool get isPodcast => mediaType == 'podcast';
 
   /// Book title.
   final String title;

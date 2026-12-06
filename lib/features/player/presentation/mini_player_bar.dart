@@ -128,11 +128,13 @@ class _ActiveMiniPlayer extends StatelessWidget {
     final tokens = context.shelfTokens;
     final theme = Theme.of(context);
     final chapter = controller.currentChapter;
+    final displayTitle = controller.activeDisplayTitle;
+    final displaySubtitle = controller.activeDisplaySubtitle;
     final subtitle = chapter?.title.isNotEmpty == true
         ? chapter!.title
-        : (book.authorsDisplay.isEmpty
+        : (displaySubtitle.isEmpty
               ? DurationFormatter.formatTimestamp(controller.positionSec)
-              : book.authorsDisplay);
+              : displaySubtitle);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -147,12 +149,12 @@ class _ActiveMiniPlayer extends StatelessWidget {
             value: controller.progressRatio,
             minHeight: 2.5,
             backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            semanticsLabel: book.title,
+            semanticsLabel: displayTitle,
             semanticsValue: '${(controller.progressRatio * 100).round()}%',
           ),
           Semantics(
             container: true,
-            label: '${book.title}, $subtitle',
+            label: '$displayTitle, $subtitle',
             hint: l10n.playerTitle,
             child: InkWell(
               key: const Key('mini_player_bar'),
@@ -179,7 +181,7 @@ class _ActiveMiniPlayer extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Text(
-                            book.title,
+                            displayTitle,
                             style: theme.textTheme.titleSmall,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,

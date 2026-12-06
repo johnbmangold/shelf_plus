@@ -20,6 +20,7 @@ class LibraryScreen extends StatefulWidget {
     required this.authController,
     required this.loadImageHeaders,
     required this.bookDetailRouteBuilder,
+    this.podcastDetailRouteBuilder,
     this.enableNetworkImages = true,
     super.key,
   });
@@ -35,6 +36,9 @@ class LibraryScreen extends StatefulWidget {
 
   /// Builds the route path for opening a book detail page.
   final String Function(String itemId) bookDetailRouteBuilder;
+
+  /// Builds the route path for opening a podcast detail page.
+  final String Function(String itemId)? podcastDetailRouteBuilder;
 
   /// Whether network cover fetching is enabled.
   final bool enableNetworkImages;
@@ -277,7 +281,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                       ),
                     ),
                   ),
-                  if (!vm.isSearching)
+                  if (!vm.isSearching && !vm.isSelectedLibraryPodcast)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                       child: SingleChildScrollView(
@@ -452,8 +456,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
         books: books,
         viewModel: vm,
         enableNetworkImages: widget.enableNetworkImages,
-        onOpenBook: (id) =>
-            unawaited(context.push(widget.bookDetailRouteBuilder(id))),
+        onOpenBook: (id) {
+          final isPod =
+              vm.isSelectedLibraryPodcast ||
+              books.any((b) => b.id == id && b.isPodcast);
+          final builder = isPod
+              ? (widget.podcastDetailRouteBuilder ??
+                    widget.bookDetailRouteBuilder)
+              : widget.bookDetailRouteBuilder;
+          unawaited(context.push(builder(id)));
+        },
       );
     }
 

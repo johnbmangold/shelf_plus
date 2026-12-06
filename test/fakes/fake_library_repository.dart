@@ -4,6 +4,7 @@ import 'package:shelf_plus/core/socket/abs_socket_events.dart';
 import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
 import 'package:shelf_plus/features/library/domain/library_repository.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_models.dart';
 
 /// In-memory [LibraryRepository] fake for fast ViewModel and widget tests.
 class FakeLibraryRepository implements LibraryRepository {
@@ -39,6 +40,94 @@ class FakeLibraryRepository implements LibraryRepository {
   List<BookPlaylist> _playlists;
   final Map<String, List<ChapterInfo>> _chaptersByBookId;
   final Map<String, List<BookmarkEntry>> _bookmarksByBookId;
+
+  /// Optional podcast episodes keyed by show `itemId` for widget tests.
+  final Map<String, List<PodcastEpisodeSummary>> episodesByShowId =
+      <String, List<PodcastEpisodeSummary>>{};
+
+  /// Optional podcast settings keyed by show `itemId` for widget tests.
+  final Map<String, PodcastShowSettings> podcastSettingsByShowId =
+      <String, PodcastShowSettings>{};
+
+  final StreamController<void> _podcastUpdates =
+      StreamController<void>.broadcast();
+
+  @override
+  Stream<List<PodcastEpisodeSummary>> watchPodcastEpisodes(
+    String serverId,
+    String itemId,
+  ) async* {
+    yield episodesByShowId[itemId] ?? const <PodcastEpisodeSummary>[];
+    await for (final _ in _podcastUpdates.stream) {
+      yield episodesByShowId[itemId] ?? const <PodcastEpisodeSummary>[];
+    }
+  }
+
+  @override
+  Stream<PodcastShowSettings?> watchPodcastSettings(
+    String serverId,
+    String itemId,
+  ) async* {
+    yield podcastSettingsByShowId[itemId];
+    await for (final _ in _podcastUpdates.stream) {
+      yield podcastSettingsByShowId[itemId];
+    }
+  }
+
+  @override
+  Future<void> savePodcastSettings(
+    String serverId,
+    String itemId,
+    PodcastShowSettings settings,
+  ) async {
+    podcastSettingsByShowId[itemId] = settings;
+    if (!_podcastUpdates.isClosed) _podcastUpdates.add(null);
+  }
+
+  @override
+  Future<void> setEpisodeFinished(
+    ServerSession session,
+    String itemId,
+    String episodeId, {
+    required bool isFinished,
+    double? durationSec,
+  }) async {
+    final current = episodesByShowId[itemId];
+    if (current == null) return;
+    episodesByShowId[itemId] = current
+        .map((ep) {
+          if (ep.id != episodeId) return ep;
+          final dur = durationSec ?? ep.durationSec;
+          return PodcastEpisodeSummary(
+            id: ep.id,
+            serverId: ep.serverId,
+            libraryItemId: ep.libraryItemId,
+            title: ep.title,
+            subtitle: ep.subtitle,
+            description: ep.description,
+            season: ep.season,
+            episodeNumber: ep.episodeNumber,
+            publishedAtMs: ep.publishedAtMs,
+            addedAtMs: ep.addedAtMs,
+            durationSec: ep.durationSec,
+            sizeBytes: ep.sizeBytes,
+            audioIno: ep.audioIno,
+            audioFilename: ep.audioFilename,
+            audioMimeType: ep.audioMimeType,
+            chapters: ep.chapters,
+            progress: BookProgress(
+              positionSec: isFinished ? dur : 0,
+              durationSec: dur,
+              progress: isFinished ? 1 : 0,
+              isFinished: isFinished,
+              hideFromContinueListening: false,
+              updatedAtMs: DateTime.now().toUtc().millisecondsSinceEpoch,
+            ),
+          );
+        })
+        .toList(growable: false);
+    if (!_podcastUpdates.isClosed) _podcastUpdates.add(null);
+  }
 
   /// Optional error thrown on [syncAll].
   Exception? syncError;

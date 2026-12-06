@@ -1711,6 +1711,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No recent listening sessions yet.'**
   String get statsNoSessions;
+
+  /// Section header for podcast preferences in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcasts'**
+  String get settingsPodcastsSection;
+
+  /// Label for global podcast auto-download latest episodes selector.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-download latest episodes'**
+  String get settingsPodcastAutoDownload;
+
+  /// Disabled option for podcast auto-download.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsPodcastAutoDownloadOff;
+
+  /// Option to auto-download the latest N unplayed episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest {count}'**
+  String settingsPodcastAutoDownloadCount(int count);
+
+  /// Switch title for deleting downloaded podcast episodes after finishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-delete played episodes'**
+  String get settingsPodcastAutoDeletePlayed;
+
+  /// Switch subtitle for auto-deleting played podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove downloaded episode files once marked played'**
+  String get settingsPodcastAutoDeletePlayedSubtitle;
+
+  /// Episode count label on a podcast show header.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} episodes'**
+  String podcastEpisodesCount(int count);
+
+  /// Filter chip showing all podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get podcastFilterAll;
+
+  /// Filter chip showing unplayed podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Unplayed'**
+  String get podcastFilterUnplayed;
+
+  /// Filter chip showing in-progress podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get podcastFilterInProgress;
+
+  /// Filter chip showing downloaded podcast episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get podcastFilterDownloaded;
+
+  /// Sort option showing newest podcast episodes first.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get podcastSortNewest;
+
+  /// Sort option showing oldest podcast episodes first.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest'**
+  String get podcastSortOldest;
+
+  /// Empty state when no podcast episodes match the selected filter.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes match this filter.'**
+  String get podcastNoEpisodes;
+
+  /// Title for per-show podcast settings bottom sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Podcast settings'**
+  String get podcastSettingsTitle;
+
+  /// Option to inherit global podcast preference.
+  ///
+  /// In en, this message translates to:
+  /// **'Use global setting'**
+  String get podcastSettingsUseGlobal;
+
+  /// Menu action to mark a podcast episode as played.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as played'**
+  String get podcastMarkPlayed;
+
+  /// Menu action to mark a podcast episode as unplayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as unplayed'**
+  String get podcastMarkUnplayed;
+
+  /// Browse label for podcast shows in Library.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows'**
+  String get podcastShowsTab;
 }
 
 class _AppLocalizationsDelegate

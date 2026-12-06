@@ -22,6 +22,7 @@ class HomeScreen extends StatefulWidget {
     required this.loadImageHeaders,
     required this.logger,
     required this.bookDetailRouteBuilder,
+    this.podcastDetailRouteBuilder,
     this.statsRoute,
     this.enableNetworkImages = true,
     this.autoSync = true,
@@ -42,6 +43,9 @@ class HomeScreen extends StatefulWidget {
 
   /// Builds the route path for opening a book detail page.
   final String Function(String itemId) bookDetailRouteBuilder;
+
+  /// Builds the route path for opening a podcast detail page.
+  final String Function(String itemId)? podcastDetailRouteBuilder;
 
   /// Optional route path for opening the listening stats dashboard.
   final String? statsRoute;
@@ -139,9 +143,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 : _HomeContent(
                     viewModel: vm,
                     enableNetworkImages: widget.enableNetworkImages,
-                    onOpenBook: (id) => unawaited(
-                      context.push(widget.bookDetailRouteBuilder(id)),
-                    ),
+                    onOpenBook: (id) {
+                      final isPod = vm.recentlyAddedBooks.any(
+                        (b) => b.id == id && b.isPodcast,
+                      );
+                      final builder = isPod
+                          ? (widget.podcastDetailRouteBuilder ??
+                                widget.bookDetailRouteBuilder)
+                          : widget.bookDetailRouteBuilder;
+                      unawaited(context.push(builder(id)));
+                    },
                   ),
           ),
         );

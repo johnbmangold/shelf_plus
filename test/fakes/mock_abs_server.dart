@@ -310,7 +310,8 @@ class MockAbsServer {
     }
 
     if (request.method == 'GET' &&
-        normalizedEndpoint == '/api/libraries/lib-scifi/items') {
+        normalizedEndpoint.startsWith('/api/libraries/') &&
+        normalizedEndpoint.endsWith('/items')) {
       final authHeader = _headerIgnoreCase(request.headers, 'authorization');
       if (authHeader != 'Bearer $currentAccessToken') {
         return _jsonResponse(401, <String, Object?>{'error': 'Expired token'});
