@@ -294,6 +294,7 @@ jobs:
           releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
           tracks: internal
           status: ${{ inputs.release_status || 'completed' }}
+          changesNotSentForReview: true
 
       - name: Clean up signing files
         if: always()
