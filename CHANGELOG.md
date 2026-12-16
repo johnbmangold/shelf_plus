@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.2.0](https://github.com/johnbmangold/shelf_plus/compare/v2.1.0...v2.2.0) (2026-12-16)
+
+
+### Features
+
+* add support for recent media browsing and auto-sync in media catalog ([997f00e](https://github.com/johnbmangold/shelf_plus/commit/997f00e6c7620ba97a6d81fcfee9ed6eba263ee4))
+
+
+### Bug Fixes
+
+* improve offline syncing and preserve playback state during broadcast ([2fd155d](https://github.com/johnbmangold/shelf_plus/commit/2fd155d07c279533fe6aeb4e98a8833e8c39a1f9))
+
 ## [2.1.0](https://github.com/johnbmangold/shelf_plus/compare/v2.0.0...v2.1.0) (2026-12-06)
 
 
