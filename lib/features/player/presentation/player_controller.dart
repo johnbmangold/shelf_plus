@@ -1716,7 +1716,16 @@ class PlayerController extends ChangeNotifier {
         }
         return;
       }
-      final books = await repo.watchBooks(session.serverId).first;
+      var books = await repo.watchBooks(session.serverId).first;
+      if (books.isEmpty && !session.isLocal) {
+        try {
+          await repo.syncAll(session);
+        } on Object {
+          // Offline or transient network errors fall through to empty check.
+        }
+        if (_disposed) return;
+        books = await repo.watchBooks(session.serverId).first;
+      }
       if (books.isEmpty) {
         await _engine.reportMediaError('No matching audiobooks found.');
         return;
@@ -1740,10 +1749,25 @@ class PlayerController extends ChangeNotifier {
       return;
     }
 
-    final matches = await repo.searchBooks(
+    var matches = await repo.searchBooks(
       serverId: session.serverId,
       query: trimmed,
     );
+    if (matches.isEmpty && !session.isLocal) {
+      final libs = await repo.watchLibraries(session.serverId).first;
+      if (libs.isEmpty) {
+        try {
+          await repo.syncAll(session);
+        } on Object {
+          // Offline or transient network errors fall through to empty check.
+        }
+        if (_disposed) return;
+        matches = await repo.searchBooks(
+          serverId: session.serverId,
+          query: trimmed,
+        );
+      }
+    }
     if (matches.isEmpty) {
       await _engine.reportMediaError('No matching audiobooks found.');
       return;

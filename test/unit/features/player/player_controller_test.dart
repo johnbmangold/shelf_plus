@@ -17,6 +17,7 @@ import 'package:shelf_plus/features/downloads/presentation/download_controller.d
 import 'package:shelf_plus/features/integrations/domain/home_widget_bridge.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/player/presentation/player_controller.dart';
@@ -658,6 +659,65 @@ void main() {
       await engine.play();
       await Future<void>.delayed(const Duration(milliseconds: 20));
       check(controller.positionSec).isLessThan(130);
+    });
+
+    test('reports media errors to engine for missing books, empty search, and '
+        'signed-out playback', () async {
+      final logger = AppLogger(level: Level.FINE, forwardToDeveloperLog: false);
+      final apiClient = AbsApiClient.create(
+        loadBaseUrl: credentialsStore.loadActiveBaseUrl,
+        loadTokens: credentialsStore.loadActiveTokens,
+        saveTokens: credentialsStore.saveActiveTokens,
+        loadCustomHeaders: credentialsStore.loadActiveCustomHeaders,
+        onSessionExpired: () async {},
+        logger: logger,
+      );
+      final libraryRepo = LibraryRepositoryImpl(
+        apiClient: apiClient,
+        database: db,
+        logger: logger,
+      );
+      final customEngine = FakeAudioPlayerEngine();
+      addTearDown(customEngine.dispose);
+      final browsePlayer = PlayerController(
+        apiClient: apiClient,
+        database: db,
+        authController: authController,
+        credentialsStore: credentialsStore,
+        engine: customEngine,
+        socketService: socketService,
+        coverThemeExtractor: FakeCoverThemeExtractor(),
+        logger: logger,
+        libraryRepository: libraryRepo,
+        shakeDetector: FakeShakeDetector(),
+        now: () => clock,
+      );
+      addTearDown(browsePlayer.dispose);
+
+      await browsePlayer.playBookById('does-not-exist');
+      check(customEngine.lastMediaErrorMessage)
+          .equals('Audiobook could not be loaded.');
+
+      customEngine.lastMediaErrorMessage = null;
+      await browsePlayer.playFromSearchQuery('no-such-book');
+      check(customEngine.lastMediaErrorMessage)
+          .equals('No matching audiobooks found.');
+
+      await authController.signOut();
+      customEngine
+        ..lastMediaErrorMessage = null
+        ..lastMediaErrorCode = null;
+      await browsePlayer.playBookById(AbsLibraryFixtures.bookOne.id);
+      check(customEngine.lastMediaErrorCode)
+          .equals(MediaErrorCodes.authenticationExpired);
+      check(customEngine.lastMediaErrorMessage).isNotNull();
+
+      customEngine
+        ..lastMediaErrorMessage = null
+        ..lastMediaErrorCode = null;
+      await browsePlayer.playFromSearchQuery('');
+      check(customEngine.lastMediaErrorCode)
+          .equals(MediaErrorCodes.authenticationExpired);
     });
   });
 }

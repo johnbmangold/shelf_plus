@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:checks/checks.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -7,12 +9,31 @@ import 'package:shelf_plus/core/logging/app_logger.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/core/network/auth_tokens.dart';
 import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
+import 'package:shelf_plus/features/auth/domain/server_session.dart';
 import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/integrations/data/drift_media_browse_catalog.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/library/data/library_repository_impl.dart';
 
 import '../../../fakes/in_memory_secure_storage_service.dart';
+
+class _SyncTrackingLibraryRepository extends LibraryRepositoryImpl {
+  new({
+    required super.apiClient,
+    required super.database,
+    required super.logger,
+    required this.onSyncAll,
+  });
+
+  final Future<void> Function(ServerSession session) onSyncAll;
+  int syncAllCalls = 0;
+
+  @override
+  Future<void> syncAll(ServerSession session) {
+    syncAllCalls++;
+    return onSyncAll(session);
+  }
+}
 
 void main() {
   group('MediaBrowseIds', () {
@@ -313,7 +334,8 @@ void main() {
           .deepEquals(<String>['book:b-two']);
     });
 
-    test('recent root falls back to downloads then all cached books', () async {
+    test('deduplicates cache-miss sync, skips when local data exists, and '
+        'swallows offline sync errors', () async {
       await db.saveActiveServer(
         ServerProfilesCompanion.insert(
           id: 'srv-1',
@@ -326,48 +348,99 @@ void main() {
           lastConnectedAt: DateTime.utc(2026, 6),
         ),
       );
-      await db.replaceLibraries('srv-1', <LibrariesCompanion>[
-        LibrariesCompanion.insert(
-          serverId: 'srv-1',
-          id: 'lib-1',
-          name: 'Audiobooks',
-          mediaType: 'book',
-          lastSyncedAtMs: 1000,
-        ),
-      ]);
-      await db.upsertLibraryItems('srv-1', <LibraryItemsCompanion>[
-        LibraryItemsCompanion.insert(
-          serverId: 'srv-1',
-          id: 'b-two',
-          libraryId: 'lib-1',
-          title: 'Beta Book',
-        ),
-        LibraryItemsCompanion.insert(
-          serverId: 'srv-1',
-          id: 'b-one',
-          libraryId: 'lib-1',
-          title: 'Alpha Book',
-        ),
-      ]);
+      final syncStarted = Completer<void>();
+      final syncGate = Completer<void>();
+      var shouldThrow = false;
+      final logger = AppLogger(level: Level.FINE, forwardToDeveloperLog: false);
+      final apiClient = AbsApiClient.create(
+        loadBaseUrl: credentialsStore.loadActiveBaseUrl,
+        loadTokens: credentialsStore.loadActiveTokens,
+        saveTokens: credentialsStore.saveActiveTokens,
+        loadCustomHeaders: credentialsStore.loadActiveCustomHeaders,
+        onSessionExpired: () async {},
+        logger: logger,
+      );
+      final trackingRepo = _SyncTrackingLibraryRepository(
+        apiClient: apiClient,
+        database: db,
+        logger: logger,
+        onSyncAll: (session) async {
+          if (shouldThrow) {
+            throw Exception('offline');
+          }
+          if (!syncStarted.isCompleted) {
+            syncStarted.complete();
+          }
+          await syncGate.future;
+          await db.replaceLibraries(session.serverId, <LibrariesCompanion>[
+            LibrariesCompanion.insert(
+              serverId: session.serverId,
+              id: 'lib-1',
+              name: 'Audiobooks',
+              mediaType: 'book',
+              lastSyncedAtMs: 1000,
+            ),
+          ]);
+          await db.upsertLibraryItems(session.serverId, <LibraryItemsCompanion>[
+            LibraryItemsCompanion.insert(
+              serverId: session.serverId,
+              id: 'b-synced',
+              libraryId: 'lib-1',
+              title: 'Synced Book',
+            ),
+          ]);
+        },
+      );
+      const session = ServerSession(
+        serverId: 'srv-1',
+        baseUrl: 'https://abs.example',
+        displayName: 'Home ABS',
+        username: 'reader',
+        userId: 'u1',
+        supportsRefreshTokens: true,
+      );
+      authController.setAuthenticated(session);
+      final syncCatalog = DriftMediaBrowseCatalog(
+        database: db,
+        libraryRepository: trackingRepo,
+        authController: authController,
+        credentialsStore: credentialsStore,
+      );
 
-      // No progress and no downloads -> falls back to all books sorted.
-      final allFallback = await catalog.getChildren(MediaBrowseIds.recent);
-      check(allFallback.map((e) => e.id).toList())
-          .deepEquals(<String>['book:b-one', 'book:b-two']);
+      // Two concurrent cache-miss queries share one in-flight syncAll call.
+      final libsFuture = syncCatalog.getChildren(MediaBrowseIds.libraries);
+      final recentFuture = syncCatalog.getChildren(MediaBrowseIds.recent);
+      await syncStarted.future;
+      await Future<void>.delayed(Duration.zero);
+      syncGate.complete();
+      final libs = await libsFuture;
+      final recent = await recentFuture;
+      check(trackingRepo.syncAllCalls).equals(1);
+      check(libs.map((e) => e.id).toList())
+          .deepEquals(<String>['library:lib-1']);
+      check(recent.map((e) => e.id).toList())
+          .deepEquals(<String>['book:b-synced']);
 
-      // Completed download takes precedence over full library fallback.
-      await db.upsertDownloadTask(
-        DownloadTasksCompanion.insert(
-          serverId: 'srv-1',
-          libraryItemId: 'b-two',
-          status: 'completed',
-          createdAtMs: 1000,
-          updatedAtMs: 2000,
+      // Subsequent recent query uses local cache without syncing again.
+      final cachedRecent = await syncCatalog.getChildren(MediaBrowseIds.recent);
+      check(cachedRecent.map((e) => e.id).toList())
+          .deepEquals(<String>['book:b-synced']);
+      check(trackingRepo.syncAllCalls).equals(1);
+
+      // Offline sync error on another empty server is swallowed gracefully.
+      shouldThrow = true;
+      authController.setAuthenticated(
+        const ServerSession(
+          serverId: 'srv-offline',
+          baseUrl: 'https://offline.example',
+          displayName: 'Offline ABS',
+          username: 'reader',
+          userId: 'u1',
+          supportsRefreshTokens: true,
         ),
       );
-      final dlFallback = await catalog.getChildren(MediaBrowseIds.recent);
-      check(dlFallback.map((e) => e.id).toList())
-          .deepEquals(<String>['book:b-two']);
+      check(await syncCatalog.getChildren(MediaBrowseIds.libraries)).isEmpty;
+      check(trackingRepo.syncAllCalls).equals(2);
     });
   });
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shelf_plus/core/database/app_database.dart';
 import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/features/auth/data/auth_repository_impl.dart';
@@ -23,7 +25,8 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
   final AuthController _authController;
   final AuthCredentialsStore _credentialsStore;
 
-  Future<void>? _syncInFlight;
+  final Map<String, Future<void>> _syncInFlightByServer =
+      <String, Future<void>>{};
 
   static const int _recentLimit = 10;
 
@@ -64,15 +67,49 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
     if (session == null || session.isLocal || session.serverId != serverId) {
       return;
     }
+    final existing = _syncInFlightByServer[serverId];
+    if (existing != null) {
+      try {
+        await existing;
+      } on Object {
+        // Offline or transient network errors should not crash media browsing.
+      }
+      return;
+    }
     final libs = await _libraryRepository.watchLibraries(serverId).first;
     if (libs.isNotEmpty) return;
+    final inFlight = _libraryRepository.syncAll(session).whenComplete(() {
+      unawaited(_syncInFlightByServer.remove(serverId));
+    });
+    _syncInFlightByServer[serverId] = inFlight;
     try {
-      await (_syncInFlight ??= _libraryRepository
-          .syncAll(session)
-          .whenComplete(() => _syncInFlight = null));
+      await inFlight;
     } on Object {
       // Offline or transient network errors should not crash media browsing.
     }
+  }
+
+  Future<List<MediaBrowseEntry>> _loadRecentLocal(
+    String serverId,
+    String baseUrl,
+  ) async {
+    final inProgress = await _loadInProgress(serverId, baseUrl);
+    if (inProgress.isNotEmpty) {
+      return inProgress.take(_recentLimit).toList(growable: false);
+    }
+    final downloads = await _loadDownloads(serverId, baseUrl);
+    if (downloads.isNotEmpty) {
+      return downloads.take(_recentLimit).toList(growable: false);
+    }
+    final allBooks = await _libraryRepository.watchBooks(serverId).first;
+    if (allBooks.isEmpty) return const <MediaBrowseEntry>[];
+    final sorted = List<BookSummary>.from(allBooks)
+      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    final headers = await _credentialsStore.loadActiveRequestHeaders();
+    return sorted
+        .take(_recentLimit)
+        .map((book) => _bookToEntry(book, baseUrl, headers))
+        .toList(growable: false);
   }
 
   Future<List<MediaBrowseEntry>> _loadInProgress(
@@ -133,26 +170,12 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
     }
 
     if (parentMediaId == MediaBrowseIds.recent) {
-      await _ensureSyncedIfEmpty(server.serverId);
-      final inProgress = await _loadInProgress(server.serverId, server.baseUrl);
-      if (inProgress.isNotEmpty) {
-        return inProgress.take(_recentLimit).toList(growable: false);
+      var entries = await _loadRecentLocal(server.serverId, server.baseUrl);
+      if (entries.isEmpty) {
+        await _ensureSyncedIfEmpty(server.serverId);
+        entries = await _loadRecentLocal(server.serverId, server.baseUrl);
       }
-      final downloads = await _loadDownloads(server.serverId, server.baseUrl);
-      if (downloads.isNotEmpty) {
-        return downloads.take(_recentLimit).toList(growable: false);
-      }
-      final allBooks = await _libraryRepository
-          .watchBooks(server.serverId)
-          .first;
-      final sorted = List<BookSummary>.from(
-        allBooks,
-      )..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
-      final headers = await _credentialsStore.loadActiveRequestHeaders();
-      return sorted
-          .take(_recentLimit)
-          .map((book) => _bookToEntry(book, server.baseUrl, headers))
-          .toList(growable: false);
+      return entries;
     }
 
     if (parentMediaId == MediaBrowseIds.continueListening) {

@@ -385,6 +385,10 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   ]) async {
     final catalog = _browseCatalog;
     if (catalog == null) return const <MediaItem>[];
+    final authenticated = await _ensureAuthenticatedForMedia(
+      'Sign in to Shelf Plus on your phone to search audiobooks.',
+    );
+    if (!authenticated) return const <MediaItem>[];
     final entries = await catalog.search(query);
     return entries.map(_toMediaItem).toList(growable: false);
   }
@@ -439,6 +443,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _broadcastCurrentState({int? queueIndex}) {
+    final current = playbackState.value;
     final isPlaying = _backend.playing;
     playbackState.add(
       PlaybackState(
@@ -473,6 +478,9 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
           queueIndex: queueIndex,
         ),
         speed: _backend.speed,
+        repeatMode: current.repeatMode,
+        shuffleMode: current.shuffleMode,
+        captioningEnabled: current.captioningEnabled,
         queueIndex: queueIndex ?? _lastQueueIndex,
       ),
     );

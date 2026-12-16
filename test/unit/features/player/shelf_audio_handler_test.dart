@@ -469,6 +469,13 @@ void main() {
             .equals(MediaErrorCodes.authenticationExpired);
         check(catalogHandler.playbackState.value.errorMessage).isNotNull();
 
+        final searchResults = await catalogHandler.search('Hail');
+        check(searchResults).isEmpty;
+        check(catalogHandler.playbackState.value.processingState)
+            .equals(AudioProcessingState.error);
+        check(catalogHandler.playbackState.value.errorCode)
+            .equals(MediaErrorCodes.authenticationExpired);
+
         await catalogHandler.playFromMediaId('book:item-1');
         await catalogHandler.playFromSearch('Hail');
         await catalogHandler.play();
@@ -517,5 +524,28 @@ void main() {
       check(handler.playbackState.value.errorMessage)
           .equals('Failed to load stream.');
     });
+
+    test(
+      'preserves repeatMode, shuffleMode, and captioningEnabled on broadcast',
+      () async {
+        handler.playbackState.add(
+          handler.playbackState.value.copyWith(
+            repeatMode: AudioServiceRepeatMode.one,
+            shuffleMode: AudioServiceShuffleMode.all,
+            captioningEnabled: true,
+          ),
+        );
+        backend
+          ..processingState = ProcessingState.ready
+          ..emitEvent(currentIndex: 0);
+        await Future<void>.delayed(Duration.zero);
+
+        check(handler.playbackState.value.repeatMode)
+            .equals(AudioServiceRepeatMode.one);
+        check(handler.playbackState.value.shuffleMode)
+            .equals(AudioServiceShuffleMode.all);
+        check(handler.playbackState.value.captioningEnabled).isTrue;
+      },
+    );
   });
 }
