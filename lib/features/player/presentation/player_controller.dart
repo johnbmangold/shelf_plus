@@ -373,7 +373,7 @@ class PlayerController extends ChangeNotifier {
     try {
       await _engine.initialize();
     } on Object catch (err) {
-      _logger.fine('Audio engine warm-up skipped: $err', scope: 'player');
+      _logger.warning('Audio engine warm-up failed: $err', scope: 'player');
     }
   }
 
@@ -402,6 +402,12 @@ class PlayerController extends ChangeNotifier {
     final session = _authController.session;
     if (session == null) {
       _errorMessage = 'Sign in to a server to start playback.';
+      unawaited(
+        _engine.reportMediaError(
+          'Sign in to Shelf Plus on your phone to start playback.',
+          errorCode: MediaErrorCodes.authenticationExpired,
+        ),
+      );
       notifyListeners();
       return;
     }
@@ -565,6 +571,7 @@ class PlayerController extends ChangeNotifier {
 
       if (session.isLocal) {
         _errorMessage = 'Local audio files are missing for this book.';
+        unawaited(_engine.reportMediaError(_errorMessage!));
         return;
       }
 
@@ -698,6 +705,7 @@ class PlayerController extends ChangeNotifier {
         _errorMessage = err is AbsApiException && err.message != null
             ? err.message
             : 'Could not start audio playback.';
+        unawaited(_engine.reportMediaError(_errorMessage!));
       }
     } finally {
       if (generation == _playGeneration) {
@@ -1668,9 +1676,20 @@ class PlayerController extends ChangeNotifier {
   Future<void> playBookById(String itemId) async {
     final session = _authController.session;
     final repo = _libraryRepository;
-    if (session == null || repo == null || itemId.isEmpty) return;
+    if (session == null) {
+      await _engine.reportMediaError(
+        'Sign in to Shelf Plus on your phone to start playback.',
+        errorCode: MediaErrorCodes.authenticationExpired,
+      );
+      return;
+    }
+    if (repo == null || itemId.isEmpty) return;
     final detail = await repo.watchBookDetail(session.serverId, itemId).first;
-    if (detail == null || _disposed) return;
+    if (detail == null) {
+      await _engine.reportMediaError('Audiobook could not be loaded.');
+      return;
+    }
+    if (_disposed) return;
     await playBook(detail.book, chapters: detail.chapters);
   }
 
@@ -1681,7 +1700,14 @@ class PlayerController extends ChangeNotifier {
   Future<void> playFromSearchQuery(String query) async {
     final session = _authController.session;
     final repo = _libraryRepository;
-    if (session == null || repo == null) return;
+    if (session == null) {
+      await _engine.reportMediaError(
+        'Sign in to Shelf Plus on your phone to start playback.',
+        errorCode: MediaErrorCodes.authenticationExpired,
+      );
+      return;
+    }
+    if (repo == null) return;
     final trimmed = query.trim();
     if (trimmed.isEmpty) {
       if (_activeBook != null) {
@@ -1691,7 +1717,11 @@ class PlayerController extends ChangeNotifier {
         return;
       }
       final books = await repo.watchBooks(session.serverId).first;
-      if (books.isEmpty || _disposed) return;
+      if (books.isEmpty) {
+        await _engine.reportMediaError('No matching audiobooks found.');
+        return;
+      }
+      if (_disposed) return;
       final inProgress =
           books
               .where(
@@ -1714,7 +1744,11 @@ class PlayerController extends ChangeNotifier {
       serverId: session.serverId,
       query: trimmed,
     );
-    if (matches.isEmpty || _disposed) return;
+    if (matches.isEmpty) {
+      await _engine.reportMediaError('No matching audiobooks found.');
+      return;
+    }
+    if (_disposed) return;
     await playBookById(matches.first.id);
   }
 

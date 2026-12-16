@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
+import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
@@ -206,8 +207,50 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     mediaItem.add(item);
   }
 
+  /// Broadcasts an OS media session error (e.g. Android Auto sign-in required
+  /// or playback load failure).
+  void reportError(String message, {int errorCode = MediaErrorCodes.appError}) {
+    playbackState.add(
+      playbackState.value.copyWith(
+        processingState: AudioProcessingState.error,
+        playing: false,
+        errorCode: errorCode,
+        errorMessage: message,
+      ),
+    );
+  }
+
+  Future<bool> _ensureAuthenticatedForMedia(String message) async {
+    final catalog = _browseCatalog;
+    if (catalog == null) return true;
+    if (await catalog.hasActiveServer()) {
+      if (playbackState.value.processingState == AudioProcessingState.error &&
+          playbackState.value.errorCode ==
+              MediaErrorCodes.authenticationExpired) {
+        _broadcastCurrentState();
+      }
+      return true;
+    }
+    reportError(message, errorCode: MediaErrorCodes.authenticationExpired);
+    return false;
+  }
+
   @override
-  Future<void> play() => _backend.play();
+  Future<void> play() async {
+    if (_browseCatalog != null &&
+        _backend.processingState == ProcessingState.idle &&
+        mediaItem.value == null) {
+      final authenticated = await _ensureAuthenticatedForMedia(
+        'Sign in to Shelf Plus on your phone to play audiobooks.',
+      );
+      if (!authenticated) return;
+      if (!_playSearchController.isClosed) {
+        _playSearchController.add('');
+      }
+      return;
+    }
+    await _backend.play();
+  }
 
   @override
   Future<void> pause() => _backend.pause();
@@ -319,6 +362,10 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   ]) async {
     final catalog = _browseCatalog;
     if (catalog == null) return const <MediaItem>[];
+    final authenticated = await _ensureAuthenticatedForMedia(
+      'Sign in to Shelf Plus on your phone to browse audiobooks.',
+    );
+    if (!authenticated) return const <MediaItem>[];
     final entries = await catalog.getChildren(parentMediaId);
     return entries.map(_toMediaItem).toList(growable: false);
   }
@@ -347,6 +394,10 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     String mediaId, [
     Map<String, dynamic>? extras,
   ]) async {
+    final authenticated = await _ensureAuthenticatedForMedia(
+      'Sign in to Shelf Plus on your phone to play audiobooks.',
+    );
+    if (!authenticated) return;
     final itemId = MediaBrowseIds.parseBookId(mediaId) ?? mediaId;
     if (itemId.isNotEmpty && !_playMediaIdController.isClosed) {
       _playMediaIdController.add(itemId);
@@ -358,6 +409,10 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     String query, [
     Map<String, dynamic>? extras,
   ]) async {
+    final authenticated = await _ensureAuthenticatedForMedia(
+      'Sign in to Shelf Plus on your phone to play audiobooks.',
+    );
+    if (!authenticated) return;
     if (!_playSearchController.isClosed) {
       _playSearchController.add(query.trim());
     }
@@ -386,7 +441,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
   void _broadcastCurrentState({int? queueIndex}) {
     final isPlaying = _backend.playing;
     playbackState.add(
-      playbackState.value.copyWith(
+      PlaybackState(
         controls: <MediaControl>[
           MediaControl.skipToPrevious,
           MediaControl.rewind,

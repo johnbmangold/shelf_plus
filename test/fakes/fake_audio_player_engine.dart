@@ -75,6 +75,12 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
   /// Most recent headset skip action configured via [setHeadsetSkipAction].
   HeadsetSkipAction? lastHeadsetSkipAction;
 
+  /// Most recent media error message reported via [reportMediaError].
+  String? lastMediaErrorMessage;
+
+  /// Most recent media error code reported via [reportMediaError].
+  int? lastMediaErrorCode;
+
   @override
   AudioEngineCapabilities get capabilities => AudioEngineCapabilities(
     supportsSkipSilence: supportsSkipSilence,
@@ -103,6 +109,12 @@ class FakeAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> initialize() async {}
+
+  @override
+  Future<void> reportMediaError(String message, {int? errorCode}) async {
+    lastMediaErrorMessage = message;
+    lastMediaErrorCode = errorCode;
+  }
 
   @override
   Future<void> loadBook({

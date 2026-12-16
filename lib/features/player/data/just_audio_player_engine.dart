@@ -229,6 +229,11 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         androidNotificationChannelName: 'Audiobook Playback',
         androidNotificationIcon: 'drawable/ic_notification',
         androidNotificationOngoing: true,
+        androidBrowsableRootExtras: const <String, dynamic>{
+          'android.media.browse.CONTENT_STYLE_SUPPORTED': true,
+          'android.media.browse.CONTENT_STYLE_BROWSABLE_HINT': 1,
+          'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT': 1,
+        },
         fastForwardInterval: _fastForwardInterval,
         rewindInterval: _rewindInterval,
       ),
@@ -378,6 +383,14 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
 
   @override
   Future<void> initialize() => _ensureInitialized();
+
+  @override
+  Future<void> reportMediaError(String message, {int? errorCode}) async {
+    _handler?.reportError(
+      message,
+      errorCode: errorCode ?? MediaErrorCodes.appError,
+    );
+  }
 
   @override
   Future<void> loadBook({

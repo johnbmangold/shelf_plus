@@ -195,6 +195,16 @@ class AudioEngineState {
   }
 }
 
+/// Standard Android/platform media session error codes surfaced to car and
+/// system media controllers (matching `PlaybackStateCompat.ERROR_CODE_*`).
+abstract final class MediaErrorCodes {
+  /// Generic application error (`ERROR_CODE_APP_ERROR`).
+  static const int appError = 1;
+
+  /// User must sign in on the phone (`ERROR_CODE_AUTHENTICATION_EXPIRED`).
+  static const int authenticationExpired = 3;
+}
+
 /// Platform-agnostic interface for background audiobook playback engines.
 abstract class AudioPlayerEngine {
   /// Capabilities exposed by this engine on the active platform.
@@ -222,6 +232,10 @@ abstract class AudioPlayerEngine {
   /// Eagerly initializes platform audio handlers (e.g., `AudioService`) so
   /// cold-start Android Auto and voice controls can browse before playback.
   Future<void> initialize() async {}
+
+  /// Broadcasts a playback or authentication error to OS media surfaces
+  /// (such as Android Auto).
+  Future<void> reportMediaError(String message, {int? errorCode}) async {}
 
   /// Loads [tracks] and seeks cleanly to [initialTrackIndex]/[initialTrackPosition].
   Future<void> loadBook({

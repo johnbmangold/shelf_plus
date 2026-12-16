@@ -6,10 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:shelf_plus/features/integrations/domain/media_browse_catalog.dart';
 import 'package:shelf_plus/features/player/data/shelf_audio_handler.dart';
+import 'package:shelf_plus/features/player/domain/audio_player_engine.dart';
 import 'package:shelf_plus/features/player/domain/book_timeline_mapper.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 
 class _FakeMediaBrowseCatalog implements MediaBrowseCatalog {
+  bool activeServer = true;
+
+  @override
+  Future<bool> hasActiveServer() async => activeServer;
+
   final Map<String, List<MediaBrowseEntry>> childrenByParent =
       <String, List<MediaBrowseEntry>>{
         MediaBrowseIds.root: const <MediaBrowseEntry>[
@@ -435,5 +441,81 @@ void main() {
         check(backend.lastSeek).equals(const Duration(seconds: 150));
       },
     );
+
+    test(
+      'reports auth-expired error when unauthenticated and clears on sign-in',
+      () async {
+        final catalog = _FakeMediaBrowseCatalog()..activeServer = false;
+        final catalogHandler = ShelfAudioHandler(
+          backend: backend,
+          browseCatalog: catalog,
+        );
+        addTearDown(catalogHandler.dispose);
+
+        final playedIds = <String>[];
+        final queries = <String>[];
+        final subId = catalogHandler.onPlayMediaIdRequest.listen(playedIds.add);
+        final subSearch = catalogHandler.onPlaySearchRequest.listen(
+          queries.add,
+        );
+        addTearDown(subId.cancel);
+        addTearDown(subSearch.cancel);
+
+        final root = await catalogHandler.getChildren(MediaBrowseIds.root);
+        check(root).isEmpty;
+        check(catalogHandler.playbackState.value.processingState)
+            .equals(AudioProcessingState.error);
+        check(catalogHandler.playbackState.value.errorCode)
+            .equals(MediaErrorCodes.authenticationExpired);
+        check(catalogHandler.playbackState.value.errorMessage).isNotNull();
+
+        await catalogHandler.playFromMediaId('book:item-1');
+        await catalogHandler.playFromSearch('Hail');
+        await catalogHandler.play();
+        await Future<void>.delayed(Duration.zero);
+        check(playedIds).isEmpty;
+        check(queries).isEmpty;
+        check(backend.playCalls).equals(0);
+
+        // Once signed in, browsing succeeds and clears the auth error.
+        catalog.activeServer = true;
+        final loaded = await catalogHandler.getChildren(MediaBrowseIds.root);
+        check(loaded.length).equals(1);
+        check(catalogHandler.playbackState.value.processingState)
+            .equals(AudioProcessingState.idle);
+        check(catalogHandler.playbackState.value.errorCode).isNull;
+      },
+    );
+
+    test(
+      'cold-start play delegates to empty search resume when nothing loaded',
+      () async {
+        final catalogHandler = ShelfAudioHandler(
+          backend: backend,
+          browseCatalog: _FakeMediaBrowseCatalog(),
+        );
+        addTearDown(catalogHandler.dispose);
+
+        final queries = <String>[];
+        final sub = catalogHandler.onPlaySearchRequest.listen(queries.add);
+        addTearDown(sub.cancel);
+
+        await catalogHandler.play();
+        await Future<void>.delayed(Duration.zero);
+
+        check(backend.playCalls).equals(0);
+        check(queries).deepEquals(<String>['']);
+      },
+    );
+
+    test('reportError broadcasts error code and message', () {
+      handler.reportError('Failed to load stream.');
+      check(handler.playbackState.value.processingState)
+          .equals(AudioProcessingState.error);
+      check(handler.playbackState.value.errorCode)
+          .equals(MediaErrorCodes.appError);
+      check(handler.playbackState.value.errorMessage)
+          .equals('Failed to load stream.');
+    });
   });
 }

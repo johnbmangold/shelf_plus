@@ -4,6 +4,9 @@ abstract final class MediaBrowseIds {
   /// Root browse node identifier (matches `AudioService.browsableRootId`).
   static const String root = 'root';
 
+  /// Recent media browse root identifier (matches `AudioService.recentRootId`).
+  static const String recent = 'recent';
+
   /// Browsable folder listing active in-progress audiobooks.
   static const String continueListening = 'continue_listening';
 
@@ -81,6 +84,9 @@ class MediaBrowseEntry {
 /// Shared catalog interface backing Android Auto, Apple CarPlay, and voice
 /// assistant media browsing and search.
 abstract interface class MediaBrowseCatalog {
+  /// Returns whether an active server session or profile is configured.
+  Future<bool> hasActiveServer();
+
   /// Returns child entries under [parentMediaId].
   Future<List<MediaBrowseEntry>> getChildren(String parentMediaId);
 

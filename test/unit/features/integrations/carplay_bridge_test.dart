@@ -10,6 +10,9 @@ import '../../../helpers/pump_app.dart';
 
 class _StubBrowseCatalog implements MediaBrowseCatalog {
   @override
+  Future<bool> hasActiveServer() async => true;
+
+  @override
   Future<List<MediaBrowseEntry>> getChildren(String parentMediaId) async {
     if (parentMediaId == MediaBrowseIds.continueListening) {
       return const <MediaBrowseEntry>[

@@ -23,6 +23,10 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
   final AuthController _authController;
   final AuthCredentialsStore _credentialsStore;
 
+  Future<void>? _syncInFlight;
+
+  static const int _recentLimit = 10;
+
   static const List<MediaBrowseEntry> _rootCategories = <MediaBrowseEntry>[
     MediaBrowseEntry(
       id: MediaBrowseIds.continueListening,
@@ -52,6 +56,74 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
   }
 
   @override
+  Future<bool> hasActiveServer() async =>
+      (await _resolveActiveServer()) != null;
+
+  Future<void> _ensureSyncedIfEmpty(String serverId) async {
+    final session = _authController.session;
+    if (session == null || session.isLocal || session.serverId != serverId) {
+      return;
+    }
+    final libs = await _libraryRepository.watchLibraries(serverId).first;
+    if (libs.isNotEmpty) return;
+    try {
+      await (_syncInFlight ??= _libraryRepository
+          .syncAll(session)
+          .whenComplete(() => _syncInFlight = null));
+    } on Object {
+      // Offline or transient network errors should not crash media browsing.
+    }
+  }
+
+  Future<List<MediaBrowseEntry>> _loadInProgress(
+    String serverId,
+    String baseUrl,
+  ) async {
+    final books = await _libraryRepository.watchBooks(serverId).first;
+    final inProgress =
+        books
+            .where(
+              (b) =>
+                  b.progress != null &&
+                  b.progress!.isInProgress &&
+                  !b.progress!.hideFromContinueListening,
+            )
+            .toList()
+          ..sort(
+            (a, b) =>
+                b.progress!.updatedAtMs.compareTo(a.progress!.updatedAtMs),
+          );
+    final headers = await _credentialsStore.loadActiveRequestHeaders();
+    return inProgress
+        .map((book) => _bookToEntry(book, baseUrl, headers))
+        .toList(growable: false);
+  }
+
+  Future<List<MediaBrowseEntry>> _loadDownloads(
+    String serverId,
+    String baseUrl,
+  ) async {
+    final rows = await _database.watchDownloadedBooks(serverId).first;
+    final completed = rows.where(
+      (row) => parseDownloadStatus(row.task.status) == DownloadStatus.completed,
+    );
+    final headers = await _credentialsStore.loadActiveRequestHeaders();
+    return completed
+        .map(
+          (row) => _rawBookToEntry(
+            itemId: row.item.id,
+            title: row.item.title,
+            authors: row.item.authors,
+            durationSec: row.item.durationSec,
+            hasCover: row.item.hasCover,
+            baseUrl: baseUrl,
+            headers: headers,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  @override
   Future<List<MediaBrowseEntry>> getChildren(String parentMediaId) async {
     final server = await _resolveActiveServer();
     if (server == null) return const <MediaBrowseEntry>[];
@@ -60,53 +132,48 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
       return _rootCategories;
     }
 
-    if (parentMediaId == MediaBrowseIds.continueListening) {
-      final books = await _libraryRepository.watchBooks(server.serverId).first;
-      final inProgress =
-          books
-              .where(
-                (b) =>
-                    b.progress != null &&
-                    b.progress!.isInProgress &&
-                    !b.progress!.hideFromContinueListening,
-              )
-              .toList()
-            ..sort(
-              (a, b) =>
-                  b.progress!.updatedAtMs.compareTo(a.progress!.updatedAtMs),
-            );
+    if (parentMediaId == MediaBrowseIds.recent) {
+      await _ensureSyncedIfEmpty(server.serverId);
+      final inProgress = await _loadInProgress(server.serverId, server.baseUrl);
+      if (inProgress.isNotEmpty) {
+        return inProgress.take(_recentLimit).toList(growable: false);
+      }
+      final downloads = await _loadDownloads(server.serverId, server.baseUrl);
+      if (downloads.isNotEmpty) {
+        return downloads.take(_recentLimit).toList(growable: false);
+      }
+      final allBooks = await _libraryRepository
+          .watchBooks(server.serverId)
+          .first;
+      final sorted = List<BookSummary>.from(
+        allBooks,
+      )..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
       final headers = await _credentialsStore.loadActiveRequestHeaders();
-      return inProgress
+      return sorted
+          .take(_recentLimit)
           .map((book) => _bookToEntry(book, server.baseUrl, headers))
           .toList(growable: false);
     }
 
+    if (parentMediaId == MediaBrowseIds.continueListening) {
+      var entries = await _loadInProgress(server.serverId, server.baseUrl);
+      if (entries.isEmpty) {
+        await _ensureSyncedIfEmpty(server.serverId);
+        entries = await _loadInProgress(server.serverId, server.baseUrl);
+      }
+      return entries;
+    }
+
     if (parentMediaId == MediaBrowseIds.downloads) {
-      final rows = await _database.watchDownloadedBooks(server.serverId).first;
-      final completed = rows.where(
-        (row) =>
-            parseDownloadStatus(row.task.status) == DownloadStatus.completed,
-      );
-      final headers = await _credentialsStore.loadActiveRequestHeaders();
-      return completed
-          .map(
-            (row) => _rawBookToEntry(
-              itemId: row.item.id,
-              title: row.item.title,
-              authors: row.item.authors,
-              durationSec: row.item.durationSec,
-              hasCover: row.item.hasCover,
-              baseUrl: server.baseUrl,
-              headers: headers,
-            ),
-          )
-          .toList(growable: false);
+      return await _loadDownloads(server.serverId, server.baseUrl);
     }
 
     if (parentMediaId == MediaBrowseIds.libraries) {
-      final libs = await _libraryRepository
-          .watchLibraries(server.serverId)
-          .first;
+      var libs = await _libraryRepository.watchLibraries(server.serverId).first;
+      if (libs.isEmpty) {
+        await _ensureSyncedIfEmpty(server.serverId);
+        libs = await _libraryRepository.watchLibraries(server.serverId).first;
+      }
       return libs
           .map(
             (lib) => MediaBrowseEntry(
@@ -120,9 +187,15 @@ class DriftMediaBrowseCatalog implements MediaBrowseCatalog {
 
     final libraryId = MediaBrowseIds.parseLibraryId(parentMediaId);
     if (libraryId != null) {
-      final books = await _libraryRepository
+      var books = await _libraryRepository
           .watchBooks(server.serverId, libraryId: libraryId)
           .first;
+      if (books.isEmpty) {
+        await _ensureSyncedIfEmpty(server.serverId);
+        books = await _libraryRepository
+            .watchBooks(server.serverId, libraryId: libraryId)
+            .first;
+      }
       final sorted = List<BookSummary>.from(
         books,
       )..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));

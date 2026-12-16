@@ -181,7 +181,9 @@ void main() {
     }
 
     test('returns empty results when no active server is configured', () async {
+      check(await catalog.hasActiveServer()).isFalse;
       check(await catalog.getChildren(MediaBrowseIds.root)).isEmpty;
+      check(await catalog.getChildren(MediaBrowseIds.recent)).isEmpty;
       check(await catalog.getItem('book:b-zebra')).isNull;
       check(await catalog.search('Zebra')).isEmpty;
     });
@@ -245,7 +247,127 @@ void main() {
         final emptySearch = await catalog.search('   ');
         check(emptySearch.map((e) => e.id).toList())
             .deepEquals(<String>['book:b-zebra', 'book:b-alpha']);
+
+        // Active server check and recent root return in-progress books.
+        check(await catalog.hasActiveServer()).isTrue;
+        final recent = await catalog.getChildren(MediaBrowseIds.recent);
+        check(recent.map((e) => e.id).toList())
+            .deepEquals(<String>['book:b-zebra', 'book:b-alpha']);
       },
     );
+
+    test('recent root falls back to downloads then all cached books', () async {
+      await db.saveActiveServer(
+        ServerProfilesCompanion.insert(
+          id: 'srv-1',
+          baseUrl: 'https://abs.example',
+          displayName: 'Home ABS',
+          username: 'reader',
+          userId: 'u1',
+          supportsRefreshTokens: const Value<bool>(true),
+          isActive: const Value<bool>(true),
+          lastConnectedAt: DateTime.utc(2026, 6),
+        ),
+      );
+      await db.replaceLibraries('srv-1', <LibrariesCompanion>[
+        LibrariesCompanion.insert(
+          serverId: 'srv-1',
+          id: 'lib-1',
+          name: 'Audiobooks',
+          mediaType: 'book',
+          lastSyncedAtMs: 1000,
+        ),
+      ]);
+      await db.upsertLibraryItems('srv-1', <LibraryItemsCompanion>[
+        LibraryItemsCompanion.insert(
+          serverId: 'srv-1',
+          id: 'b-two',
+          libraryId: 'lib-1',
+          title: 'Beta Book',
+        ),
+        LibraryItemsCompanion.insert(
+          serverId: 'srv-1',
+          id: 'b-one',
+          libraryId: 'lib-1',
+          title: 'Alpha Book',
+        ),
+      ]);
+
+      // No progress and no downloads -> falls back to all books sorted.
+      final allFallback = await catalog.getChildren(MediaBrowseIds.recent);
+      check(allFallback.map((e) => e.id).toList())
+          .deepEquals(<String>['book:b-one', 'book:b-two']);
+
+      // Completed download takes precedence over full library fallback.
+      await db.upsertDownloadTask(
+        DownloadTasksCompanion.insert(
+          serverId: 'srv-1',
+          libraryItemId: 'b-two',
+          status: 'completed',
+          createdAtMs: 1000,
+          updatedAtMs: 2000,
+        ),
+      );
+      final dlFallback = await catalog.getChildren(MediaBrowseIds.recent);
+      check(dlFallback.map((e) => e.id).toList())
+          .deepEquals(<String>['book:b-two']);
+    });
+
+    test('recent root falls back to downloads then all cached books', () async {
+      await db.saveActiveServer(
+        ServerProfilesCompanion.insert(
+          id: 'srv-1',
+          baseUrl: 'https://abs.example',
+          displayName: 'Home ABS',
+          username: 'reader',
+          userId: 'u1',
+          supportsRefreshTokens: const Value<bool>(true),
+          isActive: const Value<bool>(true),
+          lastConnectedAt: DateTime.utc(2026, 6),
+        ),
+      );
+      await db.replaceLibraries('srv-1', <LibrariesCompanion>[
+        LibrariesCompanion.insert(
+          serverId: 'srv-1',
+          id: 'lib-1',
+          name: 'Audiobooks',
+          mediaType: 'book',
+          lastSyncedAtMs: 1000,
+        ),
+      ]);
+      await db.upsertLibraryItems('srv-1', <LibraryItemsCompanion>[
+        LibraryItemsCompanion.insert(
+          serverId: 'srv-1',
+          id: 'b-two',
+          libraryId: 'lib-1',
+          title: 'Beta Book',
+        ),
+        LibraryItemsCompanion.insert(
+          serverId: 'srv-1',
+          id: 'b-one',
+          libraryId: 'lib-1',
+          title: 'Alpha Book',
+        ),
+      ]);
+
+      // No progress and no downloads -> falls back to all books sorted.
+      final allFallback = await catalog.getChildren(MediaBrowseIds.recent);
+      check(allFallback.map((e) => e.id).toList())
+          .deepEquals(<String>['book:b-one', 'book:b-two']);
+
+      // Completed download takes precedence over full library fallback.
+      await db.upsertDownloadTask(
+        DownloadTasksCompanion.insert(
+          serverId: 'srv-1',
+          libraryItemId: 'b-two',
+          status: 'completed',
+          createdAtMs: 1000,
+          updatedAtMs: 2000,
+        ),
+      );
+      final dlFallback = await catalog.getChildren(MediaBrowseIds.recent);
+      check(dlFallback.map((e) => e.id).toList())
+          .deepEquals(<String>['book:b-two']);
+    });
   });
 }
