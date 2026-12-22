@@ -1117,7 +1117,10 @@ class AbsApiClient {
     required String itemId,
     required String ino,
   }) {
-    return AbsUrlBuilder.resolve(baseUrl, '/api/items/$itemId/file/$ino');
+    return AbsUrlBuilder.resolve(
+      baseUrl,
+      '/api/items/$itemId/file/$ino/download',
+    );
   }
 
   /// Builds a subpath-safe cover image URL for [itemId].

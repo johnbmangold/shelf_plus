@@ -471,6 +471,10 @@ class _BookDetailView extends StatelessWidget {
                         ),
                       ],
                     ),
+                    _BookDownloadStatusBanner(
+                      bookId: book.id,
+                      downloadController: downloadController,
+                    ),
                     if (book.hasEbook && onOpenEbook != null) ...<Widget>[
                       const SizedBox(height: 10),
                       SizedBox(
@@ -856,6 +860,86 @@ class _BookDownloadButton extends StatelessWidget {
     if (confirmed ?? false) {
       await controller.cancelAndDeleteDownload(book.id);
     }
+  }
+}
+
+class _BookDownloadStatusBanner extends StatelessWidget {
+  const new({required this.bookId, required this.downloadController});
+
+  final String bookId;
+  final DownloadController? downloadController;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = downloadController;
+    if (controller == null) return const SizedBox.shrink();
+
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final tokens = context.shelfTokens;
+
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final task = controller.taskForBook(bookId);
+        if (task == null) return const SizedBox.shrink();
+        final status = parseDownloadStatus(task.status);
+        if (status == DownloadStatus.failed) {
+          final message = (task.errorMessage?.trim().isNotEmpty ?? false)
+              ? task.errorMessage!.trim()
+              : l10n.downloadsStatusFailed;
+          return Padding(
+            key: const Key('book_detail_download_error'),
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Icon(
+                  Icons.error_outline_rounded,
+                  size: 16,
+                  color: theme.colorScheme.error,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    message,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        if (status == DownloadStatus.paused &&
+            task.errorMessage == DownloadController.waitingForWifiMarker) {
+          return Padding(
+            key: const Key('book_detail_download_waiting_wifi'),
+            padding: const EdgeInsets.only(top: 10),
+            child: Row(
+              children: <Widget>[
+                Icon(
+                  Icons.wifi_off_rounded,
+                  size: 16,
+                  color: tokens.subtleMetaText,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    l10n.downloadsWaitingForWifi,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: tokens.subtleMetaText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        return const SizedBox.shrink();
+      },
+    );
   }
 }
 

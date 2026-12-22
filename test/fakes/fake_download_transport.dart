@@ -8,7 +8,7 @@ import 'package:shelf_plus/features/downloads/domain/download_transport.dart';
 /// fast widget and controller tests.
 class FakeDownloadTransport implements DownloadTransport {
   /// Creates a [FakeDownloadTransport].
-  new({this.trackSizeBytes = 1024, this.onBeforeFinish});
+  new({this.trackSizeBytes = 1024, this.onBeforeFinish, this.errorToThrow});
 
   /// Byte size generated for each downloaded track.
   final int trackSizeBytes;
@@ -16,6 +16,9 @@ class FakeDownloadTransport implements DownloadTransport {
   /// Optional external signal awaited mid-download so tests can pause or
   /// switch connectivity while a transfer is actively in flight.
   Future<void> Function(CancelToken cancelToken)? onBeforeFinish;
+
+  /// Optional error thrown instead of completing the download.
+  final Error? errorToThrow;
 
   /// Number of `downloadTrack` invocations.
   int callCount = 0;
@@ -26,10 +29,14 @@ class FakeDownloadTransport implements DownloadTransport {
     required String destinationPath,
     required int existingBytes,
     required CancelToken cancelToken,
+    int expectedBytes = 0,
     bool wifiOnly = false,
     DownloadProgressCallback? onProgress,
   }) async {
     callCount++;
+    if (errorToThrow != null) {
+      throw errorToThrow!;
+    }
     final file = File(destinationPath);
     file.parent.createSync(recursive: true);
     onProgress?.call(trackSizeBytes ~/ 2, trackSizeBytes);

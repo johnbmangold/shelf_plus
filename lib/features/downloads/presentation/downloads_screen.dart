@@ -424,6 +424,20 @@ class _DownloadBookCardState extends State<_DownloadBookCard> {
                               : tokens.subtleMetaText,
                         ),
                       ),
+                      if (status == DownloadStatus.failed &&
+                          task.errorMessage != null &&
+                          task.errorMessage!.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 2),
+                        Text(
+                          task.errorMessage!,
+                          key: Key('download_error_${item.id}'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ],
                   ),
                 ),

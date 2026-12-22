@@ -574,7 +574,7 @@ class DownloadController extends ChangeNotifier {
                 trackIndex: 0,
                 ino: ep.audioIno,
                 title: ep.title,
-                contentUrl: '/api/items/$itemId/file/${ep.audioIno}',
+                contentUrl: '/api/items/$itemId/file/${ep.audioIno}/download',
                 localPath: localPath,
                 startOffsetSec: const Value<double>(0),
                 durationSec: Value<double>(ep.durationSec),
@@ -628,7 +628,7 @@ class DownloadController extends ChangeNotifier {
                 trackIndex: i,
                 ino: file.ino,
                 title: file.title.isNotEmpty ? file.title : 'Track ${i + 1}',
-                contentUrl: '/api/items/$itemId/file/${file.ino}',
+                contentUrl: '/api/items/$itemId/file/${file.ino}/download',
                 localPath: localPath,
                 startOffsetSec: Value<double>(offset),
                 durationSec: Value<double>(file.durationSec),
@@ -689,6 +689,7 @@ class DownloadController extends ChangeNotifier {
           url: url,
           destinationPath: track.localPath,
           existingBytes: previousTrackBytes,
+          expectedBytes: track.expectedBytes,
           cancelToken: cancelToken,
           wifiOnly: _wifiOnly,
           onProgress: (received, trackTotal) {
@@ -816,7 +817,7 @@ class DownloadController extends ChangeNotifier {
         await _markFailed(
           serverId,
           itemId,
-          err.toString(),
+          _formatErrorMessage(err),
           episodeId: episodeId,
         );
       }
@@ -1025,6 +1026,18 @@ class DownloadController extends ChangeNotifier {
     if (hasQueued && !blockedByWifi) {
       unawaited(_processQueue());
     }
+  }
+
+  static String _formatErrorMessage(Object err) {
+    if (err is StateError) {
+      return err.message;
+    }
+    final raw = err.toString().trim();
+    const prefix = 'Bad state: ';
+    if (raw.startsWith(prefix)) {
+      return raw.substring(prefix.length).trim();
+    }
+    return raw.isEmpty ? 'Download failed' : raw;
   }
 
   static String _extensionForFilename(String filename) {

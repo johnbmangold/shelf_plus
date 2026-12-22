@@ -17,6 +17,7 @@ abstract interface class DownloadTransport {
     required String destinationPath,
     required int existingBytes,
     required CancelToken cancelToken,
+    int expectedBytes = 0,
     bool wifiOnly = false,
     DownloadProgressCallback? onProgress,
   });

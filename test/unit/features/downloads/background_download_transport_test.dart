@@ -3,17 +3,20 @@ import 'dart:io';
 import 'package:checks/checks.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shelf_plus/core/network/abs_api_client.dart';
 import 'package:shelf_plus/features/downloads/data/background_download_transport.dart';
 
 class _FakeBackgroundDownloaderClient implements BackgroundDownloaderClient {
   new({
     required this.outcome,
     this.progressUpdates = const <double>[0.25, 0.75, 1],
+    this.reportedExpectedFileSize = 2048,
   });
 
   final BackgroundDownloadOutcome outcome;
   final List<double> progressUpdates;
   final int expectedFileSize = 2048;
+  final int reportedExpectedFileSize;
 
   String? lastUrl;
   String? lastDirectory;
@@ -38,7 +41,7 @@ class _FakeBackgroundDownloaderClient implements BackgroundDownloaderClient {
     lastRequiresWiFi = requiresWiFi;
 
     for (final progress in progressUpdates) {
-      onProgress?.call(progress, expectedFileSize);
+      onProgress?.call(progress, reportedExpectedFileSize);
     }
 
     if (outcome.status == BackgroundDownloadStatus.complete) {
@@ -150,6 +153,50 @@ void main() {
           cancelToken: CancelToken(),
         ),
       ).throws<StateError>();
+    });
+
+    test(
+      'falls back to expectedBytes for progress when client reports -1',
+      () async {
+        final client = _FakeBackgroundDownloaderClient(
+          outcome: const BackgroundDownloadOutcome(
+            status: BackgroundDownloadStatus.complete,
+          ),
+          reportedExpectedFileSize: -1,
+        );
+        final transport = BackgroundDownloadTransport(
+          loadHeaders: () async => const <String, String>{},
+          client: client,
+        );
+
+        final progressEvents = <(int, int)>[];
+        final destPath = '${tempDir.path}${Platform.pathSeparator}track02.m4b';
+        await transport.downloadTrack(
+          url: 'https://abs.example.com/api/items/book-1/file/f-2/download',
+          destinationPath: destPath,
+          existingBytes: 0,
+          expectedBytes: 2048,
+          cancelToken: CancelToken(),
+          onProgress: (received, total) =>
+              progressEvents.add((received, total)),
+        );
+
+        check(progressEvents).contains((512, 2048));
+        check(progressEvents).contains((1536, 2048));
+        check(progressEvents.last).equals((2048, 2048));
+      },
+    );
+
+    test('buildAudioFileUrl targets Audiobookshelf /download endpoint', () {
+      check(
+        AbsApiClient.buildAudioFileUrl(
+          baseUrl: 'https://abs.example.com/audiobooks',
+          itemId: 'item-1',
+          ino: 'ino-42',
+        ),
+      ).equals(
+        'https://abs.example.com/audiobooks/api/items/item-1/file/ino-42/download',
+      );
     });
   });
 }

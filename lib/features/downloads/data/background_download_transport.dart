@@ -93,14 +93,7 @@ class FileDownloaderClient implements BackgroundDownloaderClient {
       retries: 3,
     );
 
-    var latestExpectedBytes = -1;
     var isDone = false;
-    final updateSub = _downloader.updates.listen((update) {
-      if (update.task.taskId != task.taskId) return;
-      if (update is bg.TaskProgressUpdate && update.expectedFileSize > 0) {
-        latestExpectedBytes = update.expectedFileSize;
-      }
-    });
 
     unawaited(
       cancelToken.whenCancel.then((_) async {
@@ -114,7 +107,7 @@ class FileDownloaderClient implements BackgroundDownloaderClient {
         task,
         onProgress: (progress) {
           if (progress >= 0 && progress <= 1) {
-            onProgress?.call(progress, latestExpectedBytes);
+            onProgress?.call(progress, -1);
           }
         },
       );
@@ -128,15 +121,27 @@ class FileDownloaderClient implements BackgroundDownloaderClient {
         ),
         _ => BackgroundDownloadOutcome(
           status: BackgroundDownloadStatus.failed,
-          errorMessage:
-              result.exception?.description ??
-              'Background download failed (${result.status.name})',
+          errorMessage: _describeFailure(result),
         ),
       };
     } finally {
       isDone = true;
-      await updateSub.cancel();
     }
+  }
+
+  static String _describeFailure(bg.TaskStatusUpdate result) {
+    final description = result.exception?.description.trim();
+    if (description != null && description.isNotEmpty) {
+      return description;
+    }
+    if (result.status == bg.TaskStatus.notFound) {
+      return 'Audio file not found on server (HTTP 404).';
+    }
+    final statusCode = result.responseStatusCode;
+    if (statusCode != null && statusCode > 0) {
+      return 'Download failed (HTTP $statusCode).';
+    }
+    return 'Background download failed (${result.status.name}).';
   }
 }
 
@@ -161,6 +166,7 @@ class BackgroundDownloadTransport implements DownloadTransport {
     required String destinationPath,
     required int existingBytes,
     required CancelToken cancelToken,
+    int expectedBytes = 0,
     bool wifiOnly = false,
     DownloadProgressCallback? onProgress,
   }) async {
@@ -188,12 +194,15 @@ class BackgroundDownloadTransport implements DownloadTransport {
       requiresWiFi: wifiOnly,
       onProgress: (progress, expectedFileSize) {
         if (onProgress == null) return;
-        if (expectedFileSize > 0) {
-          final received = (progress * expectedFileSize).round().clamp(
+        final resolvedExpected = expectedFileSize > 0
+            ? expectedFileSize
+            : expectedBytes;
+        if (resolvedExpected > 0) {
+          final received = (progress * resolvedExpected).round().clamp(
             0,
-            expectedFileSize,
+            resolvedExpected,
           );
-          onProgress(received, expectedFileSize);
+          onProgress(received, resolvedExpected);
         }
       },
     );
