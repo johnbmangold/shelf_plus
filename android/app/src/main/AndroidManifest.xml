@@ -49,9 +49,7 @@
                 <data android:scheme="shelfplus" android:host="oauth" />
             </intent-filter>
         </activity>
-        <meta-data
-            android:name="com.google.android.gms.car.application"
-            android:resource="@xml/automotive_app_desc" />
+        <!-- Android Auto temporarily disabled until Play Console review issues are resolved. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.shcworks.shelfplus.cast.ShelfCastOptionsProvider" />
