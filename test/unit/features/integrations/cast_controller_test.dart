@@ -70,6 +70,63 @@ class _FakeCastHostApi extends CastHostApi {
 }
 
 void main() {
+  group('CastState & NoOpCastService', () {
+    test('CastState helpers and copyWith preserve and clear fields', () {
+      const initial = CastState();
+      check(initial.isConnected).isFalse;
+      check(initial.isConnecting).isFalse;
+
+      final connecting = initial.copyWith(
+        status: CastStatus.connecting,
+        deviceName: 'Kitchen Speaker',
+        positionSec: 42,
+        isPlaying: true,
+        errorMessage: 'transient',
+      );
+      check(connecting.isConnecting).isTrue;
+      check(connecting.isConnected).isFalse;
+      check(connecting.deviceName).equals('Kitchen Speaker');
+      check(connecting.positionSec).equals(42);
+      check(connecting.isPlaying).isTrue;
+      check(connecting.errorMessage).equals('transient');
+
+      final cleared = connecting.copyWith(
+        status: CastStatus.disconnected,
+        clearDeviceName: true,
+        clearError: true,
+      );
+      check(cleared.deviceName).isNull;
+      check(cleared.errorMessage).isNull;
+      check(cleared.positionSec).equals(42);
+    });
+
+    test('NoOpCastService completes all methods without throwing', () async {
+      const service = NoOpCastService();
+      check(service.currentState.status).equals(CastStatus.disconnected);
+      check(await service.stateStream.isEmpty).isTrue;
+
+      await service.showDevicePicker();
+      await service.loadMedia(
+        const CastMediaDescriptor(
+          itemId: 'item-1',
+          title: 'Book',
+          author: 'Author',
+          streamUrl: 'http://127.0.0.1/stream.mp3',
+          contentType: 'audio/mpeg',
+          positionSec: 0,
+          durationSec: 100,
+          playbackRate: 1,
+        ),
+      );
+      await service.play();
+      await service.pause();
+      await service.seek(10);
+      await service.setSpeed(1.25);
+      await service.disconnect();
+      await service.dispose();
+    });
+  });
+
   group('PigeonCastService', () {
     test(
       'forwards host calls, emits session snapshots, and handles errors',

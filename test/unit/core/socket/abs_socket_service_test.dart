@@ -79,6 +79,83 @@ void main() {
       check((removed! as LibraryItemRemovedEvent).itemId).equals('item-9');
     });
 
+    test('parses playlist and collection events and ignores malformed', () {
+      const playlistJson = <String, Object?>{
+        'id': 'pl-1',
+        'libraryId': 'lib-1',
+        'name': 'Favorites',
+        'items': <Object?>[],
+      };
+      check(AbsSocketEventParser.parse('playlist_added', playlistJson))
+          .isA<PlaylistUpdatedEvent>();
+      check(AbsSocketEventParser.parse('playlist_updated', playlistJson))
+          .isA<PlaylistUpdatedEvent>();
+      final plRemoved = AbsSocketEventParser.parse(
+        'playlist_removed',
+        const <String, Object?>{'id': 'pl-1'},
+      );
+      check(plRemoved).isA<PlaylistRemovedEvent>();
+      check((plRemoved! as PlaylistRemovedEvent).playlistId).equals('pl-1');
+
+      const collectionJson = <String, Object?>{
+        'id': 'col-1',
+        'libraryId': 'lib-1',
+        'name': 'Sci-Fi',
+        'books': <Object?>[],
+      };
+      check(AbsSocketEventParser.parse('collection_added', collectionJson))
+          .isA<CollectionUpdatedEvent>();
+      check(AbsSocketEventParser.parse('collection_updated', collectionJson))
+          .isA<CollectionUpdatedEvent>();
+      final colRemoved = AbsSocketEventParser.parse(
+        'collection_removed',
+        const <String, Object?>{'id': 'col-1'},
+      );
+      check(colRemoved).isA<CollectionRemovedEvent>();
+      check((colRemoved! as CollectionRemovedEvent).collectionId)
+          .equals('col-1');
+
+      // Malformed / unsupported payloads return null.
+      check(AbsSocketEventParser.parse('unknown_event', playlistJson)).isNull;
+      check(AbsSocketEventParser.parse('library_item_added', 'not-a-map'))
+          .isNull;
+      check(
+        AbsSocketEventParser.parse(
+          'library_item_removed',
+          const <String, Object?>{'id': ''},
+        ),
+      ).isNull;
+      check(
+        AbsSocketEventParser.parse(
+          'playlist_removed',
+          const <String, Object?>{},
+        ),
+      ).isNull;
+      check(
+        AbsSocketEventParser.parse(
+          'collection_removed',
+          const <String, Object?>{},
+        ),
+      ).isNull;
+      check(
+        AbsSocketEventParser.parse(
+          'user_item_progress_updated',
+          const <String, Object?>{'data': 'bad'},
+        ),
+      ).isNull;
+      check(
+        AbsSocketEventParser.parse(
+          'user_item_progress_updated',
+          const <String, Object?>{
+            'data': <String, Object?>{
+              'libraryItemId': 'pod-1',
+              'episodeId': 'ep-1',
+            },
+          },
+        ),
+      ).isNull;
+    });
+
     test(
       'SocketIoAbsService tracks self session IDs and disconnects cleanly',
       () async {
@@ -88,6 +165,11 @@ void main() {
               ..unregisterSelfSessionId('s-1');
 
         check(service.isConnected).isFalse;
+        check(service.connectionState)
+            .equals(SocketConnectionState.disconnected);
+        check(service.events).isA<Stream<AbsSocketEvent>>();
+        check(service.connectionStateChanges)
+            .isA<Stream<SocketConnectionState>>();
         await service.disconnect();
         service.dispose();
       },

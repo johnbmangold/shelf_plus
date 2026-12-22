@@ -1,6 +1,7 @@
 import 'package:checks/checks.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shelf_plus/core/database/app_database.dart';
+import 'package:shelf_plus/features/player/domain/audio_dsp_settings.dart';
 import 'package:shelf_plus/features/player/domain/headset_skip_action.dart';
 import 'package:shelf_plus/features/player/domain/smart_rewind_policy.dart';
 import 'package:shelf_plus/features/settings/presentation/playback_preferences_controller.dart';
@@ -70,6 +71,60 @@ void main() {
         await controller.setRememberSpeedPerBook(false);
         check(await controller.resolveSpeedForBook('srv-1', 'book-1'))
             .equals(1.25);
+      },
+    );
+
+    test(
+      'persists auto-play, podcast policies, and audio DSP settings',
+      () async {
+        await controller.load();
+        check(controller.autoPlayNextInSeries).isFalse;
+        check(controller.podcastAutoDownloadCount).equals(0);
+        check(controller.podcastAutoDeletePlayed).isTrue;
+
+        // Invalid values are ignored.
+        await controller.setSkipBackwardSeconds(999);
+        await controller.setSkipForwardSeconds(999);
+        await controller.setPodcastAutoDownloadCount(999);
+        check(controller.skipBackwardSeconds).equals(15);
+        check(controller.skipForwardSeconds).equals(30);
+        check(controller.podcastAutoDownloadCount).equals(0);
+
+        await controller.setAutoPlayNextInSeries(true);
+        await controller.setPodcastAutoDownloadCount(3);
+        await controller.setPodcastAutoDeletePlayed(false);
+        await controller.setVolumeBoostDb(6);
+        await controller.setLoudnessNormalization(true);
+        await controller.setEqualizerEnabled(true);
+        await controller.setEqualizerPreset(EqualizerPreset.voiceBoost);
+        await controller.setEqualizerBandGain(2, 4.5);
+
+        final reloaded = PlaybackPreferencesController(database: db);
+        addTearDown(reloaded.dispose);
+        await reloaded.load();
+
+        check(reloaded.autoPlayNextInSeries).isTrue;
+        check(reloaded.podcastAutoDownloadCount).equals(3);
+        check(reloaded.podcastAutoDeletePlayed).isFalse;
+        check(reloaded.audioDspSettings.volumeBoostDb).equals(6);
+        check(reloaded.audioDspSettings.loudnessNormalization).isTrue;
+        check(reloaded.audioDspSettings.equalizerEnabled).isTrue;
+        check(reloaded.audioDspSettings.equalizerPreset)
+            .equals(EqualizerPreset.custom);
+        check(reloaded.audioDspSettings.bandGainsDb[2]).equals(4.5);
+
+        await reloaded.resetAudioDspSettings();
+        check(reloaded.audioDspSettings).equals(const AudioDspSettings());
+
+        // Malformed persisted DSP JSON falls back to defaults.
+        await db.setPreference(
+          'playback_audio_dsp_settings',
+          'not-valid-json{{{',
+        );
+        final fallback = PlaybackPreferencesController(database: db);
+        addTearDown(fallback.dispose);
+        await fallback.load();
+        check(fallback.audioDspSettings).equals(const AudioDspSettings());
       },
     );
   });

@@ -146,5 +146,116 @@ void main() {
         check(await utf8.decodeStream(headRes)).equals('');
       },
     );
+
+    test(
+      'returns null when LAN IP is unavailable and 404 for missing routes',
+      () async {
+        final noLanProxy = LanMediaProxyServer(
+          bindAddress: InternetAddress.loopbackIPv4,
+          lanAddressResolver: () async => null,
+        );
+        addTearDown(noLanProxy.stop);
+
+        check(await noLanProxy.start()).isFalse;
+        check(await noLanProxy.registerLocalFile('/tmp/a.mp3')).isNull;
+        check(
+          await noLanProxy.registerRemoteStream(
+            Uri.parse('http://127.0.0.1/a.mp3'),
+          ),
+        ).isNull;
+
+        final file = File('${tempDir.path}/ephemeral.mp3')
+          ..writeAsStringSync('abc');
+        final fileUri = await proxy.registerLocalFile(file.path);
+        check(fileUri).isNotNull();
+
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+
+        // Unknown route with valid session token returns 404.
+        final token = fileUri!.pathSegments.first;
+        final unknownUri = fileUri.replace(path: '/$token/does_not_exist');
+        final unknownRes = await (await client.getUrl(unknownUri)).close();
+        check(unknownRes.statusCode).equals(HttpStatus.notFound);
+        await unknownRes.drain<void>();
+
+        // Deleted local file returns 404.
+        await file.delete();
+        final missingRes = await (await client.getUrl(fileUri)).close();
+        check(missingRes.statusCode).equals(HttpStatus.notFound);
+        await missingRes.drain<void>();
+      },
+    );
+
+    test(
+      'relays remote Range and HEAD requests and maps upstream errors to 502',
+      () async {
+        final upstream = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+        addTearDown(() => upstream.close(force: true));
+
+        String? capturedRange;
+        String? capturedMethod;
+        upstream.listen((req) async {
+          capturedMethod = req.method;
+          capturedRange = req.headers.value(HttpHeaders.rangeHeader);
+          req.response
+            ..statusCode = capturedRange != null
+                ? HttpStatus.partialContent
+                : HttpStatus.ok
+            ..headers.set(HttpHeaders.contentTypeHeader, 'audio/mpeg')
+            ..headers.set(HttpHeaders.acceptRangesHeader, 'bytes')
+            ..headers.set(HttpHeaders.contentLengthHeader, 5);
+          if (capturedRange != null) {
+            req.response.headers.set(
+              HttpHeaders.contentRangeHeader,
+              'bytes 0-4/10',
+            );
+          }
+          if (req.method != 'HEAD') {
+            req.response.write('12345');
+          }
+          await req.response.close();
+        });
+
+        final proxyUri = await proxy.registerRemoteStream(
+          Uri.parse('http://127.0.0.1:${upstream.port}/stream.mp3'),
+        );
+        check(proxyUri).isNotNull();
+
+        final client = HttpClient();
+        addTearDown(() => client.close(force: true));
+
+        // Remote Range request.
+        final rangeReq = await client.getUrl(proxyUri!);
+        rangeReq.headers.set(HttpHeaders.rangeHeader, 'bytes=0-4');
+        final rangeRes = await rangeReq.close();
+        check(rangeRes.statusCode).equals(HttpStatus.partialContent);
+        check(capturedRange).equals('bytes=0-4');
+        check(await utf8.decodeStream(rangeRes)).equals('12345');
+
+        // Remote HEAD request.
+        final headReq = await client.openUrl('HEAD', proxyUri);
+        final headRes = await headReq.close();
+        check(headRes.statusCode).equals(HttpStatus.ok);
+        check(capturedMethod).equals('HEAD');
+        await headRes.drain<void>();
+
+        // Upstream closed -> 502 Bad Gateway.
+        await upstream.close(force: true);
+        final errRes = await (await client.getUrl(proxyUri)).close();
+        check(errRes.statusCode).equals(HttpStatus.badGateway);
+        await errRes.drain<void>();
+      },
+    );
+
+    test('default LAN address resolver runs cleanly', () async {
+      final defaultProxy = LanMediaProxyServer(
+        bindAddress: InternetAddress.loopbackIPv4,
+      );
+      addTearDown(defaultProxy.stop);
+
+      final started = await defaultProxy.start();
+      check(started).isA<bool>();
+    });
   });
 }
