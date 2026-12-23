@@ -546,20 +546,40 @@ class AbsBookItemDto {
     return const <String>[];
   }
 
+  static final RegExp _seriesSequenceSuffix = RegExp(r'^(.+?)\s+#(\S+)$');
+
   static List<AbsSeriesRefDto> _parseSeries(Map<String, dynamic> metadata) {
     final raw = metadata['series'];
     if (raw is List) {
-      return raw
+      final parsed = raw
           .whereType<Map<String, dynamic>>()
           .map(AbsSeriesRefDto.fromJson)
           .where((s) => s.name.isNotEmpty)
           .toList(growable: false);
+      if (parsed.isNotEmpty) return parsed;
     }
     final seriesName = _nonEmpty(metadata['seriesName']);
     if (seriesName != null) {
-      return <AbsSeriesRefDto>[AbsSeriesRefDto(id: '', name: seriesName)];
+      return seriesName
+          .split(',')
+          .map((part) => part.trim())
+          .where((part) => part.isNotEmpty)
+          .map(_parseSeriesNameEntry)
+          .toList(growable: false);
     }
     return const <AbsSeriesRefDto>[];
+  }
+
+  static AbsSeriesRefDto _parseSeriesNameEntry(String entry) {
+    final match = _seriesSequenceSuffix.firstMatch(entry);
+    if (match != null) {
+      final name = match.group(1)!.trim();
+      final sequence = match.group(2)!.trim();
+      if (name.isNotEmpty) {
+        return AbsSeriesRefDto(id: '', name: name, sequence: sequence);
+      }
+    }
+    return AbsSeriesRefDto(id: '', name: entry);
   }
 
   static List<String> _parseStringList(Object? raw) {
