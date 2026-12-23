@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.3.0](https://github.com/johnbmangold/shelf_plus/compare/v2.2.0...v2.3.0) (2026-12-23)
+
+
+### Features
+
+* add download status banner to book details and improve download error handling ([3d7248a](https://github.com/johnbmangold/shelf_plus/commit/3d7248a2a716e04ed997e6b782dbd0de9eb8c855))
+* support parsing series names and sequences from seriesName metadata ([7004f03](https://github.com/johnbmangold/shelf_plus/commit/7004f032027bed15143b3d73c1674bf8961b7672))
+
+
+### Bug Fixes
+
+* audio file download, segment scheduling, and log redacting improvements ([d9ed999](https://github.com/johnbmangold/shelf_plus/commit/d9ed999675c95f8057db6e3e2ff6addf47c01965))
+* cast and carplay connection stability and lifecycle management ([84487bc](https://github.com/johnbmangold/shelf_plus/commit/84487bc1faa0e92506d5b02ccc7f39d42769d0f5))
+* improve widgets, audio handling, and database cleanup across platforms ([6892e61](https://github.com/johnbmangold/shelf_plus/commit/6892e6141b65b028d86cb29a94278335a3935113))
+
 ## [2.2.0](https://github.com/johnbmangold/shelf_plus/compare/v2.1.0...v2.2.0) (2026-12-16)
 
 
