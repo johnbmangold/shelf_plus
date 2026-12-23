@@ -88,4 +88,13 @@ class PigeonCarPlayBridge implements CarPlayFlutterApi {
     );
     await _playerController.setSpeed(next);
   }
+
+  /// Unregisters the Pigeon FlutterApi callback handler.
+  void dispose() {
+    try {
+      CarPlayFlutterApi.setUp(null);
+    } on Object {
+      // Ignore teardown errors when no binding is active in unit tests.
+    }
+  }
 }

@@ -225,17 +225,7 @@ class EbookReaderViewModel extends ChangeNotifier {
       return;
     }
 
-    await _database.upsertEbookProgress(
-      EbookProgressEntriesCompanion.insert(
-        serverId: _session.serverId,
-        libraryItemId: _itemId,
-        ebookLocation: Value<String>(location),
-        progress: Value<double>(progress),
-        updatedAtMs: Value<int>(nowMs),
-        syncState: const Value<String>('synced'),
-      ),
-    );
-
+    var synced = _session.isLocal;
     if (!_session.isLocal) {
       try {
         await _apiClient.patchEbookProgress(
@@ -244,6 +234,7 @@ class EbookReaderViewModel extends ChangeNotifier {
           ebookLocation: location,
           ebookProgress: progress,
         );
+        synced = true;
       } on Object catch (err) {
         _logger.fine(
           'Best-effort e-book progress sync failed for $_itemId: $err',
@@ -251,6 +242,17 @@ class EbookReaderViewModel extends ChangeNotifier {
         );
       }
     }
+
+    await _database.upsertEbookProgress(
+      EbookProgressEntriesCompanion.insert(
+        serverId: _session.serverId,
+        libraryItemId: _itemId,
+        ebookLocation: Value<String>(location),
+        progress: Value<double>(progress),
+        updatedAtMs: Value<int>(nowMs),
+        syncState: Value<String>(synced ? 'synced' : 'pendingPush'),
+      ),
+    );
   }
 
   Future<void> _loadSettings() async {

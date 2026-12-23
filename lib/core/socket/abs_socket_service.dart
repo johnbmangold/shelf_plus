@@ -100,7 +100,7 @@ abstract final class AbsSocketEventParser {
         final data = payload['data'];
         if (data is! Map<String, dynamic>) return null;
         final progress = AbsMediaProgressDto.fromJson(data);
-        if (progress.libraryItemId.isEmpty || progress.episodeId != null) {
+        if (progress.libraryItemId.isEmpty) {
           return null;
         }
         return UserProgressUpdatedEvent(progress);
@@ -143,6 +143,7 @@ class SocketIoAbsService implements AbsSocketService {
   sio.Socket? _socket;
   String? _activeUrl;
   String? _activeToken;
+  int _connectGeneration = 0;
   SocketConnectionState _connectionState = SocketConnectionState.disconnected;
 
   @override
@@ -180,7 +181,11 @@ class SocketIoAbsService implements AbsSocketService {
       return;
     }
 
+    final connectGen = ++_connectGeneration;
     await disconnect();
+    if (connectGen != _connectGeneration || _controller.isClosed) {
+      return;
+    }
     _activeUrl = normalized;
     _activeToken = accessToken;
     _setConnectionState(SocketConnectionState.connecting);
@@ -278,13 +283,22 @@ class SocketIoAbsService implements AbsSocketService {
   }
 
   void _emitIfParsed(String eventName, Object? data) {
-    final parsed = AbsSocketEventParser.parse(
-      eventName,
-      data,
-      selfSessionIds: _selfSessionIds,
-    );
-    if (parsed != null && !_controller.isClosed) {
-      _controller.add(parsed);
+    try {
+      final parsed = AbsSocketEventParser.parse(
+        eventName,
+        data,
+        selfSessionIds: _selfSessionIds,
+      );
+      if (parsed != null && !_controller.isClosed) {
+        _controller.add(parsed);
+      }
+    } on Object catch (err, stackTrace) {
+      _logger.warning(
+        'Ignoring malformed Socket.IO event $eventName',
+        scope: 'socket',
+        error: err,
+        stackTrace: stackTrace,
+      );
     }
   }
 

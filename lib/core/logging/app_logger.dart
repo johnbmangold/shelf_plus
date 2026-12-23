@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:developer' as developer;
 
@@ -54,12 +55,13 @@ class AppLogger {
     this._forwardToDeveloperLog = true,
   }) : assert(maxEntries > 0, 'maxEntries must be positive.'),
        _root = Logger.detached(rootName)..level = level {
-    _root.onRecord.listen(_handleRecord);
+    _recordSub = _root.onRecord.listen(_handleRecord);
   }
 
   final Logger _root;
   final bool _forwardToDeveloperLog;
   final ListQueue<LogEntry> _buffer = ListQueue<LogEntry>();
+  late final StreamSubscription<LogRecord> _recordSub;
 
   /// Maximum number of log entries retained in memory.
   final int maxEntries;
@@ -115,6 +117,11 @@ class AppLogger {
     return _buffer.map((entry) => entry.formatLine()).join('\n');
   }
 
+  /// Releases the internal log record stream subscription.
+  void dispose() {
+    unawaited(_recordSub.cancel());
+  }
+
   void _log(
     Level level,
     String scope,
@@ -123,13 +130,7 @@ class AppLogger {
     StackTrace? stackTrace,
   }) {
     final scopedName = '${_root.name}.$scope';
-    final record = LogRecord(
-      level,
-      LogRedactor.redact(message),
-      scopedName,
-      error == null ? null : LogRedactor.redact(error.toString()),
-      stackTrace,
-    );
+    final record = LogRecord(level, message, scopedName, error, stackTrace);
     if (record.level >= _root.level) {
       _handleRecord(record);
     }

@@ -175,11 +175,18 @@ class PodcastDetailViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       await _libraryRepository.syncBookDetail(_session, _itemId);
-      final currentShow = _show;
+      if (_disposed) return;
+      final freshDetail = await _libraryRepository
+          .watchBookDetail(_session.serverId, _itemId)
+          .first;
+      final freshEpisodes = await _libraryRepository
+          .watchPodcastEpisodes(_session.serverId, _itemId)
+          .first;
+      final currentShow = freshDetail?.book ?? _show;
       if (!_disposed && currentShow != null) {
         await _downloadController.applyPodcastPoliciesForShow(
           podcast: currentShow,
-          episodes: _episodes,
+          episodes: freshEpisodes,
           effectiveAutoDownloadCount: effectiveAutoDownloadCount,
           effectiveAutoDeletePlayed: effectiveAutoDeletePlayed,
         );

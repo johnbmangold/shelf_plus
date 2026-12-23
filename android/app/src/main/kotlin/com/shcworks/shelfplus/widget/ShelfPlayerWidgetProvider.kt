@@ -124,6 +124,7 @@ class ShelfPlayerWidgetProvider : AppWidgetProvider() {
 
     private fun formatRemaining(remainingSec: Long): String {
         if (remainingSec <= 0L) return ""
+        if (remainingSec < 60L) return "<1m left"
         val totalMin = remainingSec / 60L
         val hours = totalMin / 60L
         val mins = totalMin % 60L

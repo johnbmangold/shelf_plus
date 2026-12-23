@@ -78,7 +78,7 @@ class CastController extends ChangeNotifier {
     if (_disposed) return;
     final wasConnected = _state.isConnected;
     _state = next;
-    if (next.isConnected && next.positionSec > 0) {
+    if (next.isConnected && _castedItemId != null && next.positionSec >= 0) {
       _lastRemotePositionSec = next.positionSec;
     }
 

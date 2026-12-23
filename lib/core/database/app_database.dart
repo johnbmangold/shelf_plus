@@ -447,6 +447,36 @@ class AppDatabase extends _$AppDatabase {
                 tbl.libraryItemId.isIn(staleIds),
           ))
           .go();
+      await (delete(downloadTasks)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(downloadedTracks)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(pendingSyncMutations)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(listeningQueueEntries)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
+      await (delete(playbackHistoryEntries)..where(
+            (tbl) =>
+                tbl.serverId.equals(serverId) &
+                tbl.libraryItemId.isIn(staleIds),
+          ))
+          .go();
     });
   }
 

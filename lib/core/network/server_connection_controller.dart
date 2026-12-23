@@ -75,31 +75,39 @@ class ServerConnectionController extends ChangeNotifier {
   /// Display name of the active Audiobookshelf server, if signed in.
   String? get serverDisplayName => _serverDisplayName;
 
+  bool _isReconnecting = false;
+
   /// Manually retries connecting to the active Audiobookshelf server.
   Future<void> reconnect() async {
-    final networkStatus = await _connectivityService.checkStatus();
-    final session = _authController.session;
-    if (networkStatus == NetworkConnectionType.offline ||
-        session == null ||
-        session.isLocal) {
-      _recompute();
-      return;
-    }
+    if (_isReconnecting || _disposed) return;
+    _isReconnecting = true;
+    try {
+      final networkStatus = await _connectivityService.checkStatus();
+      final session = _authController.session;
+      if (networkStatus == NetworkConnectionType.offline ||
+          session == null ||
+          session.isLocal) {
+        _recompute();
+        return;
+      }
 
-    final tokens = await _credentialsStore.loadActiveTokens();
-    if (tokens == null || _disposed) {
-      _recompute();
-      return;
-    }
+      final tokens = await _credentialsStore.loadActiveTokens();
+      if (tokens == null || _disposed) {
+        _recompute();
+        return;
+      }
 
-    await _socketService.disconnect();
-    if (_disposed) return;
-    await _socketService.connect(
-      baseUrl: session.baseUrl,
-      accessToken: tokens.accessToken,
-      customHeaders: session.customHeaders,
-    );
-    _recompute();
+      await _socketService.disconnect();
+      if (_disposed) return;
+      await _socketService.connect(
+        baseUrl: session.baseUrl,
+        accessToken: tokens.accessToken,
+        customHeaders: session.customHeaders,
+      );
+      _recompute();
+    } finally {
+      _isReconnecting = false;
+    }
   }
 
   ServerConnectionStatus _computeStatus() {

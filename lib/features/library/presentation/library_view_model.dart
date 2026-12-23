@@ -239,10 +239,15 @@ class LibraryViewModel extends ChangeNotifier {
 
   /// Switches the active browse mode and clears any drill-down state.
   void setBrowseMode(LibraryBrowseMode mode) {
-    if (_browseMode == mode && _selectedGroupTitle == null) return;
+    if (_browseMode == mode &&
+        _selectedGroupTitle == null &&
+        _selectedGroupBookIds == null) {
+      return;
+    }
     _browseMode = mode;
     _selectedGroupTitle = null;
     _selectedGroupBooks = null;
+    _selectedGroupBookIds = null;
     notifyListeners();
   }
 

@@ -120,15 +120,19 @@ class BookTimelineMapper {
   ) {
     if (chapters.isEmpty) return -1;
     final pos = bookPositionSec < 0 ? 0.0 : bookPositionSec;
+    var lastStartedIndex = 0;
     for (var i = 0; i < chapters.length; i++) {
       final chapter = chapters[i];
+      if (pos >= chapter.startSec) {
+        lastStartedIndex = i;
+      }
       final isLast = i == chapters.length - 1;
       if ((pos >= chapter.startSec && pos < chapter.endSec) ||
           (isLast && pos >= chapter.startSec)) {
         return i;
       }
     }
-    return 0;
+    return lastStartedIndex;
   }
 
   /// Returns the active [ChapterInfo] at [bookPositionSec], or `null`.

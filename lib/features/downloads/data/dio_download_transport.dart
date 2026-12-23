@@ -34,19 +34,40 @@ class DioDownloadTransport implements DownloadTransport {
       if (resumeOffset > 0) 'range': 'bytes=$resumeOffset-',
     };
 
-    final response = await _dio.get<ResponseBody>(
-      url,
-      cancelToken: cancelToken,
-      options: Options(
-        responseType: ResponseType.stream,
-        headers: headers,
-        receiveTimeout: const Duration(minutes: 10),
-      ),
-    );
+    late final Response<ResponseBody> response;
+    var effectiveResumeOffset = resumeOffset;
+    try {
+      response = await _dio.get<ResponseBody>(
+        url,
+        cancelToken: cancelToken,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: headers,
+          receiveTimeout: const Duration(minutes: 10),
+        ),
+      );
+    } on DioException catch (err) {
+      if (err.response?.statusCode == 416 && resumeOffset > 0) {
+        if (partFile.existsSync()) {
+          partFile.deleteSync();
+        }
+        effectiveResumeOffset = 0;
+        response = await _dio.get<ResponseBody>(
+          url,
+          cancelToken: cancelToken,
+          options: Options(
+            responseType: ResponseType.stream,
+            receiveTimeout: const Duration(minutes: 10),
+          ),
+        );
+      } else {
+        rethrow;
+      }
+    }
 
     final status = response.statusCode ?? 200;
-    final isPartial = status == 206 && resumeOffset > 0;
-    final baseOffset = isPartial ? resumeOffset : 0;
+    final isPartial = status == 206 && effectiveResumeOffset > 0;
+    final baseOffset = isPartial ? effectiveResumeOffset : 0;
 
     final totalBytes = _resolveTotalBytes(
       headers: response.headers,

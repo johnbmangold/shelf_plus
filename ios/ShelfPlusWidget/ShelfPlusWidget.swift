@@ -116,6 +116,7 @@ struct ShelfPlusWidgetEntryView: View {
   }
 
   private func formatRemaining(_ seconds: Int) -> String {
+    if seconds < 60 { return "<1m left" }
     let totalMin = seconds / 60
     let hours = totalMin / 60
     let mins = totalMin % 60

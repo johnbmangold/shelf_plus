@@ -200,11 +200,18 @@ class _ActiveMiniPlayer extends StatelessWidget {
                     ),
                     IconButton(
                       key: const Key('mini_player_rewind_button'),
-                      tooltip: l10n.playerRewindSeconds(15),
+                      tooltip: l10n.playerRewindSeconds(
+                        controller.skipBackwardSeconds,
+                      ),
                       onPressed: () {
                         unawaited(controller.rewind());
                       },
-                      icon: const Icon(Icons.replay_10_rounded),
+                      icon: Icon(switch (controller.skipBackwardSeconds) {
+                        5 => Icons.replay_5_rounded,
+                        10 => Icons.replay_10_rounded,
+                        30 => Icons.replay_30_rounded,
+                        _ => Icons.replay_rounded,
+                      }),
                     ),
                     IconButton.filled(
                       key: const Key('mini_player_play_pause_button'),

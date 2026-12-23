@@ -857,9 +857,11 @@ Future<void> _showSpeedSheet(
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.of(sheetContext).pop();
-                        unawaited(
-                          _showAudioDspSheet(parentContext, controller),
-                        );
+                        if (parentContext.mounted) {
+                          unawaited(
+                            _showAudioDspSheet(parentContext, controller),
+                          );
+                        }
                       },
                     ),
                   ],

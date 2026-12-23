@@ -118,8 +118,9 @@ class _CoverPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initial = title.trim().isNotEmpty
-        ? title.trim().substring(0, 1).toUpperCase()
+    final trimmed = title.trim();
+    final initial = trimmed.isNotEmpty
+        ? trimmed.characters.first.toUpperCase()
         : '?';
 
     return ExcludeSemantics(

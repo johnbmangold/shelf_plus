@@ -56,6 +56,14 @@ struct ShelfAppShortcuts: AppShortcutsProvider {
       systemImageName: "play.circle"
     )
     AppShortcut(
+      intent: PlayAudiobookIntent(),
+      phrases: [
+        "Play an audiobook in \(.applicationName)",
+      ],
+      shortTitle: "Play Audiobook",
+      systemImageName: "books.vertical"
+    )
+    AppShortcut(
       intent: PauseAudiobookIntent(),
       phrases: [
         "Pause my audiobook in \(.applicationName)",

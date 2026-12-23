@@ -46,24 +46,27 @@
 
         <ImageButton
             android:id="@+id/widget_rewind"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="6dp"
             android:background="@android:color/transparent"
             android:contentDescription="Rewind"
             android:src="@drawable/ic_widget_rewind" />
 
         <ImageButton
             android:id="@+id/widget_play_pause"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="4dp"
             android:background="@android:color/transparent"
             android:contentDescription="Play or Pause"
             android:src="@drawable/ic_widget_play" />
 
         <ImageButton
             android:id="@+id/widget_forward"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="6dp"
             android:background="@android:color/transparent"
             android:contentDescription="Fast forward"
             android:src="@drawable/ic_widget_forward" />

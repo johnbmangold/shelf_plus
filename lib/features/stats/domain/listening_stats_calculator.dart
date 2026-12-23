@@ -49,7 +49,7 @@ abstract final class ListeningStatsCalculator {
       }
     }
 
-    final todayNorm = DateTime(today.year, today.month, today.day);
+    final todayNorm = DateTime.utc(today.year, today.month, today.day);
     final yesterdayNorm = todayNorm.subtract(const Duration(days: 1));
     final activeSet = unique.toSet();
 
@@ -76,7 +76,7 @@ abstract final class ListeningStatsCalculator {
     DateTime today, {
     required int dayCount,
   }) {
-    final todayNorm = DateTime(today.year, today.month, today.day);
+    final todayNorm = DateTime.utc(today.year, today.month, today.day);
     return List<DailyListeningPoint>.unmodifiable(<DailyListeningPoint>[
       for (var offset = dayCount - 1; offset >= 0; offset--)
         () {
@@ -84,7 +84,7 @@ abstract final class ListeningStatsCalculator {
           final key = formatDateKey(date);
           return DailyListeningPoint(
             dateKey: key,
-            date: date,
+            date: DateTime(date.year, date.month, date.day),
             seconds: days[key] ?? 0,
           );
         }(),
@@ -181,6 +181,6 @@ abstract final class ListeningStatsCalculator {
     final m = int.tryParse(parts[1]);
     final d = int.tryParse(parts[2]);
     if (y == null || m == null || d == null) return null;
-    return DateTime(y, m, d);
+    return DateTime.utc(y, m, d);
   }
 }

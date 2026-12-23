@@ -143,17 +143,20 @@ void main() {
           const <String, Object?>{'data': 'bad'},
         ),
       ).isNull;
-      check(
-        AbsSocketEventParser.parse(
-          'user_item_progress_updated',
-          const <String, Object?>{
-            'data': <String, Object?>{
-              'libraryItemId': 'pod-1',
-              'episodeId': 'ep-1',
-            },
+      final epProgress = AbsSocketEventParser.parse(
+        'user_item_progress_updated',
+        const <String, Object?>{
+          'data': <String, Object?>{
+            'libraryItemId': 'pod-1',
+            'episodeId': 'ep-1',
+            'currentTime': 42,
+            'duration': 600,
           },
-        ),
-      ).isNull;
+        },
+      );
+      check(epProgress).isA<UserProgressUpdatedEvent>();
+      check((epProgress! as UserProgressUpdatedEvent).progress.episodeId)
+          .equals('ep-1');
     });
 
     test(

@@ -181,6 +181,10 @@ class SleepTimerController extends ChangeNotifier {
   }
 
   Future<void> _onTick() async {
+    if (_disposed) {
+      _cancelTimer();
+      return;
+    }
     if (_phase == SleepTimerPhase.off) {
       _cancelTimer();
       return;
@@ -189,7 +193,7 @@ class SleepTimerController extends ChangeNotifier {
       _graceRemaining -= tickInterval;
       if (_graceRemaining <= Duration.zero) {
         await cancel();
-      } else {
+      } else if (!_disposed) {
         notifyListeners();
       }
       return;
@@ -238,7 +242,10 @@ class SleepTimerController extends ChangeNotifier {
     await _setVolume(1);
   }
 
+  bool _disposed = false;
+
   void _notifyAndSyncShakeState() {
+    if (_disposed) return;
     final active = isFadeOrGraceActive;
     if (active != _wasFadeOrGraceActive) {
       _wasFadeOrGraceActive = active;
@@ -249,6 +256,7 @@ class SleepTimerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _cancelTimer();
     super.dispose();
   }

@@ -84,6 +84,11 @@ class PigeonCastService implements CastService, CastFlutterApi {
   Future<void> dispose() async {
     if (_disposed) return;
     _disposed = true;
+    try {
+      CastFlutterApi.setUp(null);
+    } on Object {
+      // Ignore teardown errors when no binding is active in unit tests.
+    }
     await _stateController.close();
   }
 

@@ -113,8 +113,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
       GoRoute(
         path: AppRoutes.bookDetail,
         builder: (context, state) {
-          final rawId = state.pathParameters['itemId'] ?? '';
-          final itemId = Uri.decodeComponent(rawId);
+          final itemId = state.pathParameters['itemId'] ?? '';
           return BookDetailScreen(
             itemId: itemId,
             libraryRepository: dependencies.libraryRepository,
@@ -137,8 +136,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
       GoRoute(
         path: AppRoutes.ebookReader,
         builder: (context, state) {
-          final rawId = state.pathParameters['itemId'] ?? '';
-          final itemId = Uri.decodeComponent(rawId);
+          final itemId = state.pathParameters['itemId'] ?? '';
           return EbookReaderScreen(
             itemId: itemId,
             libraryRepository: dependencies.libraryRepository,
@@ -154,8 +152,7 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
       GoRoute(
         path: AppRoutes.podcastDetail,
         builder: (context, state) {
-          final rawId = state.pathParameters['itemId'] ?? '';
-          final itemId = Uri.decodeComponent(rawId);
+          final itemId = state.pathParameters['itemId'] ?? '';
           return PodcastDetailScreen(
             itemId: itemId,
             libraryRepository: dependencies.libraryRepository,

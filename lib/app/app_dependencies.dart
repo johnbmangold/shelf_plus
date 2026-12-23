@@ -387,17 +387,20 @@ class AppDependencies {
 
   /// Releases resources owned by this composition root.
   void dispose() {
+    carPlayBridge.dispose();
     castController.dispose();
     playerController.dispose();
     listeningQueueController.dispose();
     playbackPreferences.dispose();
     downloadController.dispose();
+    localLibraryController.dispose();
     offlineSyncController.dispose();
     serverConnectionController.dispose();
     unawaited(connectivityService.dispose());
     socketService.dispose();
     themeController.dispose();
     authController.dispose();
+    logger.dispose();
     unawaited(database.close());
   }
 }

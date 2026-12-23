@@ -955,6 +955,7 @@ class _StorageSection extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                           trailing: IconButton(
+                            tooltip: l10n.downloadsDelete,
                             icon: const Icon(Icons.delete_outline_rounded),
                             onPressed: () =>
                                 unawaited(ctrl.removeFolder(folder.id)),

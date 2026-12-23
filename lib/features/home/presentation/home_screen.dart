@@ -442,6 +442,7 @@ class _HorizontalBookShelf extends StatelessWidget {
                     title: book.title,
                     size: 128,
                     coverUrl: viewModel.coverUrlFor(book),
+                    localCoverPath: book.localCoverPath,
                     headers: viewModel.imageHeaders,
                     enableNetworkImage: enableNetworkImages,
                   ),
