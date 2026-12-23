@@ -16,6 +16,8 @@ import 'package:shelf_plus/features/auth/presentation/auth_controller.dart';
 import 'package:shelf_plus/features/downloads/data/dio_download_transport.dart';
 import 'package:shelf_plus/features/downloads/domain/download_models.dart';
 import 'package:shelf_plus/features/downloads/presentation/download_controller.dart';
+import 'package:shelf_plus/features/library/domain/library_models.dart';
+import 'package:shelf_plus/features/podcasts/domain/podcast_models.dart';
 
 import '../../../fakes/fake_connectivity_service.dart';
 import '../../../fakes/in_memory_secure_storage_service.dart';
@@ -274,5 +276,161 @@ void main() {
             .isTrue;
       },
     );
+
+    test('autoDeleteFinished removes completed downloads and setWifiOnly '
+        'toggles paused/queued state', () async {
+      // Complete a book download first.
+      await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      check(downloadController.taskForBook('item-1')?.status)
+          .equals(DownloadStatus.completed.name);
+
+      // With autoDeleteFinished == false, handleBookFinished keeps the task.
+      await downloadController.handleBookFinished('item-1');
+      check(downloadController.taskForBook('item-1')).isNotNull();
+
+      // Enabling autoDeleteFinished removes completed downloads on finish.
+      await downloadController.setAutoDeleteFinished(true);
+      check(downloadController.autoDeleteFinished).isTrue;
+      await downloadController.handleBookFinished('item-1');
+      check(await db.getDownloadTask('srv-1', 'item-1')).isNull;
+
+      // Enqueue on cellular while wifiOnly == true -> paused waitingForWifi.
+      connectivity.setStatus(NetworkConnectionType.cellular);
+      await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      check(downloadController.taskForBook('item-1')?.errorMessage)
+          .equals(DownloadController.waitingForWifiMarker);
+
+      // Disabling wifiOnly resumes waiting tasks over cellular.
+      await downloadController.setWifiOnly(false);
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      check(downloadController.taskForBook('item-1')?.status)
+          .equals(DownloadStatus.completed.name);
+
+      // deleteAllDownloads clears remaining tasks cleanly.
+      await downloadController.deleteAllDownloads();
+      check(await db.getDownloadTask('srv-1', 'item-1')).isNull;
+    });
+
+    test('enqueueEpisodeDownload, applyPodcastPoliciesForShow, and '
+        'cancelAndDeleteDownload handle episodeId cleanly', () async {
+      connectivity.setStatus(NetworkConnectionType.cellular);
+      const podcast = BookSummary(
+        id: 'pod-1',
+        serverId: 'srv-1',
+        libraryId: 'lib-pod',
+        title: 'Tech Pod',
+        authorsDisplay: 'Host',
+        authorNames: <String>['Host'],
+        narratorsDisplay: '',
+        narratorNames: <String>[],
+        seriesRefs: <SeriesRef>[],
+        genres: <String>[],
+        durationSec: 0,
+        numChapters: 0,
+        hasCover: false,
+        addedAtMs: 1000,
+        mediaType: 'podcast',
+      );
+      const ep1 = PodcastEpisodeSummary(
+        id: 'ep-1',
+        serverId: 'srv-1',
+        libraryItemId: 'pod-1',
+        title: 'Episode 1',
+        audioIno: 'ino-ep-1',
+        audioFilename: 'ep1.mp3',
+        sizeBytes: 2048,
+        durationSec: 600,
+        publishedAtMs: 1000,
+        addedAtMs: 1000,
+        progress: BookProgress(
+          positionSec: 600,
+          durationSec: 600,
+          progress: 1,
+          isFinished: true,
+          hideFromContinueListening: false,
+          updatedAtMs: 1500,
+        ),
+      );
+      const ep2 = PodcastEpisodeSummary(
+        id: 'ep-2',
+        serverId: 'srv-1',
+        libraryItemId: 'pod-1',
+        title: 'Episode 2',
+        audioIno: 'ino-ep-2',
+        audioFilename: 'ep2.mp3',
+        sizeBytes: 4096,
+        durationSec: 900,
+        publishedAtMs: 2000,
+        addedAtMs: 2000,
+      );
+
+      // Seed completed ep-1 on disk and DB.
+      final ep1File = File('${tempRoot.path}${Platform.pathSeparator}ep1.mp3')
+        ..writeAsBytesSync(<int>[1, 2, 3]);
+      await db.upsertDownloadTask(
+        DownloadTasksCompanion.insert(
+          serverId: 'srv-1',
+          libraryItemId: 'pod-1',
+          episodeId: const Value<String>('ep-1'),
+          status: DownloadStatus.completed.name,
+          bytesDownloaded: const Value<int>(3),
+          totalBytes: const Value<int>(3),
+          trackCount: const Value<int>(1),
+          completedTracks: const Value<int>(1),
+          createdAtMs: 1,
+          updatedAtMs: 1,
+        ),
+      );
+      await db.replaceDownloadedTracks(
+        'srv-1',
+        'pod-1',
+        <DownloadedTracksCompanion>[
+          DownloadedTracksCompanion.insert(
+            serverId: 'srv-1',
+            libraryItemId: 'pod-1',
+            episodeId: const Value<String>('ep-1'),
+            trackIndex: 0,
+            ino: 'ino-ep-1',
+            title: 'Episode 1',
+            contentUrl: '/api/items/pod-1/file/ino-ep-1/download',
+            localPath: ep1File.path,
+            expectedBytes: const Value<int>(3),
+            downloadedBytes: const Value<int>(3),
+            isComplete: const Value<bool>(true),
+          ),
+        ],
+        episodeId: 'ep-1',
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+
+      // Policy cleans up played ep-1 and auto-downloads unplayed ep-2.
+      await downloadController.applyPodcastPoliciesForShow(
+        podcast: podcast,
+        episodes: const <PodcastEpisodeSummary>[ep1, ep2],
+        effectiveAutoDownloadCount: 1,
+        effectiveAutoDeletePlayed: true,
+      );
+      check(await db.getDownloadTask('srv-1', 'pod-1', episodeId: 'ep-1'))
+          .isNull;
+      check(ep1File.existsSync()).isFalse;
+      final ep2Task = await db.getDownloadTask(
+        'srv-1',
+        'pod-1',
+        episodeId: 'ep-2',
+      );
+      check(ep2Task).isNotNull();
+      check(ep2Task!.errorMessage)
+          .equals(DownloadController.waitingForWifiMarker);
+
+      // cancelAndDeleteDownload with episodeId deletes only ep-2.
+      await downloadController.cancelAndDeleteDownload(
+        'pod-1',
+        episodeId: 'ep-2',
+      );
+      check(await db.getDownloadTask('srv-1', 'pod-1', episodeId: 'ep-2'))
+          .isNull;
+    });
   });
 }

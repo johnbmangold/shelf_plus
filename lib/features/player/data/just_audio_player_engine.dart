@@ -24,7 +24,8 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     this._browseCatalog,
     this._iosDspBridge,
     this._platformOverride,
-  });
+    @visibleForTesting ShelfAudioHandler? handlerOverride,
+  }) : _handler = handlerOverride;
 
   final AppLogger _logger;
   final MediaBrowseCatalog? _browseCatalog;
