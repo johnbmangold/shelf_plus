@@ -75,11 +75,11 @@ class DownloadController extends ChangeNotifier {
   bool _wifiOnly = true;
   bool _autoDeleteFinished = false;
   bool _isWorkerRunning = false;
-  String? _activeItemId;
+  (String, String)? _activeTaskKey;
   Future<void>? _activeDownloadFuture;
   CancelToken? _activeCancelToken;
   String? _activeCancelReason;
-  final Set<String> _deletingItemIds = <String>{};
+  final Set<(String, String)> _deletingTaskKeys = <(String, String)>{};
   bool _disposed = false;
 
   /// Reactive downloaded & queued books for the active server.
@@ -198,36 +198,52 @@ class DownloadController extends ChangeNotifier {
   Future<void> deleteEpisodeDownload(String itemId, String episodeId) async {
     final session = _authController.session;
     if (session == null || session.isLocal) return;
-    final root = await _getDownloadsRoot();
-    final tracks = await _database.getDownloadedTracks(
-      session.serverId,
-      itemId,
-      episodeId: episodeId,
-    );
-    for (final track in tracks) {
-      if (!_isInsideDirectory(track.localPath, root)) continue;
-      final file = File(track.localPath);
-      if (file.existsSync()) {
-        try {
-          file.deleteSync();
-        } on Object {
-          // Ignore best-effort file cleanup errors.
-        }
-      }
-      final partFile = File('${track.localPath}.part');
-      if (partFile.existsSync()) {
-        try {
-          partFile.deleteSync();
-        } on Object {
-          // Ignore best-effort file cleanup errors.
-        }
+
+    final taskKey = (itemId, episodeId);
+    _deletingTaskKeys.add(taskKey);
+    if (_activeTaskKey == taskKey && _activeCancelToken != null) {
+      _activeCancelReason = 'delete';
+      _activeCancelToken!.cancel('delete');
+      final activeFuture = _activeDownloadFuture;
+      if (activeFuture != null) {
+        await activeFuture.catchError((_) {});
       }
     }
-    await _database.deleteDownloadForBook(
-      session.serverId,
-      itemId,
-      episodeId: episodeId,
-    );
+
+    try {
+      final root = await _getDownloadsRoot();
+      final tracks = await _database.getDownloadedTracks(
+        session.serverId,
+        itemId,
+        episodeId: episodeId,
+      );
+      for (final track in tracks) {
+        if (!_isInsideDirectory(track.localPath, root)) continue;
+        final file = File(track.localPath);
+        if (file.existsSync()) {
+          try {
+            file.deleteSync();
+          } on Object {
+            // Ignore best-effort file cleanup errors.
+          }
+        }
+        final partFile = File('${track.localPath}.part');
+        if (partFile.existsSync()) {
+          try {
+            partFile.deleteSync();
+          } on Object {
+            // Ignore best-effort file cleanup errors.
+          }
+        }
+      }
+      await _database.deleteDownloadForBook(
+        session.serverId,
+        itemId,
+        episodeId: episodeId,
+      );
+    } finally {
+      _deletingTaskKeys.remove(taskKey);
+    }
   }
 
   static bool _isInsideDirectory(String filePath, Directory root) {
@@ -316,19 +332,27 @@ class DownloadController extends ChangeNotifier {
     }
   }
 
-  /// Pauses an active or queued download for [itemId], retaining `.part`
-  /// bytes on disk.
-  Future<void> pauseDownload(String itemId, {String reason = 'user'}) async {
+  /// Pauses an active or queued download for [itemId] (and optional
+  /// [episodeId]), retaining `.part` bytes on disk.
+  Future<void> pauseDownload(
+    String itemId, {
+    String episodeId = '',
+    String reason = 'user',
+  }) async {
     final session = _authController.session;
     if (session == null) return;
 
-    if (_activeItemId == itemId && _activeCancelToken != null) {
+    if (_activeTaskKey == (itemId, episodeId) && _activeCancelToken != null) {
       _activeCancelReason = reason;
       _activeCancelToken!.cancel(reason);
       return;
     }
 
-    final existing = await _database.getDownloadTask(session.serverId, itemId);
+    final existing = await _database.getDownloadTask(
+      session.serverId,
+      itemId,
+      episodeId: episodeId,
+    );
     if (existing == null) return;
     await _database.updateDownloadTask(
       session.serverId,
@@ -340,15 +364,21 @@ class DownloadController extends ChangeNotifier {
         ),
         updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
       ),
+      episodeId: episodeId,
     );
   }
 
-  /// Resumes a paused or failed download for [itemId].
-  Future<void> resumeDownload(String itemId) async {
+  /// Resumes a paused or failed download for [itemId] (and optional
+  /// [episodeId]).
+  Future<void> resumeDownload(String itemId, {String episodeId = ''}) async {
     await _ensurePreferencesLoaded();
     final session = _authController.session;
     if (session == null) return;
-    final existing = await _database.getDownloadTask(session.serverId, itemId);
+    final existing = await _database.getDownloadTask(
+      session.serverId,
+      itemId,
+      episodeId: episodeId,
+    );
     if (existing == null) return;
 
     final blockedByWifi =
@@ -368,19 +398,30 @@ class DownloadController extends ChangeNotifier {
         ),
         updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
       ),
+      episodeId: episodeId,
     );
     if (!blockedByWifi) {
       unawaited(_processQueue());
     }
   }
 
-  /// Cancels any active transfer and deletes offline files for [itemId].
-  Future<void> cancelAndDeleteDownload(String itemId) async {
+  /// Cancels any active transfer and deletes offline files for [itemId] (or a
+  /// single podcast episode when [episodeId] is non-empty).
+  Future<void> cancelAndDeleteDownload(
+    String itemId, {
+    String episodeId = '',
+  }) async {
+    if (episodeId.isNotEmpty) {
+      await deleteEpisodeDownload(itemId, episodeId);
+      return;
+    }
+
     final session = _authController.session;
     if (session == null || session.isLocal) return;
 
-    _deletingItemIds.add(itemId);
-    if (_activeItemId == itemId && _activeCancelToken != null) {
+    final taskKey = (itemId, '');
+    _deletingTaskKeys.add(taskKey);
+    if (_activeTaskKey?.$1 == itemId && _activeCancelToken != null) {
       _activeCancelReason = 'delete';
       _activeCancelToken!.cancel('delete');
       final activeFuture = _activeDownloadFuture;
@@ -400,17 +441,17 @@ class DownloadController extends ChangeNotifier {
       }
       await _database.deleteDownloadForBook(session.serverId, itemId);
     } finally {
-      _deletingItemIds.remove(itemId);
+      _deletingTaskKeys.remove(taskKey);
     }
   }
 
   /// Deletes all downloaded books and pending transfers for the active server.
   Future<void> deleteAllDownloads() async {
-    final ids = _downloads
-        .map((row) => row.task.libraryItemId)
+    final keys = _downloads
+        .map((row) => (row.task.libraryItemId, row.task.episodeId))
         .toList(growable: false);
-    for (final id in ids) {
-      await cancelAndDeleteDownload(id);
+    for (final (itemId, episodeId) in keys) {
+      await cancelAndDeleteDownload(itemId, episodeId: episodeId);
     }
   }
 
@@ -423,8 +464,12 @@ class DownloadController extends ChangeNotifier {
 
     if (value &&
         _connectivityService.currentStatus != NetworkConnectionType.wifi) {
-      if (_activeItemId != null) {
-        await pauseDownload(_activeItemId!, reason: waitingForWifiMarker);
+      if (_activeTaskKey != null) {
+        await pauseDownload(
+          _activeTaskKey!.$1,
+          episodeId: _activeTaskKey!.$2,
+          reason: waitingForWifiMarker,
+        );
       }
       final queued = _downloads
           .where((row) => row.task.status == DownloadStatus.queued.name)
@@ -432,6 +477,7 @@ class DownloadController extends ChangeNotifier {
       for (final row in queued) {
         await pauseDownload(
           row.task.libraryItemId,
+          episodeId: row.task.episodeId,
           reason: waitingForWifiMarker,
         );
       }
@@ -523,6 +569,10 @@ class DownloadController extends ChangeNotifier {
     }
   }
 
+  bool _isDeletingTask(String itemId, String episodeId) =>
+      _deletingTaskKeys.contains((itemId, episodeId)) ||
+      _deletingTaskKeys.contains((itemId, ''));
+
   Future<void> _downloadBook({
     required String serverId,
     required String baseUrl,
@@ -530,9 +580,9 @@ class DownloadController extends ChangeNotifier {
   }) async {
     final itemId = task.libraryItemId;
     final episodeId = task.episodeId;
-    if (_deletingItemIds.contains(itemId)) return;
+    if (_isDeletingTask(itemId, episodeId)) return;
 
-    _activeItemId = itemId;
+    _activeTaskKey = (itemId, episodeId);
     final cancelToken = CancelToken();
     _activeCancelToken = cancelToken;
     _activeCancelReason = null;
@@ -672,7 +722,7 @@ class DownloadController extends ChangeNotifier {
 
       for (final track in tracks) {
         if (track.isComplete) continue;
-        if (cancelToken.isCancelled || _deletingItemIds.contains(itemId)) {
+        if (cancelToken.isCancelled || _isDeletingTask(itemId, episodeId)) {
           break;
         }
 
@@ -738,8 +788,8 @@ class DownloadController extends ChangeNotifier {
         );
       }
 
-      if (cancelToken.isCancelled || _deletingItemIds.contains(itemId)) {
-        if (!_deletingItemIds.contains(itemId)) {
+      if (cancelToken.isCancelled || _isDeletingTask(itemId, episodeId)) {
+        if (!_isDeletingTask(itemId, episodeId)) {
           await _markPaused(
             serverId,
             itemId,
@@ -775,7 +825,7 @@ class DownloadController extends ChangeNotifier {
       );
     } on DioException catch (err) {
       if (CancelToken.isCancel(err) || cancelToken.isCancelled) {
-        if (!_deletingItemIds.contains(itemId)) {
+        if (!_isDeletingTask(itemId, episodeId)) {
           final currentTracks = await _database.getDownloadedTracks(
             serverId,
             itemId,
@@ -796,7 +846,7 @@ class DownloadController extends ChangeNotifier {
         );
       }
     } on Object catch (err, stackTrace) {
-      if (cancelToken.isCancelled && !_deletingItemIds.contains(itemId)) {
+      if (cancelToken.isCancelled && !_isDeletingTask(itemId, episodeId)) {
         final currentTracks = await _database.getDownloadedTracks(
           serverId,
           itemId,
@@ -807,7 +857,7 @@ class DownloadController extends ChangeNotifier {
           (sum, t) => sum + t.downloadedBytes,
         );
         await _markPaused(serverId, itemId, sumBytes, episodeId: episodeId);
-      } else if (!_deletingItemIds.contains(itemId)) {
+      } else if (!_isDeletingTask(itemId, episodeId)) {
         _logger.warning(
           'Download failed for $itemId',
           scope: 'downloads',
@@ -822,7 +872,7 @@ class DownloadController extends ChangeNotifier {
         );
       }
     } finally {
-      _activeItemId = null;
+      _activeTaskKey = null;
       _activeCancelToken = null;
       _activeCancelReason = null;
     }
@@ -838,7 +888,7 @@ class DownloadController extends ChangeNotifier {
     required int totalExpected,
     String episodeId = '',
   }) async {
-    if (_disposed || _deletingItemIds.contains(itemId)) return;
+    if (_disposed || _isDeletingTask(itemId, episodeId)) return;
     await _database.updateDownloadedTrackProgress(
       serverId: serverId,
       libraryItemId: itemId,
@@ -919,6 +969,7 @@ class DownloadController extends ChangeNotifier {
           errorMessage: const Value<String?>(null),
           updatedAtMs: Value<int>(_now().toUtc().millisecondsSinceEpoch),
         ),
+        episodeId: task.episodeId,
       );
     }
     if (waiting.isNotEmpty) {
@@ -933,15 +984,25 @@ class DownloadController extends ChangeNotifier {
 
   void _onConnectivityChanged(NetworkConnectionType next) {
     if (_wifiOnly && next != NetworkConnectionType.wifi) {
-      if (_activeItemId != null) {
-        unawaited(pauseDownload(_activeItemId!, reason: waitingForWifiMarker));
+      if (_activeTaskKey != null) {
+        unawaited(
+          pauseDownload(
+            _activeTaskKey!.$1,
+            episodeId: _activeTaskKey!.$2,
+            reason: waitingForWifiMarker,
+          ),
+        );
       }
       final queued = _downloads
           .where((row) => row.task.status == DownloadStatus.queued.name)
           .toList(growable: false);
       for (final row in queued) {
         unawaited(
-          pauseDownload(row.task.libraryItemId, reason: waitingForWifiMarker),
+          pauseDownload(
+            row.task.libraryItemId,
+            episodeId: row.task.episodeId,
+            reason: waitingForWifiMarker,
+          ),
         );
       }
       return;
@@ -959,7 +1020,7 @@ class DownloadController extends ChangeNotifier {
   void _bindServer(String? serverId) {
     if (_boundServerId == serverId) return;
     _boundServerId = serverId;
-    if (_activeItemId != null && _activeCancelToken != null) {
+    if (_activeTaskKey != null && _activeCancelToken != null) {
       _activeCancelReason = 'signOut';
       _activeCancelToken!.cancel('signOut');
     }

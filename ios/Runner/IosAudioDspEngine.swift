@@ -170,38 +170,90 @@ final class IosAudioDspEngine {
         urlRequest.setValue(value, forHTTPHeaderField: key)
       }
 
-      let task = URLSession.shared.downloadTask(with: urlRequest) { [weak self] tempUrl, _, error in
-        guard let self else {
-          completion(.success(()))
-          return
-        }
-        self.stateQueue.async {
-          guard self.loadGeneration == expectedLoadGen else {
+      let task = URLSession.shared.downloadTask(with: urlRequest) { [weak self] tempUrl, response, error in
+        if let error {
+          guard let self else {
             completion(.success(()))
             return
           }
-          if let error {
+          self.stateQueue.async {
+            guard self.loadGeneration == expectedLoadGen else {
+              completion(.success(()))
+              return
+            }
             self.failLoad(message: error.localizedDescription, completion: completion)
+          }
+          return
+        }
+
+        if let httpResponse = response as? HTTPURLResponse,
+           !(200..<300).contains(httpResponse.statusCode) {
+          guard let self else {
+            completion(.success(()))
             return
           }
-          guard let tempUrl else {
+          let statusCode = httpResponse.statusCode
+          self.stateQueue.async {
+            guard self.loadGeneration == expectedLoadGen else {
+              completion(.success(()))
+              return
+            }
+            self.failLoad(message: "HTTP \(statusCode)", completion: completion)
+          }
+          return
+        }
+
+        guard let tempUrl else {
+          guard let self else {
+            completion(.success(()))
+            return
+          }
+          self.stateQueue.async {
+            guard self.loadGeneration == expectedLoadGen else {
+              completion(.success(()))
+              return
+            }
             self.failLoad(message: "Empty download response", completion: completion)
+          }
+          return
+        }
+
+        guard let strongSelf = self else {
+          completion(.success(()))
+          return
+        }
+
+        // Move synchronously before returning from the URLSession completion
+        // handler, as URLSession deletes `tempUrl` immediately on return.
+        let ext = url.pathExtension.isEmpty ? "m4a" : url.pathExtension
+        let cachedUrl = FileManager.default.temporaryDirectory
+          .appendingPathComponent("shelf_dsp_\(UUID().uuidString).\(ext)")
+        do {
+          try FileManager.default.moveItem(at: tempUrl, to: cachedUrl)
+        } catch {
+          let moveError = error.localizedDescription
+          strongSelf.stateQueue.async {
+            guard strongSelf.loadGeneration == expectedLoadGen else {
+              completion(.success(()))
+              return
+            }
+            strongSelf.failLoad(message: moveError, completion: completion)
+          }
+          return
+        }
+
+        strongSelf.stateQueue.async { [weak strongSelf] in
+          guard let strongSelf, strongSelf.loadGeneration == expectedLoadGen else {
+            try? FileManager.default.removeItem(at: cachedUrl)
+            completion(.success(()))
             return
           }
-          let ext = url.pathExtension.isEmpty ? "m4a" : url.pathExtension
-          let cachedUrl = FileManager.default.temporaryDirectory
-            .appendingPathComponent("shelf_dsp_\(UUID().uuidString).\(ext)")
-          do {
-            try FileManager.default.moveItem(at: tempUrl, to: cachedUrl)
-            self.tempDownloadedFileUrl = cachedUrl
-            self.openAudioFile(
-              url: cachedUrl,
-              initialPositionSec: request.initialPositionSec,
-              completion: completion
-            )
-          } catch {
-            self.failLoad(message: error.localizedDescription, completion: completion)
-          }
+          strongSelf.tempDownloadedFileUrl = cachedUrl
+          strongSelf.openAudioFile(
+            url: cachedUrl,
+            initialPositionSec: request.initialPositionSec,
+            completion: completion
+          )
         }
       }
       self.downloadTask = task
@@ -431,16 +483,28 @@ final class IosAudioDspEngine {
       return
     }
 
+    let maxChunkFrames = Int64(UInt32.max)
+    let chunkFrames = min(remaining, maxChunkFrames)
+    let nextStartFrame = startFrame + chunkFrames
+    let isFinalChunk = nextStartFrame >= totalFrames
+
     playerNode.scheduleSegment(
       file,
       startingFrame: startFrame,
-      frameCount: AVAudioFrameCount(remaining),
+      frameCount: AVAudioFrameCount(chunkFrames),
       at: nil,
       completionCallbackType: .dataPlayedBack
     ) { [weak self] _ in
       guard let self else { return }
       self.stateQueue.async {
         guard self.scheduleGeneration == expectedGeneration, self.isPlaying else {
+          return
+        }
+        if !isFinalChunk {
+          self.seekOffsetFrame = nextStartFrame
+          self.pausedFramePosition = nextStartFrame
+          self.scheduleFromCurrentOffset()
+          self.playerNode.play()
           return
         }
         self.seekOffsetFrame = self.totalFrames
@@ -459,9 +523,10 @@ final class IosAudioDspEngine {
 
   private func installSilenceTapIfNeeded() {
     guard !tapInstalled else { return }
-    tapInstalled = true
     let mixer = engine.mainMixerNode
     let format = mixer.outputFormat(forBus: 0)
+    guard format.sampleRate > 0 && format.channelCount > 0 else { return }
+    tapInstalled = true
     mixer.installTap(onBus: 0, bufferSize: 2048, format: format) { [weak self] buffer, _ in
       self?.processSilenceBuffer(buffer)
     }

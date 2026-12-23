@@ -69,6 +69,7 @@ class _SyncConflictSheetState extends State<_SyncConflictSheet> {
                         final wasLastConflict = conflicts.length <= 1;
                         await widget.syncController.resolveConflict(
                           itemId: row.item.id,
+                          episodeId: row.progress.episodeId,
                           choice: choice,
                         );
                         if (context.mounted && wasLastConflict) {

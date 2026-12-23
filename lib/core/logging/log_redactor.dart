@@ -4,20 +4,27 @@ const String redactedPlaceholder = '[REDACTED]';
 /// Redacts sensitive credentials, tokens, and secrets from log output.
 abstract final class LogRedactor {
   static final RegExp _bearerPattern = RegExp(
-    r'(Bearer\s+)([^\s,;"]+)',
+    r'((?:Bearer|Basic)\s+)([^\s,;"]+)',
     caseSensitive: false,
   );
 
   static final RegExp _jsonSecretPattern = RegExp(
     '("(?:authorization|x-refresh-token|cf-access-client-secret|password|'
-    r'token|access_?token|refresh_?token|api_?key)"\s*:\s*")([^"]*)(")',
+    'token|access_?token|refresh_?token|id_?token|api_?key|client_?secret|'
+    r'code_?verifier|cookie|set-cookie)"\s*:\s*")([^"]*)(")',
     caseSensitive: false,
   );
 
   static final RegExp _keyValueSecretPattern = RegExp(
     r'(\b(?:authorization|x-refresh-token|cf-access-client-secret|password|'
-    r'token|access_?token|refresh_?token|api_?key)\s*[:=]\s*)'
-    r'(?!\[REDACTED\]|bearer\s+\[REDACTED\])([^\s,;&\r\n]+)',
+    'token|access_?token|refresh_?token|id_?token|api_?key|client_?secret|'
+    r'code_?verifier|cookie|set-cookie)\s*[:=]\s*)'
+    r'(?!\[REDACTED\]|(?:bearer|basic)\s+\[REDACTED\])([^\s,;&\r\n]+)',
+    caseSensitive: false,
+  );
+
+  static final RegExp _queryCodePattern = RegExp(
+    r'([?&]code=)(?!\[REDACTED\])([^&\s]+)',
     caseSensitive: false,
   );
 
@@ -31,12 +38,21 @@ abstract final class LogRedactor {
     'access_token',
     'refreshtoken',
     'refresh_token',
+    'idtoken',
+    'id_token',
     'apikey',
     'api_key',
+    'clientsecret',
+    'client_secret',
+    'codeverifier',
+    'code_verifier',
+    'code',
+    'cookie',
+    'set-cookie',
   };
 
-  /// Returns [input] with bearer tokens and known secret fields replaced by
-  /// [redactedPlaceholder].
+  /// Returns [input] with bearer/basic tokens and known secret fields replaced
+  /// by [redactedPlaceholder].
   static String redact(String input) {
     if (input.isEmpty) return input;
     var output = input.replaceAllMapped(
@@ -51,6 +67,10 @@ abstract final class LogRedactor {
       _keyValueSecretPattern,
       (match) => '${match.group(1)}$redactedPlaceholder',
     );
+    output = output.replaceAllMapped(
+      _queryCodePattern,
+      (match) => '${match.group(1)}$redactedPlaceholder',
+    );
     return output;
   }
 
@@ -62,14 +82,23 @@ abstract final class LogRedactor {
       final value = entry.value;
       if (_sensitiveKeys.contains(normalizedKey)) {
         result[entry.key] = redactedPlaceholder;
-      } else if (value is Map<String, Object?>) {
-        result[entry.key] = redactMap(value);
-      } else if (value is String) {
-        result[entry.key] = redact(value);
       } else {
-        result[entry.key] = value;
+        result[entry.key] = _redactValue(value);
       }
     }
     return result;
+  }
+
+  static Object? _redactValue(Object? value) {
+    if (value is Map<String, Object?>) {
+      return redactMap(value);
+    }
+    if (value is List<Object?>) {
+      return value.map(_redactValue).toList(growable: false);
+    }
+    if (value is String) {
+      return redact(value);
+    }
+    return value;
   }
 }

@@ -415,13 +415,16 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
         if (_handler == null && _platformOverride == null) {
           await _ensureInitialized();
         }
-        final handler = _handler;
-        if (handler != null) {
-          _updateHandlerMetadata(handler, metadata, tracks);
-        }
         _useIosDspEngine = true;
         _playerSourcesLoaded = false;
         await _player?.stop();
+        final handler = _handler;
+        if (handler != null) {
+          _updateHandlerMetadata(handler, metadata, tracks);
+          await handler.replaceBackend(
+            _IosDspShelfBackend(engine: this, bridge: bridge),
+          );
+        }
         _emitState(
           _state.copyWith(
             status: AudioPlaybackStatus.loading,
@@ -442,12 +445,15 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       }
     }
 
+    final wasUsingIosDsp = _useIosDspEngine;
     _useIosDspEngine = false;
     await _iosDspBridge?.stop();
     await _ensureInitialized();
     if (_needsPlayerReset) {
       _needsPlayerReset = false;
       await _resetPlayer();
+    } else if (wasUsingIosDsp && _player != null) {
+      await _handler?.replaceBackend(JustAudioShelfBackend(_player!));
     }
     final player = _player;
     final handler = _handler;
@@ -574,6 +580,9 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
           clearError: true,
         ),
       );
+      if (_player != null) {
+        await _handler?.replaceBackend(JustAudioShelfBackend(_player!));
+      }
       return;
     }
     final handler = _handler;
@@ -695,6 +704,9 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       if (bridge == null) return;
       _useIosDspEngine = true;
       await _player?.pause();
+      await _handler?.replaceBackend(
+        _IosDspShelfBackend(engine: this, bridge: bridge),
+      );
       await bridge.loadTrack(
         track: _loadedTracks[trackIndex],
         initialPosition: position,
@@ -714,6 +726,7 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
       }
       final player = _player;
       if (player != null) {
+        await _handler?.replaceBackend(JustAudioShelfBackend(player));
         if (!_playerSourcesLoaded && _loadedTracks.isNotEmpty) {
           final handler = _handler;
           final metadata = _loadedMetadata;
@@ -844,5 +857,89 @@ class JustAudioPlayerEngine implements AudioPlayerEngine {
     await _skipPreviousController.close();
     await _playMediaIdController.close();
     await _playSearchController.close();
+  }
+}
+
+/// [ShelfAudioBackend] backed by [IosAudioDspBridge] so iOS Lock Screen,
+/// Control Center, CarPlay, and headset controls stay synchronized when the
+/// native `AVAudioEngine` DSP backend is active.
+class _IosDspShelfBackend implements ShelfAudioBackend {
+  const new({required this.engine, required this.bridge});
+
+  final JustAudioPlayerEngine engine;
+  final IosAudioDspBridge bridge;
+
+  @override
+  Stream<PlaybackEvent> get playbackEventStream => engine.stateStream.map(
+    (state) => PlaybackEvent(
+      processingState: _mapProcessingState(state.status),
+      updatePosition: state.trackPosition,
+      bufferedPosition: state.bufferedPosition,
+      duration: _currentTrackDuration,
+      currentIndex: state.trackIndex,
+    ),
+  );
+
+  @override
+  Stream<bool> get playingStream =>
+      engine.stateStream.map((state) => state.playing).distinct();
+
+  @override
+  bool get playing => engine.currentState.playing;
+
+  @override
+  ProcessingState get processingState =>
+      _mapProcessingState(engine.currentState.status);
+
+  @override
+  int? get currentIndex => engine.currentState.trackIndex;
+
+  @override
+  Duration get position => engine.currentState.trackPosition;
+
+  @override
+  Duration get bufferedPosition => engine.currentState.bufferedPosition;
+
+  @override
+  Duration? get duration => _currentTrackDuration;
+
+  @override
+  double get speed => engine.currentState.speed;
+
+  Duration? get _currentTrackDuration {
+    final index = engine.currentState.trackIndex;
+    if (index < 0 || index >= engine._loadedTracks.length) return null;
+    final sec = engine._loadedTracks[index].durationSec;
+    if (sec <= 0) return null;
+    return Duration(milliseconds: (sec * 1000).round());
+  }
+
+  @override
+  Future<void> play() => bridge.play();
+
+  @override
+  Future<void> pause() => bridge.pause();
+
+  @override
+  Future<void> stop() => engine.stop();
+
+  @override
+  Future<void> seek(Duration position, {int? index}) => engine.seekToTrack(
+    trackIndex: index ?? engine.currentState.trackIndex,
+    position: position,
+  );
+
+  @override
+  Future<void> setSpeed(double speed) => engine.setSpeed(speed);
+
+  static ProcessingState _mapProcessingState(AudioPlaybackStatus status) {
+    return switch (status) {
+      AudioPlaybackStatus.idle ||
+      AudioPlaybackStatus.error => ProcessingState.idle,
+      AudioPlaybackStatus.loading => ProcessingState.loading,
+      AudioPlaybackStatus.buffering => ProcessingState.buffering,
+      AudioPlaybackStatus.ready => ProcessingState.ready,
+      AudioPlaybackStatus.completed => ProcessingState.completed,
+    };
   }
 }

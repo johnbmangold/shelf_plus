@@ -126,20 +126,24 @@ class OfflineSyncController extends ChangeNotifier {
     return session;
   }
 
-  /// Queues or updates the latest listening progress mutation for [itemId].
+  /// Queues or updates the latest listening progress mutation for [itemId]
+  /// (and optional podcast [episodeId]).
   Future<void> enqueueProgressSync({
     required String itemId,
     required double currentTimeSec,
     required double durationSec,
     required bool isFinished,
+    String episodeId = '',
   }) async {
     final serverId = _authController.session?.serverId;
     if (serverId == null) return;
     await _database.enqueueSyncMutation(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: episodeId,
       mutationType: 'progress',
       payloadJson: jsonEncode(<String, Object?>{
+        'episodeId': episodeId,
         'currentTimeSec': currentTimeSec,
         'durationSec': durationSec,
         'isFinished': isFinished,
@@ -209,25 +213,25 @@ class OfflineSyncController extends ChangeNotifier {
       );
       if (mutations.isEmpty) return;
 
-      final progressItemIds = mutations
+      final progressKeys = mutations
           .where(
             (m) =>
                 m.mutationType == 'localSession' ||
                 m.mutationType == 'progress',
           )
-          .map((m) => m.libraryItemId)
+          .map((m) => (m.libraryItemId, m.episodeId))
           .toSet();
 
-      if (progressItemIds.isNotEmpty) {
+      if (progressKeys.isNotEmpty) {
         final ok = await _reconcileRemoteConflicts(
           serverId: session.serverId,
           baseUrl: session.baseUrl,
-          itemIds: progressItemIds,
+          itemKeys: progressKeys,
         );
         if (!ok || _disposed) return;
       }
 
-      final failedItems = <String>{};
+      final failedItems = <(String, String)>{};
       for (var i = 0; i < mutations.length; i++) {
         final mutation = mutations[i];
         if (_disposed ||
@@ -236,7 +240,8 @@ class OfflineSyncController extends ChangeNotifier {
                 NetworkConnectionType.offline) {
           break;
         }
-        if (failedItems.contains(mutation.libraryItemId)) {
+        final mutationKey = (mutation.libraryItemId, mutation.episodeId);
+        if (failedItems.contains(mutationKey)) {
           continue;
         }
         if (respectBackoff && mutation.retryCount >= maxRetryCount) {
@@ -253,6 +258,7 @@ class OfflineSyncController extends ChangeNotifier {
             .any(
               (later) =>
                   later.libraryItemId == mutation.libraryItemId &&
+                  later.episodeId == mutation.episodeId &&
                   (later.mutationType == 'localSession' ||
                       later.mutationType == 'progress'),
             );
@@ -272,7 +278,7 @@ class OfflineSyncController extends ChangeNotifier {
           if (_disposed) break;
           final backoff = retryBackoffForAttempt(mutation.retryCount);
           _nextRetryAt[mutation.id] = _now().add(backoff);
-          failedItems.add(mutation.libraryItemId);
+          failedItems.add(mutationKey);
           _logger.warning(
             'Failed flushing ${mutation.mutationType} mutation '
             'for ${mutation.libraryItemId} '
@@ -296,21 +302,26 @@ class OfflineSyncController extends ChangeNotifier {
   Future<bool> _reconcileRemoteConflicts({
     required String serverId,
     required String baseUrl,
-    required Set<String> itemIds,
+    required Set<(String, String)> itemKeys,
   }) async {
     try {
       final me = await _apiClient.fetchMe(baseUrl: baseUrl);
       if (_disposed || _authController.session?.serverId != serverId) {
         return false;
       }
-      final remoteByItem = <String, AbsMediaProgressDto>{
-        for (final entry in me.mediaProgress) entry.libraryItemId: entry,
+      final remoteByKey = <(String, String), AbsMediaProgressDto>{
+        for (final entry in me.mediaProgress)
+          (entry.libraryItemId, entry.episodeId ?? ''): entry,
       };
       final conflictCompanions = <MediaProgressEntriesCompanion>[];
-      for (final itemId in itemIds) {
-        final remote = remoteByItem[itemId];
+      for (final (itemId, episodeId) in itemKeys) {
+        final remote = remoteByKey[(itemId, episodeId)];
         if (remote == null) continue;
-        final local = await _database.getMediaProgress(serverId, itemId);
+        final local = await _database.getMediaProgress(
+          serverId,
+          itemId,
+          episodeId: episodeId,
+        );
         if (local == null) continue;
         final outcome = ProgressConflictResolver.resolve(
           local: local,
@@ -457,15 +468,21 @@ class OfflineSyncController extends ChangeNotifier {
     }
   }
 
-  /// Resolves a progress conflict for [itemId] according to [choice].
+  /// Resolves a progress conflict for [itemId] (and optional podcast
+  /// [episodeId]) according to [choice].
   Future<void> resolveConflict({
     required String itemId,
     required ConflictResolutionChoice choice,
+    String episodeId = '',
   }) async {
     final session = _authController.session;
     if (session == null) return;
     final serverId = session.serverId;
-    final entry = await _database.getMediaProgress(serverId, itemId);
+    final entry = await _database.getMediaProgress(
+      serverId,
+      itemId,
+      episodeId: episodeId,
+    );
     if (entry == null) return;
 
     final nowMs = _now().toUtc().millisecondsSinceEpoch;
@@ -475,6 +492,7 @@ class OfflineSyncController extends ChangeNotifier {
     await _database.recordPlaybackHistory(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: episodeId,
       positionSec: entry.localPositionSec,
       reason: 'conflict_device',
       createdAtMs: nowMs,
@@ -482,6 +500,7 @@ class OfflineSyncController extends ChangeNotifier {
     await _database.recordPlaybackHistory(
       serverId: serverId,
       libraryItemId: itemId,
+      episodeId: episodeId,
       positionSec: entry.serverPositionSec,
       reason: 'conflict_server',
       createdAtMs: nowMs + 1,
@@ -500,6 +519,7 @@ class OfflineSyncController extends ChangeNotifier {
             await _apiClient.patchMediaProgress(
               baseUrl: session.baseUrl,
               itemId: itemId,
+              episodeId: episodeId,
               currentTimeSec: pos,
               durationSec: dur,
               isFinished: finished,
@@ -519,6 +539,7 @@ class OfflineSyncController extends ChangeNotifier {
             MediaProgressEntriesCompanion.insert(
               serverId: serverId,
               libraryItemId: itemId,
+              episodeId: Value<String>(episodeId),
               durationSec: Value<double>(dur),
               localPositionSec: Value<double>(pos),
               serverPositionSec: Value<double>(
@@ -541,10 +562,15 @@ class OfflineSyncController extends ChangeNotifier {
           ],
         );
         if (pushedOnline) {
-          await _database.deleteProgressMutationsForItem(serverId, itemId);
+          await _database.deleteProgressMutationsForItem(
+            serverId,
+            itemId,
+            episodeId: episodeId,
+          );
         } else {
           await enqueueProgressSync(
             itemId: itemId,
+            episodeId: episodeId,
             currentTimeSec: pos,
             durationSec: dur,
             isFinished: finished,
@@ -560,6 +586,7 @@ class OfflineSyncController extends ChangeNotifier {
             MediaProgressEntriesCompanion.insert(
               serverId: serverId,
               libraryItemId: itemId,
+              episodeId: Value<String>(episodeId),
               durationSec: Value<double>(dur),
               localPositionSec: Value<double>(pos),
               serverPositionSec: Value<double>(pos),
@@ -575,7 +602,11 @@ class OfflineSyncController extends ChangeNotifier {
             ),
           ],
         );
-        await _database.deleteProgressMutationsForItem(serverId, itemId);
+        await _database.deleteProgressMutationsForItem(
+          serverId,
+          itemId,
+          episodeId: episodeId,
+        );
     }
   }
 

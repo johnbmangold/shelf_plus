@@ -193,6 +193,7 @@ class ShelfAudioHandler extends BaseAudioHandler with SeekHandler {
     await _playingSub?.cancel();
     _backend = backend;
     _subscribeBackend();
+    _broadcastCurrentState();
   }
 
   void _subscribeBackend() {

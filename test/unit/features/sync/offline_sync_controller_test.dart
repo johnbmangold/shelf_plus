@@ -247,6 +247,52 @@ void main() {
       },
     );
 
+    test('resolves podcast episode conflicts scoped by episodeId', () async {
+      await db.upsertMediaProgressEntries(<MediaProgressEntriesCompanion>[
+        MediaProgressEntriesCompanion.insert(
+          serverId: 'srv-1',
+          libraryItemId: 'item-1',
+          episodeId: const Value<String>('ep-1'),
+          durationSec: const Value<double>(1800),
+          localPositionSec: const Value<double>(600),
+          serverPositionSec: const Value<double>(900),
+          lastSyncedPositionSec: const Value<double>(100),
+          syncState: const Value<String>('conflict'),
+        ),
+        MediaProgressEntriesCompanion.insert(
+          serverId: 'srv-1',
+          libraryItemId: 'item-1',
+          episodeId: const Value<String>('ep-2'),
+          durationSec: const Value<double>(1800),
+          localPositionSec: const Value<double>(250),
+          serverPositionSec: const Value<double>(250),
+          lastSyncedPositionSec: const Value<double>(250),
+          syncState: const Value<String>('synced'),
+        ),
+      ]);
+
+      await syncController.resolveConflict(
+        itemId: 'item-1',
+        episodeId: 'ep-1',
+        choice: ConflictResolutionChoice.useServer,
+      );
+
+      final ep1 = await db.getMediaProgress(
+        'srv-1',
+        'item-1',
+        episodeId: 'ep-1',
+      );
+      final ep2 = await db.getMediaProgress(
+        'srv-1',
+        'item-1',
+        episodeId: 'ep-2',
+      );
+      check(ep1?.localPositionSec).equals(900);
+      check(ep1?.syncState).equals('synced');
+      check(ep2?.localPositionSec).equals(250);
+      check(ep2?.syncState).equals('synced');
+    });
+
     test('replays UUIDv4 LocalPlaybackSession, falls back on 404, and retries '
         'transient 503 with exponential backoff', () async {
       // 1. Queue a local session offline and replay via /api/syncLocalSession.

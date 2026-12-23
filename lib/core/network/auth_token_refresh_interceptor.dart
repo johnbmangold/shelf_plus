@@ -10,6 +10,7 @@ const String skipAuthExtraKey = 'skipAuth';
 
 const String _retriedAfterRefreshKey = 'retriedAfterRefresh';
 const String _sentAccessTokenKey = 'sentAccessToken';
+const String _requestBaseUrlKey = 'requestBaseUrl';
 
 /// Serialized `QueuedInterceptor` that injects Bearer access tokens and
 /// transparently refreshes expired tokens via `POST /auth/refresh` on 401.
@@ -41,6 +42,11 @@ class AuthTokenRefreshInterceptor extends QueuedInterceptor {
     if (options.extra[skipAuthExtraKey] == true) {
       handler.next(options);
       return;
+    }
+
+    final baseUrl = await _loadBaseUrl();
+    if (baseUrl != null && baseUrl.isNotEmpty) {
+      options.extra[_requestBaseUrlKey] = baseUrl;
     }
 
     final tokens = await _loadTokens();
@@ -75,6 +81,17 @@ class AuthTokenRefreshInterceptor extends QueuedInterceptor {
       handler.next(err);
       return;
     }
+
+    final requestBaseUrl = requestOptions.extra[_requestBaseUrlKey] as String?;
+    if (requestBaseUrl != null && requestBaseUrl != baseUrl) {
+      _logger.fine(
+        'Ignoring 401 from inactive server after server switch',
+        scope: 'auth',
+      );
+      handler.next(err);
+      return;
+    }
+
     if (!storedTokens.hasRefreshToken) {
       _logger.warning(
         'Legacy access token rejected with 401; expiring session',
@@ -100,7 +117,7 @@ class AuthTokenRefreshInterceptor extends QueuedInterceptor {
       final refreshUrl = AbsUrlBuilder.resolve(baseUrl, '/auth/refresh');
       _logger.fine('Refreshing expired access token', scope: 'auth');
 
-      final response = await _refreshDio.post<Map<String, dynamic>>(
+      final response = await _refreshDio.post<Object?>(
         refreshUrl,
         options: Options(
           headers: <String, Object?>{
@@ -111,8 +128,21 @@ class AuthTokenRefreshInterceptor extends QueuedInterceptor {
         ),
       );
 
+      final activeBaseUrlAfterRefresh = await _loadBaseUrl();
+      if (activeBaseUrlAfterRefresh != baseUrl) {
+        _logger.fine(
+          'Discarding token refresh response after server switch',
+          scope: 'auth',
+        );
+        handler.next(err);
+        return;
+      }
+
+      final responseBody = response.data is Map<String, dynamic>
+          ? response.data! as Map<String, dynamic>
+          : null;
       final refreshedTokens = parseRefreshResponse(
-        response.data,
+        responseBody,
         fallbackRefreshToken: storedTokens.refreshToken,
       );
       if (refreshedTokens == null) {
@@ -139,7 +169,10 @@ class AuthTokenRefreshInterceptor extends QueuedInterceptor {
         error: refreshErr.message,
       );
       if (refreshStatus == 401 || refreshStatus == 403) {
-        await _onSessionExpired();
+        final activeBaseUrlAfterError = await _loadBaseUrl();
+        if (activeBaseUrlAfterError == baseUrl) {
+          await _onSessionExpired();
+        }
       }
       handler.next(err);
     }

@@ -18,13 +18,15 @@ enum NetworkConnectionType {
 /// Maps `connectivity_plus` result flags to [NetworkConnectionType].
 NetworkConnectionType mapConnectivityResults(List<ConnectivityResult> results) {
   if (results.contains(ConnectivityResult.wifi) ||
-      results.contains(ConnectivityResult.ethernet) ||
-      results.contains(ConnectivityResult.vpn)) {
+      results.contains(ConnectivityResult.ethernet)) {
     return NetworkConnectionType.wifi;
   }
   if (results.contains(ConnectivityResult.mobile) ||
       results.contains(ConnectivityResult.other)) {
     return NetworkConnectionType.cellular;
+  }
+  if (results.contains(ConnectivityResult.vpn)) {
+    return NetworkConnectionType.wifi;
   }
   return NetworkConnectionType.offline;
 }

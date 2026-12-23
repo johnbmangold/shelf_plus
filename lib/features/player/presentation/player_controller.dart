@@ -1227,6 +1227,7 @@ class PlayerController extends ChangeNotifier {
       );
       await _offlineSyncController?.enqueueProgressSync(
         itemId: book.id,
+        episodeId: activeEpisodeId,
         currentTimeSec: pos,
         durationSec: dur,
         isFinished: finished,
@@ -1251,6 +1252,7 @@ class PlayerController extends ChangeNotifier {
     }
     await _cancelItemStreams();
     _activeBook = null;
+    _activeEpisode = null;
     _activeServerId = null;
     _chapters = const <ChapterInfo>[];
     _bookmarks = const <BookmarkEntry>[];

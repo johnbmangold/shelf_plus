@@ -55,7 +55,11 @@ class DownloadsScreen extends StatelessWidget {
   /// Whether cover images fetch from the network.
   final bool enableNetworkImages;
 
-  Future<void> _confirmDeleteBook(BuildContext context, String itemId) async {
+  Future<void> _confirmDeleteBook(
+    BuildContext context,
+    String itemId, {
+    String episodeId = '',
+  }) async {
     final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -76,7 +80,10 @@ class DownloadsScreen extends StatelessWidget {
       ),
     );
     if (confirmed ?? false) {
-      await downloadController.cancelAndDeleteDownload(itemId);
+      await downloadController.cancelAndDeleteDownload(
+        itemId,
+        episodeId: episodeId,
+      );
     }
   }
 
@@ -90,6 +97,18 @@ class DownloadsScreen extends StatelessWidget {
         .watchBookDetail(serverId, row.item.id)
         .first;
     if (detail == null || !context.mounted) return;
+    if (row.task.episodeId.isNotEmpty) {
+      final episodes = await libraryRepository
+          .watchPodcastEpisodes(serverId, row.item.id)
+          .first;
+      if (!context.mounted) return;
+      final matches = episodes.where((e) => e.id == row.task.episodeId);
+      if (matches.isNotEmpty) {
+        unawaited(playerController.playEpisode(detail.book, matches.first));
+        onOpenPlayer();
+        return;
+      }
+    }
     unawaited(
       playerController.playBook(detail.book, chapters: detail.chapters),
     );
@@ -289,6 +308,7 @@ class DownloadsScreen extends StatelessWidget {
                         unawaited(
                           downloadController.pauseDownload(
                             row.task.libraryItemId,
+                            episodeId: row.task.episodeId,
                           ),
                         );
                       },
@@ -296,12 +316,17 @@ class DownloadsScreen extends StatelessWidget {
                         unawaited(
                           downloadController.resumeDownload(
                             row.task.libraryItemId,
+                            episodeId: row.task.episodeId,
                           ),
                         );
                       },
                       onDelete: () {
                         unawaited(
-                          _confirmDeleteBook(context, row.task.libraryItemId),
+                          _confirmDeleteBook(
+                            context,
+                            row.task.libraryItemId,
+                            episodeId: row.task.episodeId,
+                          ),
                         );
                       },
                     ),

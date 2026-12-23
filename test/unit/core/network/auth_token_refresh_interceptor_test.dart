@@ -145,5 +145,60 @@ void main() {
       addTearDown(dio.close);
       check(dio.options).isNotNull();
     });
+
+    test('does not leak credentials or expire session when active server '
+        'switches before a 401 response arrives', () async {
+      final serverA = await MockAbsServer.start()
+        ..expireAccessToken();
+      final serverB = await MockAbsServer.start();
+      addTearDown(serverA.close);
+      addTearDown(serverB.close);
+
+      var activeBaseUrl = serverA.baseUrl;
+      var activeTokens = const AuthTokens(
+        accessToken: 'server_a_expired',
+        refreshToken: 'server_a_refresh',
+      );
+      var savedCount = 0;
+      var expiredCount = 0;
+      var baseUrlCalls = 0;
+
+      final client = AbsApiClient.create(
+        loadBaseUrl: () async {
+          baseUrlCalls++;
+          // First call happens in onRequest (Server A); subsequent calls
+          // happen in onError after the user switched to Server B.
+          if (baseUrlCalls > 1) {
+            activeBaseUrl = serverB.baseUrl;
+            activeTokens = const AuthTokens(
+              accessToken: 'server_b_secret',
+              refreshToken: 'server_b_refresh',
+            );
+          }
+          return activeBaseUrl;
+        },
+        loadTokens: () async => activeTokens,
+        saveTokens: (tokens) async {
+          savedCount++;
+          activeTokens = tokens;
+        },
+        loadCustomHeaders: () async => const <String, String>{},
+        onSessionExpired: () async => expiredCount++,
+        logger: AppLogger(forwardToDeveloperLog: false),
+      );
+
+      try {
+        await client.authorize(baseUrl: serverA.baseUrl);
+        fail('Expected AbsApiException');
+      } on AbsApiException catch (err) {
+        check(err.kind).equals(AbsApiErrorKind.invalidCredentials);
+      }
+
+      check(serverA.refreshCount).equals(0);
+      check(serverB.refreshCount).equals(0);
+      check(savedCount).equals(0);
+      check(expiredCount).equals(0);
+      check(activeTokens.accessToken).equals('server_b_secret');
+    });
   });
 }

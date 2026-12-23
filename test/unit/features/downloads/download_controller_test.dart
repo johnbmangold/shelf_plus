@@ -224,5 +224,55 @@ void main() {
         check(task?.status).equals(DownloadStatus.completed.name);
       },
     );
+
+    test(
+      'podcast episode downloads preserve episodeId across Wi-Fi pause/resume',
+      () async {
+        connectivity.setStatus(NetworkConnectionType.cellular);
+        await db.upsertDownloadTask(
+          DownloadTasksCompanion.insert(
+            serverId: 'srv-1',
+            libraryItemId: 'pod-1',
+            episodeId: const Value<String>('ep-1'),
+            status: DownloadStatus.paused.name,
+            errorMessage: const Value<String?>(
+              DownloadController.waitingForWifiMarker,
+            ),
+            createdAtMs: 1,
+            updatedAtMs: 1,
+          ),
+        );
+
+        // Pausing/resuming with episodeId targets only that episode row.
+        await downloadController.pauseDownload('pod-1', episodeId: 'ep-1');
+        var epTask = await db.getDownloadTask(
+          'srv-1',
+          'pod-1',
+          episodeId: 'ep-1',
+        );
+        check(epTask?.status).equals(DownloadStatus.paused.name);
+        check(epTask?.errorMessage).isNull;
+
+        // Re-mark waiting for Wi-Fi and verify reconnecting to Wi-Fi re-queues
+        // the episode task instead of ignoring episodeId.
+        await db.updateDownloadTask(
+          'srv-1',
+          'pod-1',
+          const DownloadTasksCompanion(
+            status: Value<String>('paused'),
+            errorMessage: Value<String?>(
+              DownloadController.waitingForWifiMarker,
+            ),
+          ),
+          episodeId: 'ep-1',
+        );
+        connectivity.setStatus(NetworkConnectionType.wifi);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        epTask = await db.getDownloadTask('srv-1', 'pod-1', episodeId: 'ep-1');
+        check(epTask).isNotNull();
+        check(epTask!.errorMessage != DownloadController.waitingForWifiMarker)
+            .isTrue;
+      },
+    );
   });
 }

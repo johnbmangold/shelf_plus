@@ -68,5 +68,34 @@ void main() {
       check(headers['CF-Access-Client-Secret']).equals(redactedPlaceholder);
       check(headers['X-Custom']).equals('ok');
     });
+
+    test('redacts OIDC PKCE callback query params, Basic auth, and lists', () {
+      const callbackUrl =
+          'GET '
+          'https://abs.example.com/auth/openid/callback?code=auth_code_123&state=xyz&code_verifier=pkce_secret_456';
+      final redactedUrl = LogRedactor.redact(callbackUrl);
+      check(redactedUrl.contains('auth_code_123')).isFalse;
+      check(redactedUrl.contains('pkce_secret_456')).isFalse;
+      check(redactedUrl).contains('code=$redactedPlaceholder');
+      check(redactedUrl).contains('code_verifier=$redactedPlaceholder');
+      check(redactedUrl).contains('state=xyz');
+
+      const basic = 'Authorization: Basic dXNlcjpwYXNz';
+      final redactedBasic = LogRedactor.redact(basic);
+      check(redactedBasic.contains('dXNlcjpwYXNz')).isFalse;
+      check(redactedBasic).contains('Basic $redactedPlaceholder');
+
+      final map = LogRedactor.redactMap(<String, Object?>{
+        'items': <Object?>[
+          'Bearer list-token',
+          <String, Object?>{'id_token': 'jwt-id-token', 'ok': 'safe'},
+        ],
+      });
+      final list = map['items']! as List<Object?>;
+      check(list.first).equals('Bearer $redactedPlaceholder');
+      final nested = list[1]! as Map<String, Object?>;
+      check(nested['id_token']).equals(redactedPlaceholder);
+      check(nested['ok']).equals('safe');
+    });
   });
 }

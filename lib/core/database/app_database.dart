@@ -159,7 +159,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(podcastSettings);
         await m.createTable(ebookProgressEntries);
         await m.createTable(localImportFolders);
-        if (from >= 5) {
+        if (from >= 5 && !await _hasColumn('server_profiles', 'is_local')) {
           await m.addColumn(serverProfiles, serverProfiles.isLocal);
         }
         if (from >= 2) {
@@ -210,6 +210,11 @@ class AppDatabase extends _$AppDatabase {
       }
     },
   );
+
+  Future<bool> _hasColumn(String tableName, String columnName) async {
+    final rows = await customSelect('PRAGMA table_info($tableName)').get();
+    return rows.any((row) => row.read<String>('name') == columnName);
+  }
 
   Future<void> _createFtsTable() async {
     await customStatement('''

@@ -548,6 +548,163 @@ void main() {
             'ep-2:{"currentTime":20}',
           });
     });
+
+    test(
+      'upgrades from v6 when server_profiles already has is_local column',
+      () async {
+        final v6WithIsLocal = File(
+          '${tempDir.path}${Platform.pathSeparator}v6_with_is_local.sqlite',
+        );
+        final seedExecutor = NativeDatabase(
+          v6WithIsLocal,
+          setup: (rawDb) {
+            rawDb
+              ..execute('''
+                CREATE TABLE server_profiles (
+                  id TEXT NOT NULL PRIMARY KEY,
+                  base_url TEXT NOT NULL,
+                  display_name TEXT NOT NULL,
+                  server_version TEXT NULL,
+                  user_id TEXT NOT NULL,
+                  username TEXT NOT NULL,
+                  user_type TEXT NULL,
+                  default_library_id TEXT NULL,
+                  supports_refresh_tokens INTEGER NOT NULL DEFAULT 0,
+                  is_active INTEGER NOT NULL DEFAULT 0,
+                  is_local INTEGER NOT NULL DEFAULT 0,
+                  last_connected_at INTEGER NOT NULL
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE library_items (
+                  server_id TEXT NOT NULL,
+                  id TEXT NOT NULL,
+                  library_id TEXT NOT NULL,
+                  media_type TEXT NOT NULL DEFAULT 'book',
+                  title TEXT NOT NULL,
+                  subtitle TEXT NULL,
+                  authors TEXT NOT NULL DEFAULT '',
+                  authors_json TEXT NOT NULL DEFAULT '[]',
+                  narrators TEXT NOT NULL DEFAULT '',
+                  narrators_json TEXT NOT NULL DEFAULT '[]',
+                  series_name TEXT NULL,
+                  series_sequence TEXT NULL,
+                  series_json TEXT NOT NULL DEFAULT '[]',
+                  genres_json TEXT NOT NULL DEFAULT '[]',
+                  tags_json TEXT NOT NULL DEFAULT '[]',
+                  description TEXT NULL,
+                  publisher TEXT NULL,
+                  published_year TEXT NULL,
+                  duration_sec REAL NOT NULL DEFAULT 0,
+                  num_chapters INTEGER NOT NULL DEFAULT 0,
+                  has_cover INTEGER NOT NULL DEFAULT 0,
+                  added_at_ms INTEGER NOT NULL DEFAULT 0,
+                  updated_at_ms INTEGER NOT NULL DEFAULT 0,
+                  PRIMARY KEY (server_id, id)
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE media_progress_entries (
+                  server_id TEXT NOT NULL,
+                  library_item_id TEXT NOT NULL,
+                  duration_sec REAL NOT NULL DEFAULT 0,
+                  local_position_sec REAL NOT NULL DEFAULT 0,
+                  server_position_sec REAL NOT NULL DEFAULT 0,
+                  last_synced_position_sec REAL NOT NULL DEFAULT 0,
+                  progress REAL NOT NULL DEFAULT 0,
+                  is_finished INTEGER NOT NULL DEFAULT 0,
+                  hide_from_continue_listening INTEGER NOT NULL DEFAULT 0,
+                  local_updated_at_ms INTEGER NOT NULL DEFAULT 0,
+                  server_updated_at_ms INTEGER NOT NULL DEFAULT 0,
+                  sync_state TEXT NOT NULL DEFAULT 'synced',
+                  PRIMARY KEY (server_id, library_item_id)
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE playback_history_entries (
+                  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                  server_id TEXT NOT NULL,
+                  library_item_id TEXT NOT NULL,
+                  position_sec REAL NOT NULL,
+                  reason TEXT NOT NULL,
+                  created_at_ms INTEGER NOT NULL
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE download_tasks (
+                  server_id TEXT NOT NULL,
+                  library_item_id TEXT NOT NULL,
+                  status TEXT NOT NULL,
+                  bytes_downloaded INTEGER NOT NULL DEFAULT 0,
+                  total_bytes INTEGER NOT NULL DEFAULT 0,
+                  track_count INTEGER NOT NULL DEFAULT 0,
+                  completed_tracks INTEGER NOT NULL DEFAULT 0,
+                  error_message TEXT NULL,
+                  created_at_ms INTEGER NOT NULL,
+                  updated_at_ms INTEGER NOT NULL,
+                  PRIMARY KEY (server_id, library_item_id)
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE downloaded_tracks (
+                  server_id TEXT NOT NULL,
+                  library_item_id TEXT NOT NULL,
+                  track_index INTEGER NOT NULL,
+                  ino TEXT NOT NULL,
+                  title TEXT NOT NULL,
+                  content_url TEXT NOT NULL,
+                  local_path TEXT NOT NULL,
+                  start_offset_sec REAL NOT NULL DEFAULT 0,
+                  duration_sec REAL NOT NULL DEFAULT 0,
+                  expected_bytes INTEGER NOT NULL DEFAULT 0,
+                  downloaded_bytes INTEGER NOT NULL DEFAULT 0,
+                  is_complete INTEGER NOT NULL DEFAULT 0,
+                  PRIMARY KEY (server_id, library_item_id, track_index)
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE pending_sync_mutations (
+                  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                  server_id TEXT NOT NULL,
+                  library_item_id TEXT NOT NULL,
+                  mutation_type TEXT NOT NULL,
+                  payload_json TEXT NOT NULL,
+                  created_at_ms INTEGER NOT NULL,
+                  retry_count INTEGER NOT NULL DEFAULT 0,
+                  last_error TEXT NULL
+                )
+              ''')
+              ..execute('''
+                CREATE TABLE listening_queue_entries (
+                  id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                  server_id TEXT NOT NULL,
+                  library_item_id TEXT NOT NULL,
+                  sort_order INTEGER NOT NULL,
+                  added_at_ms INTEGER NOT NULL
+                )
+              ''')
+              ..execute('''
+                INSERT INTO server_profiles (
+                  id, base_url, display_name, user_id, username,
+                  is_active, is_local, last_connected_at
+                ) VALUES (
+                  'srv-v6', 'https://v6.example.com', 'V6 ABS',
+                  'u1', 'alice', 1, 1, 1700000000
+                )
+              ''')
+              ..execute('PRAGMA user_version = 6');
+          },
+        );
+
+        final db = AppDatabase(seedExecutor);
+        addTearDown(db.close);
+
+        final server = await db.getActiveServer();
+        check(server).isNotNull();
+        check(server!.id).equals('srv-v6');
+        check(server.isLocal).isTrue;
+      },
+    );
   });
 
   group('ServerSession.isLocal', () {

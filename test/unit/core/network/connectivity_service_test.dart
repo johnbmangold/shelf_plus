@@ -51,6 +51,18 @@ void main() {
       ).equals(NetworkConnectionType.cellular);
       check(
         mapConnectivityResults(const <ConnectivityResult>[
+          ConnectivityResult.mobile,
+          ConnectivityResult.vpn,
+        ]),
+      ).equals(NetworkConnectionType.cellular);
+      check(
+        mapConnectivityResults(const <ConnectivityResult>[
+          ConnectivityResult.wifi,
+          ConnectivityResult.vpn,
+        ]),
+      ).equals(NetworkConnectionType.wifi);
+      check(
+        mapConnectivityResults(const <ConnectivityResult>[
           ConnectivityResult.none,
         ]),
       ).equals(NetworkConnectionType.offline);
