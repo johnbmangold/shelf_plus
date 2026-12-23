@@ -87,7 +87,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     guard let api = CarPlayBridgeRegistry.shared.flutterApi else { return }
     Task { @MainActor [weak self] in
       guard let self else { return }
-      let items: [CarPlayMediaItem]
+      let items: [CarPlayBrowseItem]
       do {
         items = try await api.getChildren(parentMediaId: parentId)
       } catch {
