@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.0](https://github.com/johnbmangold/shelf_plus/compare/v2.3.0...v2.4.0) (2026-12-23)
+
+
+### Features
+
+* enable edge-to-edge display support on Android and Flutter ([b33b496](https://github.com/johnbmangold/shelf_plus/commit/b33b496c2ee7161e988abd479efa19571e9e4095))
+
 ## [2.3.0](https://github.com/johnbmangold/shelf_plus/compare/v2.2.0...v2.3.0) (2026-12-23)
 
 
