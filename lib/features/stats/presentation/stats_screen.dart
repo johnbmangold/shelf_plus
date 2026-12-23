@@ -102,7 +102,12 @@ class _StatsScreenState extends State<StatsScreen> {
               : RefreshIndicator(
                   onRefresh: vm.load,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      16,
+                      16,
+                      16 + MediaQuery.paddingOf(context).bottom,
+                    ),
                     children: <Widget>[
                       if (stats.isOfflineFallback) ...<Widget>[
                         Card(

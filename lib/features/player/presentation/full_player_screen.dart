@@ -1045,6 +1045,7 @@ Future<void> _showBookmarksSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (sheetContext) => _BookmarksSheetContent(controller: controller),
   );

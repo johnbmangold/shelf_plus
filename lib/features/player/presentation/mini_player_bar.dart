@@ -61,48 +61,51 @@ class _IdleMiniPlayer extends StatelessWidget {
         color: tokens.miniPlayerSurface,
         border: Border(top: BorderSide(color: tokens.hairlineBorder)),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        child: Row(
-          children: <Widget>[
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHigh,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: tokens.hairlineBorder),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: tokens.hairlineBorder),
+                ),
+                child: Icon(
+                  Icons.headphones_outlined,
+                  color: tokens.subtleMetaText,
+                  size: 20,
+                ),
               ),
-              child: Icon(
-                Icons.headphones_outlined,
-                color: tokens.subtleMetaText,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(
-                    l10n.miniPlayerIdleTitle,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    l10n.miniPlayerIdleSubtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: tokens.subtleMetaText,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Text(
+                      l10n.miniPlayerIdleTitle,
+                      style: theme.textTheme.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                    Text(
+                      l10n.miniPlayerIdleSubtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: tokens.subtleMetaText,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -141,98 +144,103 @@ class _ActiveMiniPlayer extends StatelessWidget {
         color: tokens.miniPlayerSurface,
         border: Border(top: BorderSide(color: tokens.hairlineBorder)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          LinearProgressIndicator(
-            key: const Key('mini_player_progress'),
-            value: controller.progressRatio,
-            minHeight: 2.5,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            semanticsLabel: displayTitle,
-            semanticsValue: '${(controller.progressRatio * 100).round()}%',
-          ),
-          Semantics(
-            container: true,
-            label: '$displayTitle, $subtitle',
-            hint: l10n.playerTitle,
-            child: InkWell(
-              key: const Key('mini_player_bar'),
-              onTap: onOpenPlayer,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                child: Row(
-                  children: <Widget>[
-                    BookCoverImage(
-                      title: book.title,
-                      size: 42,
-                      coverUrl: controller.activeCoverUrl,
-                      localCoverPath: controller.activeLocalCoverPath,
-                      headers: controller.activeCoverHeaders,
-                      enableNetworkImage: enableNetworkImages,
-                      borderRadius: 8,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: <Widget>[
-                          Text(
-                            displayTitle,
-                            style: theme.textTheme.titleSmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          Text(
-                            controller.isBusy ? l10n.playerBuffering : subtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: tokens.subtleMetaText,
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            LinearProgressIndicator(
+              key: const Key('mini_player_progress'),
+              value: controller.progressRatio,
+              minHeight: 2.5,
+              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              semanticsLabel: displayTitle,
+              semanticsValue: '${(controller.progressRatio * 100).round()}%',
+            ),
+            Semantics(
+              container: true,
+              label: '$displayTitle, $subtitle',
+              hint: l10n.playerTitle,
+              child: InkWell(
+                key: const Key('mini_player_bar'),
+                onTap: onOpenPlayer,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      BookCoverImage(
+                        title: book.title,
+                        size: 42,
+                        coverUrl: controller.activeCoverUrl,
+                        localCoverPath: controller.activeLocalCoverPath,
+                        headers: controller.activeCoverHeaders,
+                        enableNetworkImage: enableNetworkImages,
+                        borderRadius: 8,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              displayTitle,
+                              style: theme.textTheme.titleSmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                            Text(
+                              controller.isBusy
+                                  ? l10n.playerBuffering
+                                  : subtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: tokens.subtleMetaText,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      key: const Key('mini_player_rewind_button'),
-                      tooltip: l10n.playerRewindSeconds(
-                        controller.skipBackwardSeconds,
+                      IconButton(
+                        key: const Key('mini_player_rewind_button'),
+                        tooltip: l10n.playerRewindSeconds(
+                          controller.skipBackwardSeconds,
+                        ),
+                        onPressed: () {
+                          unawaited(controller.rewind());
+                        },
+                        icon: Icon(switch (controller.skipBackwardSeconds) {
+                          5 => Icons.replay_5_rounded,
+                          10 => Icons.replay_10_rounded,
+                          30 => Icons.replay_30_rounded,
+                          _ => Icons.replay_rounded,
+                        }),
                       ),
-                      onPressed: () {
-                        unawaited(controller.rewind());
-                      },
-                      icon: Icon(switch (controller.skipBackwardSeconds) {
-                        5 => Icons.replay_5_rounded,
-                        10 => Icons.replay_10_rounded,
-                        30 => Icons.replay_30_rounded,
-                        _ => Icons.replay_rounded,
-                      }),
-                    ),
-                    IconButton.filled(
-                      key: const Key('mini_player_play_pause_button'),
-                      tooltip: controller.isPlaying
-                          ? l10n.playerPause
-                          : l10n.playerPlay,
-                      onPressed: () {
-                        unawaited(controller.togglePlayPause());
-                      },
-                      icon: Icon(
-                        controller.isPlaying
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
+                      IconButton.filled(
+                        key: const Key('mini_player_play_pause_button'),
+                        tooltip: controller.isPlaying
+                            ? l10n.playerPause
+                            : l10n.playerPlay,
+                        onPressed: () {
+                          unawaited(controller.togglePlayPause());
+                        },
+                        icon: Icon(
+                          controller.isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

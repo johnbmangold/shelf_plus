@@ -62,39 +62,48 @@ class AppShellScaffold extends StatelessWidget {
     );
 
     if (useRail) {
+      final railBackground =
+          Theme.of(context).navigationRailTheme.backgroundColor ??
+          Theme.of(context).colorScheme.surface;
       return Scaffold(
         body: Row(
           children: <Widget>[
-            NavigationRail(
-              key: const Key('app_navigation_rail'),
-              extended: extendedRail,
-              labelType: extendedRail
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: onDestinationSelected,
-              destinations: <NavigationRailDestination>[
-                NavigationRailDestination(
-                  icon: const Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home),
-                  label: Text(l10n.navHome),
+            ColoredBox(
+              color: railBackground,
+              child: SafeArea(
+                right: false,
+                child: NavigationRail(
+                  key: const Key('app_navigation_rail'),
+                  extended: extendedRail,
+                  labelType: extendedRail
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  selectedIndex: navigationShell.currentIndex,
+                  onDestinationSelected: onDestinationSelected,
+                  destinations: <NavigationRailDestination>[
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.home_outlined),
+                      selectedIcon: const Icon(Icons.home),
+                      label: Text(l10n.navHome),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.library_books_outlined),
+                      selectedIcon: const Icon(Icons.library_books),
+                      label: Text(l10n.navLibrary),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.download_outlined),
+                      selectedIcon: const Icon(Icons.download),
+                      label: Text(l10n.navDownloads),
+                    ),
+                    NavigationRailDestination(
+                      icon: const Icon(Icons.settings_outlined),
+                      selectedIcon: const Icon(Icons.settings),
+                      label: Text(l10n.navSettings),
+                    ),
+                  ],
                 ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.library_books_outlined),
-                  selectedIcon: const Icon(Icons.library_books),
-                  label: Text(l10n.navLibrary),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.download_outlined),
-                  selectedIcon: const Icon(Icons.download),
-                  label: Text(l10n.navDownloads),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.settings_outlined),
-                  selectedIcon: const Icon(Icons.settings),
-                  label: Text(l10n.navSettings),
-                ),
-              ],
+              ),
             ),
             const VerticalDivider(width: 1, thickness: 1),
             Expanded(child: contentColumn),

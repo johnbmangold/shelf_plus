@@ -378,6 +378,9 @@ class _PodcastDetailScreenState extends State<PodcastDetailScreen> {
                       );
                     },
                   ),
+                SliverToBoxAdapter(
+                  child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                ),
               ],
             ),
           ),

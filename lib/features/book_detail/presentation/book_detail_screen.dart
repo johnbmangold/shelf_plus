@@ -296,6 +296,7 @@ class _BookDetailView extends StatelessWidget {
         await showModalBottomSheet<void>(
           context: context,
           isScrollControlled: true,
+          useSafeArea: true,
           showDragHandle: true,
           builder: (_) => _AddToListSheet(
             book: book,
@@ -587,7 +588,12 @@ class _OverviewTab extends StatelessWidget {
     final tokens = context.shelfTokens;
 
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        20 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: <Widget>[
         Text(
           book.description ?? l10n.bookDetailNoDescription,
@@ -696,7 +702,12 @@ class _ChaptersTab extends StatelessWidget {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: chapters.length,
       separatorBuilder: (context, index) => const Divider(),
       itemBuilder: (context, index) {
@@ -742,7 +753,12 @@ class _BookmarksTab extends StatelessWidget {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.paddingOf(context).bottom,
+      ),
       itemCount: bookmarks.length,
       separatorBuilder: (context, index) => const Divider(),
       itemBuilder: (context, index) {
