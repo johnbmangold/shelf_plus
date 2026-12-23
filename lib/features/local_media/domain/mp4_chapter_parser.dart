@@ -111,7 +111,26 @@ abstract final class Mp4ChapterParser {
           case 'moov' || 'udta' || 'ilst':
             walkBoxes(payloadStart, payloadEnd);
           case 'meta':
-            if (payloadStart + 4 <= payloadEnd) {
+            // QuickTime-style `meta` atoms omit the 4-byte ISO FullBox header
+            // and place child atoms (`hdlr`, `ilst`, `keys`, etc.) at offset 0.
+            if (payloadStart + 8 <= payloadEnd) {
+              final maybeChild = latin1.decode(
+                bytes.sublist(payloadStart + 4, payloadStart + 8),
+              );
+              const directChildren = <String>{
+                'hdlr',
+                'ilst',
+                'keys',
+                'mhdr',
+                'free',
+                'udta',
+              };
+              if (directChildren.contains(maybeChild)) {
+                walkBoxes(payloadStart, payloadEnd);
+              } else if (payloadStart + 4 <= payloadEnd) {
+                walkBoxes(payloadStart + 4, payloadEnd);
+              }
+            } else if (payloadStart + 4 <= payloadEnd) {
               walkBoxes(payloadStart + 4, payloadEnd);
             }
           case 'mvhd':

@@ -38,23 +38,33 @@ class PureDartEpubParser implements EbookDocumentParser {
 
     final manifest = <String, String>{};
     String? ncxHref;
+    String? navHref;
     for (final item in opfXml.descendants.whereType<XmlElement>()) {
       if (item.localName != 'item') continue;
       final id = item.getAttribute('id');
       final href = item.getAttribute('href');
       if (id == null || href == null) continue;
-      final resolved = parser._joinPath(opfDir, Uri.decodeFull(href));
+      final resolved = parser._joinPath(opfDir, parser._safeDecodeUri(href));
       manifest[id] = resolved;
       final mediaType = item.getAttribute('media-type') ?? '';
+      final properties = (item.getAttribute('properties') ?? '').split(
+        RegExp(r'\s+'),
+      );
+      if (properties.contains('nav')) {
+        navHref ??= resolved;
+      }
       if (mediaType == 'application/x-dtbncx+xml' ||
           resolved.toLowerCase().endsWith('.ncx')) {
         ncxHref = resolved;
       }
     }
 
-    final tocTitles = ncxHref != null && files.containsKey(ncxHref)
-        ? parser._parseNcxTitles(files[ncxHref]!, parser._dirname(ncxHref))
-        : const <String, String>{};
+    final tocTitles = <String, String>{
+      if (ncxHref != null && files.containsKey(ncxHref))
+        ...parser._parseNcxTitles(files[ncxHref]!, parser._dirname(ncxHref)),
+      if (navHref != null && files.containsKey(navHref))
+        ...parser._parseNavTitles(files[navHref]!, parser._dirname(navHref)),
+    };
 
     final spineHrefs = <String>[];
     for (final itemref in opfXml.descendants.whereType<XmlElement>()) {
@@ -132,7 +142,7 @@ class PureDartEpubParser implements EbookDocumentParser {
         }
         if (label != null && src != null && src.isNotEmpty) {
           final cleanSrc = src.split('#').first;
-          final resolved = _joinPath(ncxDir, Uri.decodeFull(cleanSrc));
+          final resolved = _joinPath(ncxDir, _safeDecodeUri(cleanSrc));
           titles.putIfAbsent(resolved, () => label!);
         }
       }
@@ -142,9 +152,76 @@ class PureDartEpubParser implements EbookDocumentParser {
     return titles;
   }
 
-  ({String? headingTitle, List<EbookBlock> blocks}) _parseXhtml(String raw) {
+  Map<String, String> _parseNavTitles(ArchiveFile file, String navDir) {
+    final titles = <String, String>{};
     try {
-      final doc = XmlDocument.parse(raw);
+      final doc = XmlDocument.parse(_normalizeHtmlEntities(_readText(file)));
+      final navElements = doc.descendants
+          .whereType<XmlElement>()
+          .where((el) => el.localName.toLowerCase() == 'nav')
+          .toList(growable: false);
+      final tocNavs = navElements.where((el) {
+        final epubType = el.attributes
+            .where((a) => a.localName == 'type')
+            .map((a) => a.value.toLowerCase())
+            .join(' ');
+        return epubType.split(RegExp(r'\s+')).contains('toc');
+      });
+      final targetNavs = tocNavs.isNotEmpty ? tocNavs : navElements;
+      for (final nav in targetNavs) {
+        for (final link in nav.descendants.whereType<XmlElement>()) {
+          if (link.localName.toLowerCase() != 'a') continue;
+          final href = link.getAttribute('href');
+          final label = _collapseWhitespace(link.innerText);
+          if (href == null || href.isEmpty || label.isEmpty) continue;
+          final cleanHref = href.split('#').first;
+          if (cleanHref.isEmpty) continue;
+          final resolved = _joinPath(navDir, _safeDecodeUri(cleanHref));
+          titles.putIfAbsent(resolved, () => label);
+        }
+      }
+    } on XmlException {
+      // Ignore malformed EPUB 3 nav document.
+    }
+    return titles;
+  }
+
+  String _safeDecodeUri(String value) {
+    try {
+      return Uri.decodeFull(value);
+    } on Object {
+      return value;
+    }
+  }
+
+  static const Map<String, String> _htmlEntityReplacements = <String, String>{
+    '&nbsp;': '\u00A0',
+    '&mdash;': '\u2014',
+    '&ndash;': '\u2013',
+    '&rsquo;': '\u2019',
+    '&lsquo;': '\u2018',
+    '&rdquo;': '\u201D',
+    '&ldquo;': '\u201C',
+    '&hellip;': '\u2026',
+    '&copy;': '\u00A9',
+    '&trade;': '\u2122',
+    '&reg;': '\u00AE',
+  };
+
+  String _normalizeHtmlEntities(String input) {
+    var result = input;
+    for (final entry in _htmlEntityReplacements.entries) {
+      if (result.contains(entry.key)) {
+        result = result.replaceAll(entry.key, entry.value);
+      }
+    }
+    return result;
+  }
+
+  ({String? headingTitle, List<EbookBlock> blocks}) _parseXhtml(String raw) {
+    final normalized = _normalizeHtmlEntities(raw);
+    try {
+      final doc = XmlDocument.parse(normalized);
       String? headingTitle;
       final blocks = <EbookBlock>[];
 
@@ -195,8 +272,33 @@ class PureDartEpubParser implements EbookDocumentParser {
       }
       return (headingTitle: headingTitle, blocks: blocks);
     } on XmlException {
+      final withoutMeta = normalized
+          .replaceAll(
+            RegExp(
+              r'<head\b[^>]*>.*?</head>',
+              caseSensitive: false,
+              dotAll: true,
+            ),
+            ' ',
+          )
+          .replaceAll(
+            RegExp(
+              r'<style\b[^>]*>.*?</style>',
+              caseSensitive: false,
+              dotAll: true,
+            ),
+            ' ',
+          )
+          .replaceAll(
+            RegExp(
+              r'<script\b[^>]*>.*?</script>',
+              caseSensitive: false,
+              dotAll: true,
+            ),
+            ' ',
+          );
       final stripped = _collapseWhitespace(
-        raw.replaceAll(RegExp('<[^>]+>'), ' '),
+        withoutMeta.replaceAll(RegExp('<[^>]+>'), ' '),
       );
       return (
         headingTitle: null,

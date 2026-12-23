@@ -232,10 +232,12 @@ class PlayerController extends ChangeNotifier {
     return mapped;
   }
 
-  /// Total book duration in seconds.
+  /// Total book or active podcast episode duration in seconds.
   double get durationSec {
     final sessionDuration = _activeSession?.durationSec ?? 0;
     if (sessionDuration > 0) return sessionDuration;
+    final episodeDuration = _activeEpisode?.durationSec ?? 0;
+    if (episodeDuration > 0) return episodeDuration;
     final bookDuration = _activeBook?.durationSec ?? 0;
     if (bookDuration > 0) return bookDuration;
     return _mapper.totalDurationSec;
@@ -759,11 +761,13 @@ class PlayerController extends ChangeNotifier {
     await _engine.loadBook(
       metadata: AudioBookMetadata(
         itemId: book.id,
-        title: book.title,
-        author: book.authorsDisplay,
+        title: activeDisplayTitle.isNotEmpty ? activeDisplayTitle : book.title,
+        author: activeDisplaySubtitle.isNotEmpty
+            ? activeDisplaySubtitle
+            : book.authorsDisplay,
         durationSec: playbackSession.durationSec > 0
             ? playbackSession.durationSec
-            : book.durationSec,
+            : (_activeEpisode?.durationSec ?? book.durationSec),
         coverUri: coverUrl != null ? Uri.parse(coverUrl) : null,
         coverHeaders: headers,
       ),
@@ -1444,8 +1448,10 @@ class PlayerController extends ChangeNotifier {
     final now = _now();
     final snapshot = HomeWidgetSnapshot(
       itemId: book.id,
-      title: book.title,
-      author: book.authorsDisplay,
+      title: activeDisplayTitle.isNotEmpty ? activeDisplayTitle : book.title,
+      author: activeDisplaySubtitle.isNotEmpty
+          ? activeDisplaySubtitle
+          : book.authorsDisplay,
       chapterTitle: currentChapter?.title,
       progressRatio: ratio,
       remainingSec: remaining,

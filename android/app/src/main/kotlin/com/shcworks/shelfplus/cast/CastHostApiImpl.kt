@@ -18,6 +18,7 @@ import com.google.android.gms.common.images.WebImage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 class CastHostApiImpl(
@@ -31,6 +32,12 @@ class CastHostApiImpl(
 
     private val progressListener = RemoteMediaClient.ProgressListener { progressMs, _ ->
         emitCurrentState(progressMs / 1000.0)
+    }
+
+    private val mediaCallback = object : RemoteMediaClient.Callback() {
+        override fun onStatusUpdated() {
+            emitCurrentState()
+        }
     }
 
     private val sessionListener = object : SessionManagerListener<CastSession> {
@@ -82,6 +89,7 @@ class CastHostApiImpl(
 
     override fun showDevicePicker() {
         mainHandler.post {
+            if (activity.isFinishing || activity.isDestroyed) return@post
             val ctx = castContext ?: return@post
             try {
                 val active = ctx.sessionManager.currentCastSession
@@ -110,11 +118,16 @@ class CastHostApiImpl(
                     addImage(WebImage(Uri.parse(it)))
                 }
             }
+            val streamDurationMs = if (request.durationSec > 0.0) {
+                (request.durationSec * 1000.0).toLong()
+            } else {
+                MediaInfo.UNKNOWN_DURATION
+            }
             val mediaInfo = MediaInfo.Builder(request.streamUrl)
                 .setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
                 .setContentType(request.contentType)
                 .setMetadata(metadata)
-                .setStreamDuration((request.durationSec * 1000.0).toLong())
+                .setStreamDuration(streamDurationMs)
                 .build()
             val loadRequest = MediaLoadRequestData.Builder()
                 .setMediaInfo(mediaInfo)
@@ -174,15 +187,39 @@ class CastHostApiImpl(
         )
     }
 
+    fun dispose() {
+        mainHandler.removeCallbacksAndMessages(null)
+        currentSession?.remoteMediaClient?.let { client ->
+            client.removeProgressListener(progressListener)
+            client.unregisterCallback(mediaCallback)
+        }
+        currentSession = null
+        castContext?.sessionManager?.removeSessionManagerListener(
+            sessionListener,
+            CastSession::class.java,
+        )
+        castContext = null
+        mainScope.cancel()
+    }
+
     private fun attachSession(session: CastSession) {
-        currentSession?.remoteMediaClient?.removeProgressListener(progressListener)
+        currentSession?.remoteMediaClient?.let { prev ->
+            prev.removeProgressListener(progressListener)
+            prev.unregisterCallback(mediaCallback)
+        }
         currentSession = session
-        session.remoteMediaClient?.addProgressListener(progressListener, 1000L)
+        session.remoteMediaClient?.let { client ->
+            client.addProgressListener(progressListener, 1000L)
+            client.registerCallback(mediaCallback)
+        }
         emitCurrentState()
     }
 
     private fun detachSession() {
-        currentSession?.remoteMediaClient?.removeProgressListener(progressListener)
+        currentSession?.remoteMediaClient?.let { client ->
+            client.removeProgressListener(progressListener)
+            client.unregisterCallback(mediaCallback)
+        }
         currentSession = null
         emitSnapshot(CastConnectionStatus.DISCONNECTED, null, 0.0, false)
     }

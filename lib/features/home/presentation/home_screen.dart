@@ -147,9 +147,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       viewModel: vm,
                       enableNetworkImages: widget.enableNetworkImages,
                       onOpenBook: (id) {
-                        final isPod = vm.recentlyAddedBooks.any(
-                          (b) => b.id == id && b.isPodcast,
-                        );
+                        final isPod = vm.isPodcast(id);
                         final builder = isPod
                             ? (widget.podcastDetailRouteBuilder ??
                                   widget.bookDetailRouteBuilder)

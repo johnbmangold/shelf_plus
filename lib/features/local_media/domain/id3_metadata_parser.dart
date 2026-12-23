@@ -72,6 +72,7 @@ abstract final class Id3MetadataParser {
     }
 
     final majorVersion = bytes[3];
+    final flags = bytes[5];
     final tagSize = _decodeSyncsafe(bytes, 6);
     final tagEnd = (10 + tagSize).clamp(10, bytes.length);
 
@@ -83,6 +84,16 @@ abstract final class Id3MetadataParser {
     final chapters = <LocalScannedChapter>[];
 
     var offset = 10;
+    if ((flags & 0x40) != 0 && offset + 4 <= tagEnd) {
+      // Skip ID3v2 extended header: v2.4 stores syncsafe size inclusive of the
+      // 4-byte size field; v2.3 stores 32-bit size excluding those 4 bytes.
+      final extSize = majorVersion == 4
+          ? _decodeSyncsafe(bytes, offset)
+          : 4 + _decodeUint32(bytes, offset);
+      if (extSize > 0 && offset + extSize <= tagEnd) {
+        offset += extSize;
+      }
+    }
     while (offset + 10 <= tagEnd) {
       if (bytes[offset] == 0) break;
       final frameId = latin1.decode(bytes.sublist(offset, offset + 4));

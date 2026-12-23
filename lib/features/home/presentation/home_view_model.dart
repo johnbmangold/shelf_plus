@@ -76,6 +76,10 @@ class HomeViewModel extends ChangeNotifier {
   /// Whether there are any cached books to display.
   bool get isEmpty => _allBooks.isEmpty;
 
+  /// Returns whether cached item [itemId] is a podcast show.
+  bool isPodcast(String itemId) =>
+      _allBooks.any((book) => book.id == itemId && book.isPodcast);
+
   /// Builds a subpath-safe cover URL for [book], or `null` if no cover
   /// exists.
   String? coverUrlFor(BookSummary book) {

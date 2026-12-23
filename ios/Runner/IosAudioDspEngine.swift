@@ -72,6 +72,8 @@ final class IosAudioDspEngine {
 
   deinit {
     NotificationCenter.default.removeObserver(self)
+    downloadTask?.cancel()
+    downloadTask = nil
     stopTimer()
     removeSilenceTap()
     engine.stop()
@@ -105,11 +107,24 @@ final class IosAudioDspEngine {
   }
 
   private func registerNotifications() {
-    NotificationCenter.default.addObserver(
+    let center = NotificationCenter.default
+    center.addObserver(
       self,
       selector: #selector(handleConfigurationChange(_:)),
       name: .AVAudioEngineConfigurationChange,
       object: engine
+    )
+    center.addObserver(
+      self,
+      selector: #selector(handleAudioInterruption(_:)),
+      name: AVAudioSession.interruptionNotification,
+      object: AVAudioSession.sharedInstance()
+    )
+    center.addObserver(
+      self,
+      selector: #selector(handleRouteChange(_:)),
+      name: AVAudioSession.routeChangeNotification,
+      object: AVAudioSession.sharedInstance()
     )
   }
 
@@ -123,11 +138,56 @@ final class IosAudioDspEngine {
   @objc private func handleConfigurationChange(_ notification: Notification) {
     stateQueue.async { [weak self] in
       guard let self else { return }
-      if self.isPlaying, !self.engine.isRunning {
-        try? self.engine.start()
-        self.playerNode.play()
+      let wasPlaying = self.isPlaying
+      let currentFrame = self.currentFramePosition()
+      self.removeSilenceTap()
+      self.seekOffsetFrame = currentFrame
+      self.pausedFramePosition = currentFrame
+      self.installSilenceTapIfNeeded()
+      if wasPlaying {
+        do {
+          if !self.engine.isRunning {
+            self.engine.prepare()
+            try self.engine.start()
+          }
+          self.scheduleFromCurrentOffset()
+          self.playerNode.play()
+        } catch {
+          self.isPlaying = false
+          self.syncTapFlags()
+          self.stopTimer()
+          self.emitSnapshot()
+        }
       }
     }
+  }
+
+  @objc private func handleAudioInterruption(_ notification: Notification) {
+    guard let info = notification.userInfo,
+          let typeRaw = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+          let type = AVAudioSession.InterruptionType(rawValue: typeRaw) else {
+      return
+    }
+    if type == .began {
+      pause()
+    }
+  }
+
+  @objc private func handleRouteChange(_ notification: Notification) {
+    guard let info = notification.userInfo,
+          let reasonRaw = info[AVAudioSessionRouteChangeReasonKey] as? UInt,
+          let reason = AVAudioSession.RouteChangeReason(rawValue: reasonRaw) else {
+      return
+    }
+    if reason == .oldDeviceUnavailable {
+      pause()
+    }
+  }
+
+  private func activateAudioSession() {
+    let session = AVAudioSession.sharedInstance()
+    try? session.setCategory(.playback, mode: .spokenAudio, options: [])
+    try? session.setActive(true)
   }
 
   func loadTrack(
@@ -275,19 +335,24 @@ final class IosAudioDspEngine {
       seekOffsetFrame = AVAudioFramePosition(clampedSec * sampleRate)
       pausedFramePosition = seekOffsetFrame
 
+      if engine.isRunning {
+        removeSilenceTap()
+        engine.stop()
+      }
+      activateAudioSession()
       engine.disconnectNodeOutput(playerNode)
       engine.connect(playerNode, to: timePitch, format: file.processingFormat)
       installSilenceTapIfNeeded()
 
-      if !engine.isRunning {
-        engine.prepare()
-        try engine.start()
-      }
+      engine.prepare()
+      try engine.start()
 
       scheduleFromCurrentOffset()
-      status = .ready
-      isPlaying = false
-      emitSnapshot()
+      if status != .completed {
+        status = .ready
+        isPlaying = false
+        emitSnapshot()
+      }
       completion(.success(()))
     } catch {
       failLoad(message: error.localizedDescription, completion: completion)

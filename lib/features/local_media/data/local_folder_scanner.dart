@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
@@ -192,7 +193,16 @@ class LocalFolderScanner {
     int depth = 0,
   }) async {
     if (depth > 6) return;
-    final entries = dir.listSync(followLinks: false);
+    final List<FileSystemEntity> entries;
+    try {
+      entries = dir.listSync(followLinks: false);
+    } on FileSystemException catch (err) {
+      _logger.fine(
+        'Skipping unreadable local directory ${dir.path}: $err',
+        scope: 'local_media',
+      );
+      return;
+    }
     final m4bFiles = <File>[];
     final multiTrackFiles = <File>[];
     final subdirs = <Directory>[];
@@ -250,18 +260,56 @@ class LocalFolderScanner {
 
     if (multiTrackFiles.isNotEmpty) {
       final parsedTracks =
-          <({File file, int? trackNum, String title, Id3Metadata id3})>[];
+          <
+            ({
+              File file,
+              int? trackNum,
+              String title,
+              String? author,
+              String? album,
+              double? durationSec,
+              Uint8List? coverBytes,
+              List<LocalScannedChapter> chapters,
+            })
+          >[];
       for (final file in multiTrackFiles) {
-        final isMp3 = file.path.toLowerCase().endsWith('.mp3');
-        final id3 = isMp3
-            ? await Id3MetadataParser.parseFile(file.path)
-            : const Id3Metadata();
-        parsedTracks.add((
-          file: file,
-          trackNum: id3.trackNumber,
-          title: id3.title ?? _stem(file.path),
-          id3: id3,
-        ));
+        final lower = file.path.toLowerCase();
+        if (lower.endsWith('.mp3')) {
+          final id3 = await Id3MetadataParser.parseFile(file.path);
+          parsedTracks.add((
+            file: file,
+            trackNum: id3.trackNumber,
+            title: id3.title ?? _stem(file.path),
+            author: id3.author,
+            album: id3.album,
+            durationSec: null,
+            coverBytes: id3.coverBytes,
+            chapters: id3.chapters,
+          ));
+        } else if (lower.endsWith('.m4a')) {
+          final mp4 = await Mp4ChapterParser.parseFile(file.path);
+          parsedTracks.add((
+            file: file,
+            trackNum: null,
+            title: mp4.title ?? _stem(file.path),
+            author: mp4.author,
+            album: mp4.album,
+            durationSec: mp4.durationSec > 0 ? mp4.durationSec : null,
+            coverBytes: mp4.coverBytes,
+            chapters: mp4.chapters,
+          ));
+        } else {
+          parsedTracks.add((
+            file: file,
+            trackNum: null,
+            title: _stem(file.path),
+            author: null,
+            album: null,
+            durationSec: null,
+            coverBytes: null,
+            chapters: const <LocalScannedChapter>[],
+          ));
+        }
       }
       parsedTracks.sort((a, b) {
         if (a.trackNum != null && b.trackNum != null) {
@@ -271,19 +319,29 @@ class LocalFolderScanner {
         return _basename(a.file.path).compareTo(_basename(b.file.path));
       });
 
-      final firstId3 = parsedTracks.first.id3;
-      final bookTitle = firstId3.album ?? _basename(dir.path);
-      final author = firstId3.author ?? '';
+      final firstTrack = parsedTracks.first;
+      final bookTitle = firstTrack.album ?? _basename(dir.path);
+      final author = firstTrack.author ?? '';
+      final coverBytes = parsedTracks
+          .map((t) => t.coverBytes)
+          .whereType<Uint8List>()
+          .firstOrNull;
       final tracks = <LocalScannedTrack>[];
-      final chapters = <LocalScannedChapter>[];
+      final fallbackChapters = <LocalScannedChapter>[];
+      final embeddedChapters = <LocalScannedChapter>[];
       var offset = 0.0;
 
       for (var i = 0; i < parsedTracks.length; i++) {
         final entry = parsedTracks[i];
-        final size = entry.file.statSync().size;
-        // Approximate duration fallback (~16 KB/s for 128kbps MP3) when
-        // container duration is not embedded.
-        final estDur = size > 0 ? (size / 16000.0).clamp(1.0, 86400.0) : 1.0;
+        var size = 0;
+        try {
+          size = entry.file.statSync().size;
+        } on FileSystemException {
+          size = 0;
+        }
+        final estDur =
+            entry.durationSec ??
+            (size > 0 ? (size / 16000.0).clamp(1.0, 86400.0) : 1.0);
         tracks.add(
           LocalScannedTrack(
             index: i,
@@ -294,13 +352,22 @@ class LocalFolderScanner {
             sizeBytes: size,
           ),
         );
-        chapters.add(
+        fallbackChapters.add(
           LocalScannedChapter(
             title: entry.title,
             startSec: offset,
             endSec: offset + estDur,
           ),
         );
+        for (final ch in entry.chapters) {
+          embeddedChapters.add(
+            LocalScannedChapter(
+              title: ch.title,
+              startSec: offset + ch.startSec,
+              endSec: offset + ch.endSec,
+            ),
+          );
+        }
         offset += estDur;
       }
 
@@ -312,8 +379,10 @@ class LocalFolderScanner {
           folderPath: dir.path,
           durationSec: offset,
           tracks: tracks,
-          chapters: firstId3.chapters.isNotEmpty ? firstId3.chapters : chapters,
-          coverImageBytes: firstId3.coverBytes,
+          chapters: embeddedChapters.isNotEmpty
+              ? embeddedChapters
+              : fallbackChapters,
+          coverImageBytes: coverBytes,
           coverFilePath: folderCover,
         ),
       );

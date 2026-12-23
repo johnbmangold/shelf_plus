@@ -144,6 +144,14 @@ void main() {
         check(headRes.statusCode).equals(HttpStatus.ok);
         check(headRes.contentLength).equals(10);
         check(await utf8.decodeStream(headRes)).equals('');
+
+        // Out-of-bounds byte range returns 416 Range Not Satisfiable.
+        final oobReq = await client.getUrl(dataUri);
+        oobReq.headers.set(HttpHeaders.rangeHeader, 'bytes=50-60');
+        final oobRes = await oobReq.close();
+        check(oobRes.statusCode)
+            .equals(HttpStatus.requestedRangeNotSatisfiable);
+        await oobRes.drain<void>();
       },
     );
 

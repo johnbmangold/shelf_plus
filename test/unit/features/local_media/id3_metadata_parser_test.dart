@@ -134,43 +134,28 @@ void main() {
     check(parsed.coverBytes!.length).equals(4);
   });
 
-  test('Id3MetadataParser parses UTF-16 BOM text and APIC artwork', () {
-    // UTF-16LE BOM + "Hi"
-    final utf16Payload = Uint8List.fromList(<int>[
-      1, // UTF-16 with BOM
-      0xFF, 0xFE, // LE BOM
-      0x48, 0x00, // 'H'
-      0x69, 0x00, // 'i'
+  test('Id3MetadataParser skips ID3v2.3 extended header before frames', () {
+    // ID3v2.3 extended header: 4-byte size (6) + 6 bytes of ext header payload.
+    final extHeader = Uint8List.fromList(<int>[
+      0, 0, 0, 6, // size = 6 (excludes these 4 bytes in v2.3)
+      0, 0, // flags
+      0, 0, 0, 0, // padding size
     ]);
-    // APIC: encoding(0) + "image/jpeg\0" + picType(3) + "desc\0" + imageBytes
-    final apicPayload =
-        (BytesBuilder()
-              ..addByte(0)
-              ..add(latin1.encode('image/jpeg'))
-              ..addByte(0)
-              ..addByte(3)
-              ..add(latin1.encode('cover'))
-              ..addByte(0)
-              ..add(const <int>[0xFF, 0xD8, 0xFF, 0xE0]))
-            .toBytes();
-
+    final frame = _textFrame('TIT2', 'After Extended Header');
     final body =
         (BytesBuilder()
-              ..add(_frame('TIT2', utf16Payload))
-              ..add(_frame('APIC', apicPayload)))
+              ..add(extHeader)
+              ..add(frame))
             .toBytes();
-
     final tag =
         (BytesBuilder()
               ..add(latin1.encode('ID3'))
-              ..add(const <int>[3, 0, 0])
+              ..add(const <int>[3, 0, 0x40]) // v2.3 with extended header flag
               ..add(_syncsafe(body.length))
               ..add(body))
             .toBytes();
 
     final parsed = Id3MetadataParser.parseBytes(tag);
-    check(parsed.title).equals('Hi');
-    check(parsed.coverBytes).isNotNull();
-    check(parsed.coverBytes!.length).equals(4);
+    check(parsed.title).equals('After Extended Header');
   });
 }

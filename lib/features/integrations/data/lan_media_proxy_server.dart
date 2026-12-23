@@ -59,17 +59,20 @@ class LanMediaProxyServer {
   /// Bound TCP port, or `null` when stopped.
   int? get port => _server?.port;
 
+  int _generation = 0;
+
   /// Starts the ephemeral HTTP server if not already running.
   Future<bool> start() {
     if (_server != null) return Future<bool>.syncValue(true);
-    return _startFuture ??= _doStart().whenComplete(() {
+    return _startFuture ??= _doStart(_generation).whenComplete(() {
       _startFuture = null;
     });
   }
 
-  Future<bool> _doStart() async {
+  Future<bool> _doStart(int startGeneration) async {
     if (_server != null) return true;
     final lanIp = await _lanAddressResolver();
+    if (startGeneration != _generation) return false;
     if (lanIp == null || lanIp.isEmpty) {
       _logger?.warning(
         'Unable to resolve LAN IPv4 address for Cast proxy',
@@ -79,6 +82,10 @@ class LanMediaProxyServer {
     }
 
     final server = await HttpServer.bind(_bindAddress, 0);
+    if (startGeneration != _generation) {
+      await server.close(force: true);
+      return false;
+    }
     _server = server;
     _httpClient = HttpClient();
     _lanAddress = lanIp;
@@ -132,6 +139,7 @@ class LanMediaProxyServer {
 
   /// Stops the HTTP server and clears all registered routes and session tokens.
   Future<void> stop() async {
+    _generation++;
     final server = _server;
     _server = null;
     _sessionToken = null;
@@ -215,16 +223,44 @@ class LanMediaProxyServer {
       late final int clampedEnd;
       if (rawStart.isEmpty && rawEnd.isNotEmpty) {
         final suffix = int.tryParse(rawEnd) ?? 0;
-        clampedStart = suffix > 0
-            ? (totalLength - suffix).clamp(0, totalLength - 1)
-            : 0;
+        if (suffix <= 0) {
+          response
+            ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+            ..headers.set(
+              HttpHeaders.contentRangeHeader,
+              'bytes */$totalLength',
+            );
+          await response.close();
+          return;
+        }
+        clampedStart = (totalLength - suffix).clamp(0, totalLength - 1);
         clampedEnd = totalLength - 1;
       } else {
         final start = int.tryParse(rawStart) ?? 0;
+        if (start < 0 || start >= totalLength) {
+          response
+            ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+            ..headers.set(
+              HttpHeaders.contentRangeHeader,
+              'bytes */$totalLength',
+            );
+          await response.close();
+          return;
+        }
         final end = rawEnd.isNotEmpty
             ? (int.tryParse(rawEnd) ?? (totalLength - 1))
             : (totalLength - 1);
-        clampedStart = start.clamp(0, totalLength - 1);
+        if (end < start) {
+          response
+            ..statusCode = HttpStatus.requestedRangeNotSatisfiable
+            ..headers.set(
+              HttpHeaders.contentRangeHeader,
+              'bytes */$totalLength',
+            );
+          await response.close();
+          return;
+        }
+        clampedStart = start;
         clampedEnd = end.clamp(clampedStart, totalLength - 1);
       }
       final chunkLength = clampedEnd - clampedStart + 1;

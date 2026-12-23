@@ -15,6 +15,8 @@ import com.shcworks.shelfplus.widget.HomeWidgetHostApiImpl
 import io.flutter.embedding.engine.FlutterEngine
 
 class MainActivity : AudioServiceActivity() {
+    private var castHostApi: CastHostApiImpl? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -38,10 +40,19 @@ class MainActivity : AudioServiceActivity() {
             messenger,
             HomeWidgetHostApiImpl(applicationContext),
         )
-        CastHostApi.setUp(
-            messenger,
-            CastHostApiImpl(this, CastFlutterApi(messenger)),
-        )
+        castHostApi?.dispose()
+        val castApi = CastHostApiImpl(this, CastFlutterApi(messenger))
+        castHostApi = castApi
+        CastHostApi.setUp(messenger, castApi)
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        val messenger = flutterEngine.dartExecutor.binaryMessenger
+        castHostApi?.dispose()
+        castHostApi = null
+        CastHostApi.setUp(messenger, null)
+        HomeWidgetHostApi.setUp(messenger, null)
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     companion object {

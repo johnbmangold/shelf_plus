@@ -300,7 +300,8 @@ void main() {
       );
       final pending = await db.getMediaProgress('srv-1', 'book-1');
       check(pending?.isFinished).equals(false);
-      check(pending?.syncState).equals('pending');
+      check(pending?.syncState).equals('pendingPush');
+      check(pending?.lastSyncedPositionSec).equals(1200);
       final mutations = await db.getPendingSyncMutations('srv-1');
       check(mutations.length).equals(1);
     });

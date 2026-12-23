@@ -104,5 +104,91 @@ void main() {
       check(doc.chapters[1].title).equals('Book Two');
       check(doc.chapters[1].blocks.last.kind).equals(EbookBlockKind.listItem);
     });
+
+    test('parses HTML named entities, strips style/head on malformed XHTML, '
+        'and reads EPUB 3 nav TOC', () async {
+      final archive = Archive();
+
+      void addFile(String name, String content) {
+        final bytes = utf8.encode(content);
+        archive.addFile(ArchiveFile(name, bytes.length, bytes));
+      }
+
+      addFile('META-INF/container.xml', '''
+<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles>
+    <rootfile full-path="OEBPS/package.opf" media-type="application/oebps-package+xml"/>
+  </rootfiles>
+</container>
+''');
+      addFile('OEBPS/package.opf', '''
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:title>EPUB 3 Book</dc:title>
+    <dc:creator>Author</dc:creator>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine>
+    <itemref idref="c1"/>
+    <itemref idref="c2"/>
+  </spine>
+</package>
+''');
+      addFile('OEBPS/nav.xhtml', '''
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+  <body>
+    <nav epub:type="toc">
+      <ol>
+        <li><a href="c1.xhtml">Prologue &mdash; Entities</a></li>
+        <li><a href="c2.xhtml">Malformed Chapter</a></li>
+      </ol>
+    </nav>
+  </body>
+</html>
+''');
+      addFile('OEBPS/c1.xhtml', '''
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <body>
+    <p>Hello&nbsp;world&mdash;it&rsquo;s working&hellip;</p>
+  </body>
+</html>
+''');
+      addFile('OEBPS/c2.xhtml', '''
+<html>
+  <head><title>Hidden</title><style>body { color: red; }</style></head>
+  <body><p>Visible text<br>after void tag</p></body>
+</html>
+''');
+
+      final epubFile = File(
+        '${tempDir.path}${Platform.pathSeparator}epub3.epub',
+      )..writeAsBytesSync(ZipEncoder().encode(archive));
+
+      const parser = PureDartEpubParser();
+      final doc = await parser.parseEpubFile(epubFile.path);
+
+      check(doc.chapters).length.equals(2);
+      check(doc.chapters[0].title).equals('Prologue \u2014 Entities');
+      final c1Text = doc.chapters[0].blocks.first.runs
+          .map((r) => r.text)
+          .join();
+      check(c1Text).contains('\u2014');
+      check(c1Text).contains('\u2019');
+      check(c1Text).contains('\u2026');
+
+      check(doc.chapters[1].title).equals('Malformed Chapter');
+      final c2Text = doc.chapters[1].blocks.first.runs
+          .map((r) => r.text)
+          .join();
+      check(c2Text).contains('Visible text');
+      check(c2Text.contains('color: red')).isFalse;
+      check(c2Text.contains('Hidden')).isFalse;
+    });
   });
 }

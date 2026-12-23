@@ -139,4 +139,20 @@ void main() {
     final parsed = await Mp4ChapterParser.parseFile(file.path);
     check(parsed.durationSec).equals(120);
   });
+
+  test('Mp4ChapterParser parses QuickTime-style meta atom without FullBox', () {
+    final ilst = _box(
+      'ilst',
+      _ilstEntry(
+        '\u00a9nam',
+        Uint8List.fromList(utf8.encode('QuickTime Book')),
+      ),
+    );
+    // QuickTime-style `meta` starts directly with child atoms (no FullBox).
+    final meta = _box('meta', ilst);
+    final moov = _box('moov', _box('udta', meta));
+
+    final parsed = Mp4ChapterParser.parseBytes(moov);
+    check(parsed.title).equals('QuickTime Book');
+  });
 }
