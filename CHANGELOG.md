@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/johnbmangold/shelf_plus/compare/v2.4.0...v2.4.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* improve safe area and bottom padding handling across screens and navigation ([27cd3ea](https://github.com/johnbmangold/shelf_plus/commit/27cd3ea04decb126908f5f496dd4b4e02947d551))
+
 ## [2.4.0](https://github.com/johnbmangold/shelf_plus/compare/v2.3.0...v2.4.0) (2026-12-23)
 
 
