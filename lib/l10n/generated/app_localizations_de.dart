@@ -179,6 +179,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Für dieses Hörbuch ist keine Beschreibung verfügbar.';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => 'Verlag';
 
   @override

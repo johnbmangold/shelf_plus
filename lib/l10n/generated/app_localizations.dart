@@ -419,6 +419,18 @@ abstract class AppLocalizations {
   /// **'No synopsis available for this audiobook.'**
   String get bookDetailNoDescription;
 
+  /// Button label to expand a truncated book description.
+  ///
+  /// In en, this message translates to:
+  /// **'Read more'**
+  String get bookDetailReadMore;
+
+  /// Button label to collapse an expanded book description.
+  ///
+  /// In en, this message translates to:
+  /// **'Show less'**
+  String get bookDetailShowLess;
+
   /// Metadata row label for publisher.
   ///
   /// In en, this message translates to:

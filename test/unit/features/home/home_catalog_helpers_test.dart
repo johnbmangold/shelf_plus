@@ -163,4 +163,28 @@ void main() {
       },
     );
   });
+
+  group('DescriptionFormatter', () {
+    test('preserves paragraph breaks, bullets, and decodes HTML entities', () {
+      const raw =
+          '<p>First paragraph with <b>bold</b> &amp; &ldquo;quotes&rdquo;.</p> '
+          '<p>Second&nbsp;paragraph<br/>with line break &mdash; nice&#33;</p> '
+          '<ul><li>Item one</li><li>Item two</li></ul>';
+
+      final formatted = DescriptionFormatter.format(raw);
+      check(formatted).equals(
+        'First paragraph with bold & “quotes”.\n\n'
+        'Second paragraph\n'
+        'with line break — nice!\n\n'
+        '• Item one\n'
+        '• Item two',
+      );
+    });
+
+    test('handles plain text and empty input cleanly', () {
+      check(DescriptionFormatter.format('')).equals('');
+      check(DescriptionFormatter.format('Line 1\r\n\r\n\r\n\r\nLine 2   here'))
+          .equals('Line 1\n\nLine 2 here');
+    });
+  });
 }

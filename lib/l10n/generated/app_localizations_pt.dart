@@ -179,6 +179,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Nenhuma sinopse disponível para este audiolivro.';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => 'Editora';
 
   @override

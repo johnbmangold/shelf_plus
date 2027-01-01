@@ -378,6 +378,93 @@ class BookCollection {
   final List<BookSummary> books;
 }
 
+/// Pure helper for cleaning audiobook HTML/plain descriptions while preserving
+/// paragraph breaks for readable display.
+abstract final class DescriptionFormatter {
+  static final RegExp _doubleBrRegex = RegExp(
+    r'(?:<br\s*/?>\s*){2,}',
+    caseSensitive: false,
+  );
+  static final RegExp _singleBrRegex = RegExp(
+    r'<br\s*/?>',
+    caseSensitive: false,
+  );
+  static final RegExp _blockEndRegex = RegExp(
+    r'</(?:p|div|h[1-6]|blockquote|ul|ol)\s*>',
+    caseSensitive: false,
+  );
+  static final RegExp _listItemRegex = RegExp(
+    '<li[^>]*>',
+    caseSensitive: false,
+  );
+  static final RegExp _anyTagRegex = RegExp('<[^>]+>');
+  static final RegExp _numericEntityRegex = RegExp('&#(x?[0-9a-fA-F]+);');
+  static final RegExp _horizontalSpacesRegex = RegExp(r'[ \t]+');
+  static final RegExp _excessiveNewlinesRegex = RegExp(r'\n{3,}');
+
+  /// Cleans [raw] HTML or plain text into readable paragraphs separated by
+  /// double newlines.
+  static String format(String raw) {
+    if (raw.isEmpty) return '';
+
+    var text = raw.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+
+    if (text.contains('<')) {
+      text = text
+          .replaceAll(_doubleBrRegex, '\n\n')
+          .replaceAll(_blockEndRegex, '\n\n')
+          .replaceAll(_listItemRegex, '\n• ')
+          .replaceAll(_singleBrRegex, '\n')
+          .replaceAll(_anyTagRegex, '');
+    }
+
+    if (text.contains('&')) {
+      text = _decodeEntities(text);
+    }
+
+    final lines = text
+        .split('\n')
+        .map((line) => line.replaceAll(_horizontalSpacesRegex, ' ').trim())
+        .toList(growable: false);
+
+    return lines.join('\n').replaceAll(_excessiveNewlinesRegex, '\n\n').trim();
+  }
+
+  static String _decodeEntities(String input) {
+    const named = <String, String>{
+      '&nbsp;': ' ',
+      '&amp;': '&',
+      '&lt;': '<',
+      '&gt;': '>',
+      '&quot;': '"',
+      '&apos;': "'",
+      '&mdash;': '—',
+      '&ndash;': '–',
+      '&hellip;': '…',
+      '&rsquo;': '’',
+      '&lsquo;': '‘',
+      '&rdquo;': '”',
+      '&ldquo;': '“',
+    };
+    var out = input;
+    for (final entry in named.entries) {
+      if (out.contains(entry.key)) {
+        out = out.replaceAll(entry.key, entry.value);
+      }
+    }
+    return out.replaceAllMapped(_numericEntityRegex, (match) {
+      final token = match.group(1)!;
+      final codePoint = token.startsWith('x') || token.startsWith('X')
+          ? int.tryParse(token.substring(1), radix: 16)
+          : int.tryParse(token);
+      if (codePoint == null || codePoint <= 0 || codePoint > 0x10FFFF) {
+        return match.group(0)!;
+      }
+      return String.fromCharCode(codePoint);
+    });
+  }
+}
+
 /// Pure formatting helpers for audiobook durations and chapter timestamps.
 abstract final class DurationFormatter {
   /// Formats [seconds] compactly (for example, `"4h 12m"` or `"38m"`).

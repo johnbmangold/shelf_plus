@@ -175,6 +175,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get bookDetailNoDescription => 'このオーディオブックのあらすじはありません。';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => '出版社';
 
   @override

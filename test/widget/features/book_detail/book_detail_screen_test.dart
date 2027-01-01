@@ -118,6 +118,89 @@ void main() {
       check(find.text('No bookmarks yet').evaluate().length).equals(1);
     });
 
+    testWidgets(
+      'truncates long HTML descriptions with Read more / Show less toggle '
+      'and hides toggle for short descriptions',
+      (tester) async {
+        const longBook = BookSummary(
+          id: 'item-long',
+          serverId: 'test-server-1',
+          libraryId: 'lib-main',
+          title: 'Katabasis',
+          authorsDisplay: 'R. F. Kuang',
+          authorNames: <String>['R. F. Kuang'],
+          narratorsDisplay: 'Morag Sims',
+          narratorNames: <String>['Morag Sims'],
+          seriesRefs: <SeriesRef>[],
+          genres: <String>['Fantasy'],
+          publisher: 'Harper Voyager',
+          publishedYear: '2025',
+          description:
+              '<p>An Audiofile Earphones Award Winner, featuring dual '
+              'narration from Morag Sims &amp; Will Watt.</p> '
+              '<p>Dante&rsquo;s Inferno meets Susanna Clarke&rsquo;s Piranesi '
+              'in this dark academia fantasy in which two graduate students '
+              'must put aside their rivalry and journey to Hell to save their '
+              'professor&rsquo;s soul&mdash;perhaps at the cost of their own.</p> '
+              '<p>Alice Law has only ever had one goal: to become one of '
+              'the brightest minds in the field of Magick. She has sacrificed '
+              'everything to make that a reality: her pride, her health, her '
+              'love life, and most definitely her sanity. Now she is going '
+              'into Hell after Professor Grimes.</p>',
+          durationSec: 50000,
+          numChapters: 20,
+          hasCover: false,
+          addedAtMs: 1717000000000,
+        );
+
+        final fakeRepo = FakeLibraryRepository(
+          books: const <BookSummary>[AbsLibraryFixtures.bookOne, longBook],
+        );
+        await tester.pumpShelfApp(
+          dependencies: createTestDependencies(libraryRepository: fakeRepo),
+        );
+
+        // Short description (bookOne) has no Read more toggle.
+        await tester.tap(find.byKey(const Key('home_hero_book_item-1')));
+        await tester.pumpAndSettle();
+        check(
+          find
+              .byKey(const Key('book_detail_description_toggle'))
+              .evaluate()
+              .length,
+        ).equals(0);
+
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        // Long HTML description (Katabasis) formats paragraphs and toggles.
+        await tester.tap(find.byKey(const Key('home_shelf_book_item-long')));
+        await tester.pumpAndSettle();
+
+        check(find.text('Read more').evaluate().length).equals(1);
+        check(find.text('Harper Voyager').evaluate().length).equals(1);
+        // Verify HTML tags were stripped and entities decoded.
+        check(find.textContaining('<p>').evaluate().length).equals(0);
+        check(find.textContaining('Morag Sims & Will Watt').evaluate().length)
+            .equals(1);
+
+        // Expand.
+        final toggle = find.byKey(const Key('book_detail_description_toggle'));
+        await tester.ensureVisible(toggle);
+        await tester.pumpAndSettle();
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        check(find.text('Show less').evaluate().length).equals(1);
+
+        // Collapse.
+        await tester.ensureVisible(toggle);
+        await tester.pumpAndSettle();
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+        check(find.text('Read more').evaluate().length).equals(1);
+      },
+    );
+
     testWidgets('meets accessibility guidelines', (tester) async {
       final handle = tester.ensureSemantics();
       try {

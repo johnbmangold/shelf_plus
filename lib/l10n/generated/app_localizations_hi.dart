@@ -178,6 +178,12 @@ class AppLocalizationsHi extends AppLocalizations {
       'इस ऑडियोबुक के लिए कोई विवरण उपलब्ध नहीं है।';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => 'प्रकाशक';
 
   @override

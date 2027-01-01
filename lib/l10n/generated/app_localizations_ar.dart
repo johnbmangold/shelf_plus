@@ -182,6 +182,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookDetailNoDescription => 'لا يتوفر ملخص لهذا الكتاب الصوتي.';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => 'الناشر';
 
   @override

@@ -219,6 +219,14 @@
   "@bookDetailNoDescription": {
     "description": "Fallback when book synopsis is empty."
   },
+  "bookDetailReadMore": "Read more",
+  "@bookDetailReadMore": {
+    "description": "Button label to expand a truncated book description."
+  },
+  "bookDetailShowLess": "Show less",
+  "@bookDetailShowLess": {
+    "description": "Button label to collapse an expanded book description."
+  },
   "bookDetailPublisherLabel": "Publisher",
   "@bookDetailPublisherLabel": {
     "description": "Metadata row label for publisher."

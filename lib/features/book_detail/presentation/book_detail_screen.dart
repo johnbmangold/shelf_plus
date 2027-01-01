@@ -587,6 +587,12 @@ class _OverviewTab extends StatelessWidget {
     final theme = Theme.of(context);
     final tokens = context.shelfTokens;
 
+    final rawDescription = book.description;
+    final formattedDescription =
+        rawDescription != null && rawDescription.trim().isNotEmpty
+        ? DescriptionFormatter.format(rawDescription)
+        : '';
+
     return ListView(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -595,9 +601,10 @@ class _OverviewTab extends StatelessWidget {
         20 + MediaQuery.paddingOf(context).bottom,
       ),
       children: <Widget>[
-        Text(
-          book.description ?? l10n.bookDetailNoDescription,
-          style: theme.textTheme.bodyMedium,
+        _ExpandableDescription(
+          text: formattedDescription.isNotEmpty
+              ? formattedDescription
+              : l10n.bookDetailNoDescription,
         ),
         const SizedBox(height: 20),
         Builder(
@@ -667,6 +674,122 @@ class _OverviewTab extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+class _ExpandableDescription extends StatefulWidget {
+  const new({required this.text});
+
+  final String text;
+
+  @override
+  State<_ExpandableDescription> createState() => _ExpandableDescriptionState();
+}
+
+class _ExpandableDescriptionState extends State<_ExpandableDescription> {
+  static const int _collapsedMaxLines = 5;
+
+  bool _expanded = false;
+
+  @override
+  void didUpdateWidget(covariant _ExpandableDescription oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text) {
+      _expanded = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final baseStyle = theme.textTheme.bodyMedium;
+    final style = baseStyle?.copyWith(height: 1.5);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final textDirection = Directionality.of(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final painter = TextPainter(
+          text: TextSpan(text: widget.text, style: style),
+          maxLines: _collapsedMaxLines,
+          textDirection: textDirection,
+          textScaler: textScaler,
+        )..layout(maxWidth: constraints.maxWidth);
+
+        final exceeds = painter.didExceedMaxLines;
+        final isCollapsed = exceeds && !_expanded;
+        final fadeColor = theme.scaffoldBackgroundColor;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: Stack(
+                children: <Widget>[
+                  Text(
+                    widget.text,
+                    style: style,
+                    maxLines: isCollapsed ? _collapsedMaxLines : null,
+                    overflow: isCollapsed
+                        ? TextOverflow.clip
+                        : TextOverflow.visible,
+                  ),
+                  if (isCollapsed)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: 36,
+                      child: IgnorePointer(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                fadeColor.withValues(alpha: 0),
+                                fadeColor,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (exceeds) ...<Widget>[
+              const SizedBox(height: 4),
+              TextButton.icon(
+                key: const Key('book_detail_description_toggle'),
+                onPressed: () => setState(() => _expanded = !_expanded),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  tapTargetSize: MaterialTapTargetSize.padded,
+                ),
+                iconAlignment: IconAlignment.end,
+                icon: Icon(
+                  _expanded
+                      ? Icons.keyboard_arrow_up_rounded
+                      : Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                ),
+                label: Text(
+                  _expanded ? l10n.bookDetailShowLess : l10n.bookDetailReadMore,
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }

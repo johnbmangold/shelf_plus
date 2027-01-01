@@ -180,6 +180,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucun synopsis disponible pour ce livre audio.';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => 'Éditeur';
 
   @override

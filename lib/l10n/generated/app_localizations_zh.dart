@@ -174,6 +174,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bookDetailNoDescription => '此有声书暂无简介。';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => '出版社';
 
   @override

@@ -180,6 +180,12 @@ class AppLocalizationsHu extends AppLocalizations {
       'Ehhez a hangoskönyvhöz nem érhető el leírás.';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => 'Kiadó';
 
   @override

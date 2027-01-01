@@ -176,6 +176,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get bookDetailNoDescription => '이 오디오북에 대한 줄거리가 없습니다.';
 
   @override
+  String get bookDetailReadMore => 'Read more';
+
+  @override
+  String get bookDetailShowLess => 'Show less';
+
+  @override
   String get bookDetailPublisherLabel => '출판사';
 
   @override
