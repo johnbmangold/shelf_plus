@@ -119,5 +119,48 @@ void main() {
       check(authors.map((a) => a.name).toList())
           .deepEquals(<String>['Active Author', 'Prolific', 'Single']);
     });
+
+    test(
+      'groupBySeriesByRecency and groupByAuthorByActivity apply tie-breakers',
+      () {
+        final books = <BookSummary>[
+          _book(
+            id: '1',
+            title: 'Zeta 1',
+            authors: const <String>['Zara'],
+            series: const <SeriesRef>[
+              SeriesRef(id: 's-z', name: 'Zeta', sequence: '1'),
+            ],
+            addedAtMs: 100,
+          ),
+          _book(
+            id: '2',
+            title: 'Alpha 1',
+            authors: const <String>['Adam'],
+            series: const <SeriesRef>[
+              SeriesRef(id: 's-a', name: 'Alpha', sequence: '1'),
+            ],
+            addedAtMs: 100,
+          ),
+          _book(
+            id: '3',
+            title: 'Mid 1',
+            authors: const <String>['Maya'],
+            series: const <SeriesRef>[
+              SeriesRef(id: 's-m', name: 'Mid', sequence: '1'),
+            ],
+            addedAtMs: 200,
+          ),
+        ];
+
+        final series = LibraryCatalogHelpers.groupBySeriesByRecency(books);
+        check(series.map((s) => s.name).toList())
+            .deepEquals(<String>['Mid', 'Alpha', 'Zeta']);
+
+        final authors = LibraryCatalogHelpers.groupByAuthorByActivity(books);
+        check(authors.map((a) => a.name).toList())
+            .deepEquals(<String>['Maya', 'Adam', 'Zara']);
+      },
+    );
   });
 }

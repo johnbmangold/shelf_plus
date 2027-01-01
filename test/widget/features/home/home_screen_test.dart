@@ -141,6 +141,34 @@ void main() {
             updatedAtMs: 1717000100000,
           ),
         );
+        await db.upsertLibraryItems(
+          testAuthenticatedSession.serverId,
+          <LibraryItemsCompanion>[
+            LibraryItemsCompanion.insert(
+              serverId: testAuthenticatedSession.serverId,
+              id: AbsLibraryFixtures.bookTwo.id,
+              libraryId: AbsLibraryFixtures.bookTwo.libraryId,
+              title: AbsLibraryFixtures.bookTwo.title,
+              authors: Value<String>(AbsLibraryFixtures.bookTwo.authorsDisplay),
+              durationSec: Value<double>(
+                AbsLibraryFixtures.bookTwo.durationSec,
+              ),
+            ),
+          ],
+        );
+        await db.upsertDownloadTask(
+          DownloadTasksCompanion.insert(
+            serverId: testAuthenticatedSession.serverId,
+            libraryItemId: AbsLibraryFixtures.bookTwo.id,
+            status: DownloadStatus.completed.name,
+            bytesDownloaded: const Value<int>(2048),
+            totalBytes: const Value<int>(2048),
+            trackCount: const Value<int>(1),
+            completedTracks: const Value<int>(1),
+            createdAtMs: 1717000000000,
+            updatedAtMs: 1717000200000,
+          ),
+        );
 
         final fakeRepo = FakeLibraryRepository(
           books: const <BookSummary>[
@@ -167,8 +195,134 @@ void main() {
               .length,
         ).equals(1);
         check(
+          find
+              .byKey(const Key('home_downloaded_book_item-2'))
+              .evaluate()
+              .length,
+        ).equals(1);
+        check(
           find.byKey(const Key('home_downloaded_see_all')).evaluate().length,
         ).equals(1);
+
+        // Tapping "See all" switches to the Downloads tab.
+        await tester.tap(find.byKey(const Key('home_downloaded_see_all')));
+        await tester.pumpAndSettle();
+        check(find.text('Downloads').evaluate().length).isGreaterThan(0);
+      },
+    );
+
+    testWidgets(
+      'renders In progress above Recently added, 3-book stacked series, '
+      'and opens Book Detail from catalog group screen',
+      (tester) async {
+        const seriesBooks = <BookSummary>[
+          BookSummary(
+            id: 'cradle-1',
+            serverId: 'test-server-1',
+            libraryId: 'lib-main',
+            title: 'Unsouled',
+            authorsDisplay: 'Will Wight',
+            authorNames: <String>['Will Wight'],
+            narratorsDisplay: 'Travis Baldree',
+            narratorNames: <String>['Travis Baldree'],
+            seriesRefs: <SeriesRef>[
+              SeriesRef(id: 'ser-cradle', name: 'Cradle', sequence: '1'),
+            ],
+            genres: <String>['Fantasy'],
+            durationSec: 30000,
+            numChapters: 20,
+            hasCover: false,
+            addedAtMs: 1717000100000,
+            progress: BookProgress(
+              positionSec: 15000,
+              durationSec: 30000,
+              progress: 0.5,
+              isFinished: false,
+              hideFromContinueListening: false,
+              updatedAtMs: 1718000500000,
+            ),
+          ),
+          BookSummary(
+            id: 'cradle-2',
+            serverId: 'test-server-1',
+            libraryId: 'lib-main',
+            title: 'Soulsmith',
+            authorsDisplay: 'Will Wight',
+            authorNames: <String>['Will Wight'],
+            narratorsDisplay: 'Travis Baldree',
+            narratorNames: <String>['Travis Baldree'],
+            seriesRefs: <SeriesRef>[
+              SeriesRef(id: 'ser-cradle', name: 'Cradle', sequence: '2'),
+            ],
+            genres: <String>['Fantasy'],
+            durationSec: 31000,
+            numChapters: 21,
+            hasCover: false,
+            addedAtMs: 1717000200000,
+            progress: BookProgress(
+              positionSec: 5000,
+              durationSec: 31000,
+              progress: 0.16,
+              isFinished: false,
+              hideFromContinueListening: false,
+              updatedAtMs: 1718000400000,
+            ),
+          ),
+          BookSummary(
+            id: 'cradle-3',
+            serverId: 'test-server-1',
+            libraryId: 'lib-main',
+            title: 'Blackflame',
+            authorsDisplay: 'Will Wight',
+            authorNames: <String>['Will Wight'],
+            narratorsDisplay: 'Travis Baldree',
+            narratorNames: <String>['Travis Baldree'],
+            seriesRefs: <SeriesRef>[],
+            seriesName: 'Cradle',
+            seriesSequence: '3',
+            genres: <String>['Fantasy'],
+            durationSec: 35000,
+            numChapters: 24,
+            hasCover: false,
+            addedAtMs: 1717000300000,
+          ),
+        ];
+
+        final fakeRepo = FakeLibraryRepository(books: seriesBooks);
+        final deps = createTestDependencies(libraryRepository: fakeRepo);
+        tester.view.physicalSize = const Size(800, 1200);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpShelfApp(dependencies: deps);
+
+        // Verify In progress appears above Recently added.
+        final inProgressY = tester.getTopLeft(find.text('In progress')).dy;
+        final recentlyAddedY = tester
+            .getTopLeft(find.text('Recently added'))
+            .dy;
+        check(inProgressY).isLessThan(recentlyAddedY);
+
+        // Scroll to Recent series (3-book stacked cover) and drill in.
+        await tester.scrollUntilVisible(
+          find.text('Recent series'),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.byKey(const Key('home_series_Cradle')));
+        await tester.pumpAndSettle();
+
+        // Sequence badges from both seriesRefs and legacy seriesSequence.
+        check(find.text('#1').evaluate().length).equals(1);
+        check(find.text('#2').evaluate().length).equals(1);
+        check(find.text('#3').evaluate().length).equals(1);
+
+        // Tapping a book inside the group screen opens Book Detail.
+        await tester.tap(find.byKey(const Key('catalog_group_book_cradle-3')));
+        await tester.pumpAndSettle();
+        check(find.text('Overview').evaluate().length).equals(1);
       },
     );
 

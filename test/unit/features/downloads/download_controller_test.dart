@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:checks/checks.dart';
@@ -23,6 +24,17 @@ import '../../../fakes/fake_connectivity_service.dart';
 import '../../../fakes/in_memory_secure_storage_service.dart';
 import '../../../fakes/mock_abs_server.dart';
 import '../../../fixtures/abs_library_fixtures.dart';
+
+Future<void> _waitUntil(
+  FutureOr<bool> Function() predicate, {
+  Duration timeout = const Duration(seconds: 5),
+}) async {
+  final deadline = DateTime.now().add(timeout);
+  while (DateTime.now().isBefore(deadline)) {
+    if (await predicate()) return;
+    await Future<void>.delayed(const Duration(milliseconds: 15));
+  }
+}
 
 void main() {
   group('DownloadController & DioDownloadTransport', () {
@@ -125,7 +137,11 @@ void main() {
     test('downloads multi-track book, resolves local tracks, and honors '
         'auto-delete when finished', () async {
       await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await _waitUntil(
+        () =>
+            downloadController.taskForBook('item-1')?.status ==
+            DownloadStatus.completed.name,
+      );
 
       final task = downloadController.taskForBook('item-1');
       check(task?.status).equals(DownloadStatus.completed.name);
@@ -142,7 +158,7 @@ void main() {
 
       await downloadController.setAutoDeleteFinished(true);
       await downloadController.handleBookFinished('item-1');
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _waitUntil(() => downloadController.taskForBook('item-1') == null);
 
       check(downloadController.taskForBook('item-1')).isNull;
       check(File(localTracks.first.localPath).existsSync()).isFalse;
@@ -170,7 +186,11 @@ void main() {
         // Cellular when wifiOnly == true puts task into Waiting for Wi-Fi.
         connectivity.setStatus(NetworkConnectionType.cellular);
         await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await _waitUntil(
+          () =>
+              downloadController.taskForBook('item-1')?.status ==
+              DownloadStatus.paused.name,
+        );
         var paused = downloadController.taskForBook('item-1');
         check(paused?.status).equals(DownloadStatus.paused.name);
         check(paused?.errorMessage)
@@ -178,7 +198,11 @@ void main() {
 
         // Restoring Wi-Fi auto-resumes waiting tasks cleanly.
         connectivity.setStatus(NetworkConnectionType.wifi);
-        await Future<void>.delayed(const Duration(milliseconds: 250));
+        await _waitUntil(
+          () =>
+              downloadController.taskForBook('item-1')?.status ==
+              DownloadStatus.completed.name,
+        );
         paused = downloadController.taskForBook('item-1');
         check(paused?.status).equals(DownloadStatus.completed.name);
       },
@@ -188,7 +212,11 @@ void main() {
       'rejects 0-byte local files and recovers interrupted downloading tasks',
       () async {
         await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
-        await Future<void>.delayed(const Duration(milliseconds: 250));
+        await _waitUntil(
+          () =>
+              downloadController.taskForBook('item-1')?.status ==
+              DownloadStatus.completed.name,
+        );
         final tracks = await downloadController.resolveLocalTracks(
           'srv-1',
           'item-1',
@@ -221,7 +249,10 @@ void main() {
           getDownloadsRoot: () async => tempRoot,
         );
         addTearDown(recovered.dispose);
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        await _waitUntil(() async {
+          final current = await db.getDownloadTask('srv-1', 'item-1');
+          return current?.status == DownloadStatus.completed.name;
+        });
         final task = await db.getDownloadTask('srv-1', 'item-1');
         check(task?.status).equals(DownloadStatus.completed.name);
       },
@@ -269,7 +300,15 @@ void main() {
           episodeId: 'ep-1',
         );
         connectivity.setStatus(NetworkConnectionType.wifi);
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+        await _waitUntil(() async {
+          final t = await db.getDownloadTask(
+            'srv-1',
+            'pod-1',
+            episodeId: 'ep-1',
+          );
+          return t != null &&
+              t.errorMessage != DownloadController.waitingForWifiMarker;
+        });
         epTask = await db.getDownloadTask('srv-1', 'pod-1', episodeId: 'ep-1');
         check(epTask).isNotNull();
         check(epTask!.errorMessage != DownloadController.waitingForWifiMarker)
@@ -281,7 +320,11 @@ void main() {
         'toggles paused/queued state', () async {
       // Complete a book download first.
       await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await _waitUntil(
+        () =>
+            downloadController.taskForBook('item-1')?.status ==
+            DownloadStatus.completed.name,
+      );
       check(downloadController.taskForBook('item-1')?.status)
           .equals(DownloadStatus.completed.name);
 
@@ -298,13 +341,21 @@ void main() {
       // Enqueue on cellular while wifiOnly == true -> paused waitingForWifi.
       connectivity.setStatus(NetworkConnectionType.cellular);
       await downloadController.enqueueDownload(AbsLibraryFixtures.bookOne);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await _waitUntil(
+        () =>
+            downloadController.taskForBook('item-1')?.errorMessage ==
+            DownloadController.waitingForWifiMarker,
+      );
       check(downloadController.taskForBook('item-1')?.errorMessage)
           .equals(DownloadController.waitingForWifiMarker);
 
       // Disabling wifiOnly resumes waiting tasks over cellular.
       await downloadController.setWifiOnly(false);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
+      await _waitUntil(
+        () =>
+            downloadController.taskForBook('item-1')?.status ==
+            DownloadStatus.completed.name,
+      );
       check(downloadController.taskForBook('item-1')?.status)
           .equals(DownloadStatus.completed.name);
 
