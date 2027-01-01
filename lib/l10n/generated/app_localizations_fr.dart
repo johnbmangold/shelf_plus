@@ -41,6 +41,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get homeRecentlyAdded => 'Ajoutés récemment';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner =>
       'Hors ligne — affichage de la bibliothèque en cache';
 

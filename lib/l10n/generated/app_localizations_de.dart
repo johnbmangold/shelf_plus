@@ -41,6 +41,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get homeRecentlyAdded => 'Kürzlich hinzugefügt';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner =>
       'Offline — zwischengespeicherte Bibliothek wird angezeigt';
 

@@ -41,6 +41,21 @@ class AppLocalizationsHi extends AppLocalizations {
   String get homeRecentlyAdded => 'हाल ही में जोड़े गए';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner => 'ऑफ़लाइन — कैश की गई लाइब्रेरी दिख रही है';
 
   @override

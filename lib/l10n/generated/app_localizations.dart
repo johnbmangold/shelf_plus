@@ -173,6 +173,36 @@ abstract class AppLocalizations {
   /// **'Recently added'**
   String get homeRecentlyAdded;
 
+  /// Locally downloaded books shelf title on Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get homeDownloaded;
+
+  /// Recent series shelf title on Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent series'**
+  String get homeRecentSeries;
+
+  /// Genre categories section title on Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse by genre'**
+  String get homeGenres;
+
+  /// Authors section title on Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Authors'**
+  String get homeAuthors;
+
+  /// Action button label to view all items in a Home section.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get homeSeeAll;
+
   /// Non-blocking banner shown when sync fails and cached books exist.
   ///
   /// In en, this message translates to:

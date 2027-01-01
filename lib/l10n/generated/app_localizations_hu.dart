@@ -41,6 +41,21 @@ class AppLocalizationsHu extends AppLocalizations {
   String get homeRecentlyAdded => 'Nemrég hozzáadva';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner =>
       'Offline — gyorsítótárazott könyvtár megjelenítése';
 

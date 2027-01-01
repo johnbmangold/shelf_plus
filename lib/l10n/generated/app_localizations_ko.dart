@@ -41,6 +41,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get homeRecentlyAdded => '최근 추가됨';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner => '오프라인 — 캐시된 라이브러리 표시 중';
 
   @override

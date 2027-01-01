@@ -542,6 +542,96 @@ abstract final class LibraryCatalogHelpers {
     ]);
   }
 
+  /// Groups [books] into [GenreGroup]s ordered by book count descending then
+  /// alphabetically by genre name.
+  static List<GenreGroup> groupByGenre(List<BookSummary> books) {
+    final map = <String, List<BookSummary>>{};
+    final displayNames = <String, String>{};
+    for (final book in books) {
+      if (book.genres.isEmpty) continue;
+      final seenForBook = <String>{};
+      for (final raw in book.genres) {
+        final trimmed = raw.trim();
+        if (trimmed.isEmpty) continue;
+        final key = trimmed.toLowerCase();
+        if (!seenForBook.add(key)) continue;
+        displayNames.putIfAbsent(key, () => trimmed);
+        map.putIfAbsent(key, () => <BookSummary>[]).add(book);
+      }
+    }
+
+    final groups =
+        <GenreGroup>[
+          for (final entry in map.entries)
+            GenreGroup(
+              name: displayNames[entry.key]!,
+              books: List<BookSummary>.unmodifiable(
+                entry.value..sort(
+                  (a, b) =>
+                      a.title.toLowerCase().compareTo(b.title.toLowerCase()),
+                ),
+              ),
+            ),
+        ]..sort((a, b) {
+          final countCmp = b.books.length.compareTo(a.books.length);
+          if (countCmp != 0) return countCmp;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
+
+    return List<GenreGroup>.unmodifiable(groups);
+  }
+
+  /// Groups [books] into [SeriesGroup]s ordered by most recent listening
+  /// activity, falling back to most recently added book, then name.
+  static List<SeriesGroup> groupBySeriesByRecency(List<BookSummary> books) {
+    final groups = groupBySeries(books).toList(growable: true)
+      ..sort((a, b) {
+        final progressCmp = _latestProgressMs(b.books)
+            .compareTo(_latestProgressMs(a.books));
+        if (progressCmp != 0) return progressCmp;
+        final addedCmp = _latestAddedMs(b.books)
+            .compareTo(_latestAddedMs(a.books));
+        if (addedCmp != 0) return addedCmp;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return List<SeriesGroup>.unmodifiable(groups);
+  }
+
+  /// Groups [books] into [AuthorGroup]s ordered by most recent listening
+  /// activity, then book count descending, then most recently added, then name.
+  static List<AuthorGroup> groupByAuthorByActivity(List<BookSummary> books) {
+    final groups = groupByAuthor(books).toList(growable: true)
+      ..sort((a, b) {
+        final progressCmp = _latestProgressMs(b.books)
+            .compareTo(_latestProgressMs(a.books));
+        if (progressCmp != 0) return progressCmp;
+        final countCmp = b.books.length.compareTo(a.books.length);
+        if (countCmp != 0) return countCmp;
+        final addedCmp = _latestAddedMs(b.books)
+            .compareTo(_latestAddedMs(a.books));
+        if (addedCmp != 0) return addedCmp;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    return List<AuthorGroup>.unmodifiable(groups);
+  }
+
+  static int _latestProgressMs(List<BookSummary> books) {
+    var latest = 0;
+    for (final book in books) {
+      final updated = book.progress?.updatedAtMs ?? 0;
+      if (updated > latest) latest = updated;
+    }
+    return latest;
+  }
+
+  static int _latestAddedMs(List<BookSummary> books) {
+    var latest = 0;
+    for (final book in books) {
+      if (book.addedAtMs > latest) latest = book.addedAtMs;
+    }
+    return latest;
+  }
+
   /// Resolves the next unfinished book after [current] in its primary series,
   /// ordered by numeric sequence then title. Returns `null` if [current] is
   /// not part of a series or has no subsequent unfinished entry.
@@ -585,6 +675,19 @@ abstract final class LibraryCatalogHelpers {
     }
     return null;
   }
+}
+
+/// Aggregated genre group derived from cached books.
+@immutable
+class GenreGroup {
+  /// Creates a [GenreGroup].
+  const new({required this.name, required this.books});
+
+  /// Genre display name.
+  final String name;
+
+  /// Books tagged with [name], sorted alphabetically by title.
+  final List<BookSummary> books;
 }
 
 /// Grouped audiobook narrator derived from cached books.

@@ -40,6 +40,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get homeRecentlyAdded => '最近の追加';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner => 'オフライン — キャッシュ済みライブラリを表示中';
 
   @override

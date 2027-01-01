@@ -40,6 +40,26 @@
   "@homeRecentlyAdded": {
     "description": "Recently added shelf title on Home screen."
   },
+  "homeDownloaded": "Downloaded",
+  "@homeDownloaded": {
+    "description": "Locally downloaded books shelf title on Home screen."
+  },
+  "homeRecentSeries": "Recent series",
+  "@homeRecentSeries": {
+    "description": "Recent series shelf title on Home screen."
+  },
+  "homeGenres": "Browse by genre",
+  "@homeGenres": {
+    "description": "Genre categories section title on Home screen."
+  },
+  "homeAuthors": "Authors",
+  "@homeAuthors": {
+    "description": "Authors section title on Home screen."
+  },
+  "homeSeeAll": "See all",
+  "@homeSeeAll": {
+    "description": "Action button label to view all items in a Home section."
+  },
   "homeOfflineBanner": "Offline — showing cached library",
   "@homeOfflineBanner": {
     "description": "Non-blocking banner shown when sync fails and cached books exist."

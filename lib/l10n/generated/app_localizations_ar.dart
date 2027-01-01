@@ -41,6 +41,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeRecentlyAdded => 'أُضيف مؤخراً';
 
   @override
+  String get homeDownloaded => 'Downloaded';
+
+  @override
+  String get homeRecentSeries => 'Recent series';
+
+  @override
+  String get homeGenres => 'Browse by genre';
+
+  @override
+  String get homeAuthors => 'Authors';
+
+  @override
+  String get homeSeeAll => 'See all';
+
+  @override
   String get homeOfflineBanner => 'غير متصل — يتم عرض المكتبة المخزنة مؤقتاً';
 
   @override

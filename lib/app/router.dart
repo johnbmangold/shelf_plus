@@ -7,6 +7,7 @@ import 'package:shelf_plus/features/book_detail/presentation/book_detail_screen.
 import 'package:shelf_plus/features/diagnostics/presentation/diagnostics_screen.dart';
 import 'package:shelf_plus/features/downloads/presentation/downloads_screen.dart';
 import 'package:shelf_plus/features/ebook_reader/presentation/ebook_reader_screen.dart';
+import 'package:shelf_plus/features/home/presentation/home_catalog_group_screen.dart';
 import 'package:shelf_plus/features/home/presentation/home_screen.dart';
 import 'package:shelf_plus/features/library/presentation/library_screen.dart';
 import 'package:shelf_plus/features/player/presentation/full_player_screen.dart';
@@ -54,6 +55,13 @@ abstract final class AppRoutes {
 
   /// Listening statistics dashboard route path.
   static const String stats = '/stats';
+
+  /// Home catalog group drill-down route pattern (`series`, `author`, `genre`).
+  static const String catalogGroup = '/catalog/:kind/:name';
+
+  /// Builds a concrete route path for opening a series, author, or genre group.
+  static String catalogGroupPath(CatalogGroupKind kind, String name) =>
+      '/catalog/${kind.name}/${Uri.encodeComponent(name)}';
 
   /// Builds a concrete route path for opening [itemId] in [BookDetailScreen].
   static String bookDetailPath(String itemId) =>
@@ -189,6 +197,26 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
           bookDetailRouteBuilder: AppRoutes.bookDetailPath,
         ),
       ),
+      GoRoute(
+        path: AppRoutes.catalogGroup,
+        builder: (context, state) {
+          final kind = parseCatalogGroupKind(
+            state.pathParameters['kind'] ?? '',
+          );
+          final name = Uri.decodeComponent(state.pathParameters['name'] ?? '');
+          return HomeCatalogGroupScreen(
+            kind: kind,
+            groupName: name,
+            libraryRepository: dependencies.libraryRepository,
+            authController: authController,
+            loadImageHeaders:
+                dependencies.credentialsStore.loadActiveRequestHeaders,
+            bookDetailRouteBuilder: AppRoutes.bookDetailPath,
+            podcastDetailRouteBuilder: AppRoutes.podcastDetailPath,
+            enableNetworkImages: dependencies.enableNetworkImages,
+          );
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShellScaffold(
@@ -207,11 +235,14 @@ GoRouter createAppRouter({required AppDependencies dependencies}) {
                 builder: (context, state) => HomeScreen(
                   libraryRepository: dependencies.libraryRepository,
                   authController: authController,
+                  downloadController: dependencies.downloadController,
                   loadImageHeaders:
                       dependencies.credentialsStore.loadActiveRequestHeaders,
                   logger: dependencies.logger,
                   bookDetailRouteBuilder: AppRoutes.bookDetailPath,
                   podcastDetailRouteBuilder: AppRoutes.podcastDetailPath,
+                  catalogGroupRouteBuilder: AppRoutes.catalogGroupPath,
+                  downloadsRoute: AppRoutes.downloads,
                   statsRoute: AppRoutes.stats,
                   enableNetworkImages: dependencies.enableNetworkImages,
                   autoSync: dependencies.autoSyncOnStart,
