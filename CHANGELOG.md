@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.5.0](https://github.com/johnbmangold/shelf_plus/compare/v2.4.1...v2.5.0) (2027-01-01)
+
+
+### Features
+
+* add expandable formatted book descriptions with localization support ([174068a](https://github.com/johnbmangold/shelf_plus/commit/174068a1a9e65c70c5e4dc825d78ae090b65aafb))
+* add home catalog group drill-down screen and navigation route ([58f78e4](https://github.com/johnbmangold/shelf_plus/commit/58f78e44c37008f7fd7d40c9e42d2dfed3aa2f9f))
+
 ## [2.4.1](https://github.com/johnbmangold/shelf_plus/compare/v2.4.0...v2.4.1) (2026-12-23)
 
 
